@@ -118,6 +118,13 @@ chrome:
   persons_by_tome:       "Characters of Book {n}"
   locations_by_tome:     "Locations of Book {n}"
   organizations_by_tome: "Organizations of Book {n}"
+  # STU-786: fact facet categories. `{species}`/`{affiliation}` are the infobox values.
+  persons_alive:          "Living characters"
+  persons_deceased:       "Deceased characters"
+  persons_missing:        "Missing characters"
+  persons_undead:         "Undead characters"
+  persons_by_species:     "Species: {species}"
+  persons_by_affiliation: "Affiliation: {affiliation}"
 
 # STU-516: reader-facing stub-page bodies, rendered as-is in the wiki when an
 # entity's page cannot be generated.

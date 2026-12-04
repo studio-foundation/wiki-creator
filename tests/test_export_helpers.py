@@ -4,6 +4,7 @@ from wiki_creator.export_helpers import (
     page_filename,
     category_labels,
     category_tags,
+    facet_category_tags,
     main_page_content,
 )
 
@@ -315,3 +316,33 @@ def test_main_page_omits_run_stats_when_stance_hides_pipeline_metadata():
     assert "== Statistiques ==" not in content
     assert "pages wiki" not in content
     assert "== Navigation ==" in content
+
+
+def test_facet_category_tags_adds_fact_from_infobox():
+    labels = category_labels({}, "en")
+    facts = {"status": "Deceased", "species": "Elf", "affiliation": "the Varden"}
+    tags = facet_category_tags(facts, labels, lang="en")
+    assert "[[Category:Deceased characters]]" in tags
+    assert "[[Category:Species: Elf]]" in tags
+    assert "[[Category:Affiliation: the Varden]]" in tags
+
+
+def test_facet_category_tags_skip_unknown_status_and_missing_slots():
+    labels = category_labels({}, "fr")
+    assert facet_category_tags({"status": "Inconnu"}, labels, lang="fr") == []
+    assert "[[Category:Personnages vivants]]" in facet_category_tags({"status": "Vivant"}, labels, lang="fr")
+
+
+def test_facet_category_tags_spoiler_gated_status_adds_no_status_facet():
+    from wiki_creator.spoiler_blocks import gate_infobox_spoilers
+
+    labels = category_labels({}, "en")
+    facts = gate_infobox_spoilers({"status": "Deceased"}, lang="en")
+    tags = facet_category_tags(facts, labels, lang="en")
+    assert "[[Category:Deceased characters]]" not in tags
+
+
+def test_facet_category_tags_unwraps_a_linked_affiliation():
+    labels = category_labels({}, "en")
+    tags = facet_category_tags({"affiliation": "[[Court of Hearts|the Court]]"}, labels, lang="en")
+    assert "[[Category:Affiliation: Court of Hearts]]" in tags

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import re
 
 from wiki_creator import entity_taxonomy
+from wiki_creator.entity_status import DEFAULT_STATUS, STATUS_VALUES
 from wiki_creator.page_templates import chrome_label, slot_label
 from wiki_creator.tome_labels import tome_number
 
@@ -39,6 +41,13 @@ _IMPORTANCE_TOME_KEYS = (
     "locations_by_tome",
     "organizations_by_tome",
 )
+# STU-786: fact facets, from the pipeline-owned infobox slots.
+_FACET_STATUSES = tuple(v for v in STATUS_VALUES if v != DEFAULT_STATUS)
+_FACET_KEYS = (
+    *(f"persons_{status}" for status in _FACET_STATUSES),
+    "persons_by_species",
+    "persons_by_affiliation",
+)
 
 
 def category_labels(labels_cfg: dict | None, lang: str, base: dict | None = None) -> dict:
@@ -46,7 +55,7 @@ def category_labels(labels_cfg: dict | None, lang: str, base: dict | None = None
     ``lang`` template pack's value (STU-651), overridable per book via
     ``export.categories.labels``."""
     cfg = labels_cfg or {}
-    labels = {key: cfg.get(key) or chrome_label(key, lang) for key in _IMPORTANCE_TOME_KEYS}
+    labels = {key: cfg.get(key) or chrome_label(key, lang) for key in _IMPORTANCE_TOME_KEYS + _FACET_KEYS}
     for etype in entity_taxonomy.declared_types(base):
         cat_key = entity_taxonomy.category_key(etype, base)
         if cat_key and cat_key not in labels:
@@ -91,6 +100,27 @@ def category_tags(
         for book_id in books or []:
             if book_id and template:
                 tags.append(f"[[Category:{template.format(n=tome_number(book_id))}]]")
+    return tags
+
+
+# A category name cannot hold a link: keep the link's target page.
+_LINK_RE = re.compile(r"\[\[([^|\]]+)(?:\|[^\]]*)?\]\]")
+
+
+def facet_category_tags(facts: dict, labels: dict, *, lang: str) -> list[str]:
+    """One category per fact in the page's rendered infobox: status, species,
+    affiliation (STU-786). Facts of the fiction, so no stance gate. A
+    spoiler-gated status matches no status label and adds no category."""
+    tags = []
+    status_by_label = {chrome_label(f"status_{v}", lang): v for v in _FACET_STATUSES}
+    status = status_by_label.get(facts.get("status") or "")
+    status_cat = labels.get(f"persons_{status}") if status else None
+    if status_cat:
+        tags.append(f"[[Category:{status_cat}]]")
+    for token, key in (("species", "persons_by_species"), ("affiliation", "persons_by_affiliation")):
+        value = _LINK_RE.sub(r"\1", facts.get(token) or "").strip()
+        if value and labels.get(key):
+            tags.append(f"[[Category:{labels[key].format(**{token: value})}]]")
     return tags
 
 

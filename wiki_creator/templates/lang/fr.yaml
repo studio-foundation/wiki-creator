@@ -84,6 +84,12 @@ chrome:
   persons_by_tome:       "Personnages du Tome {n}"
   locations_by_tome:     "Lieux du Tome {n}"
   organizations_by_tome: "Organisations du Tome {n}"
+  persons_alive:          "Personnages vivants"
+  persons_deceased:       "Personnages décédés"
+  persons_missing:        "Personnages disparus"
+  persons_undead:         "Personnages morts-vivants"
+  persons_by_species:     "Espèce : {species}"
+  persons_by_affiliation: "Affiliation : {affiliation}"
 
 stubs:
   failed:        "Échec technique de la génération pour cette entité."
