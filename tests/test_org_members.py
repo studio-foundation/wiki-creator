@@ -7,7 +7,8 @@ import scripts.generate_wiki_pages as gwp
 from scripts.wiki_preparation import build_entity_bundle, org_members
 from wiki_creator.page_templates import resolve_template
 
-VARDEN = {"canonical_name": "Varden", "type": "ORG", "importance": "principal", "aliases": ["the Varden"]}
+VARDEN = {"canonical_name": "Varden", "type": "ORG", "importance": "principal", "aliases": []}
+DETERMINERS = ["the"]
 ENTITIES = {
     "Eragon": {"canonical_name": "Eragon", "type": "PERSON", "total_mentions": 900},
     "Ajihad": {"canonical_name": "Ajihad", "type": "PERSON", "total_mentions": 40},
@@ -25,17 +26,17 @@ VERDICTS = {
 
 def test_members_are_the_people_whose_affiliation_names_the_org():
     # Brom names another group, Farthen Dûr is no person, Orik has no page.
-    assert org_members(VARDEN, ENTITIES, VERDICTS) == ["Eragon", "Ajihad"]
+    assert org_members(VARDEN, ENTITIES, VERDICTS, DETERMINERS) == ["Eragon", "Ajihad"]
 
 
 def test_a_non_org_has_no_members():
-    assert org_members({**VARDEN, "type": "FACTION"}, ENTITIES, VERDICTS) == []
+    assert org_members({**VARDEN, "type": "FACTION"}, ENTITIES, VERDICTS, DETERMINERS) == []
 
 
 def test_preparation_stamps_members_onto_the_org_bundle():
     bundle = build_entity_bundle(
         entity=VARDEN, relationships=[], persons={}, places={}, orgs={}, events={},
-        entities_by_name=ENTITIES, affiliation_verdicts=VERDICTS,
+        entities_by_name=ENTITIES, affiliation_verdicts=VERDICTS, determiners=DETERMINERS,
     )
     assert bundle["members"] == ["Eragon", "Ajihad"]
 
