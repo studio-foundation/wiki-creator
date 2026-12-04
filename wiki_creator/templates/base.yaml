@@ -84,9 +84,14 @@ entity_types:
       - {token: nom,     group: infobox, provenance: batch-bound,    obligation: MIN, tiers: [figurant, secondary, principal]}
       - {token: apparition, group: infobox, provenance: batch-bound, obligation: OPT, tiers: [figurant, secondary, principal]}
       - {token: leaders, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
+      # STU-785: `members` inverts the PERSON `affiliation` verdicts; generation
+      # renders it, and the Members section, without the writer.
+      - {token: members, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
     sections:
       - {token: biography,     group: section, provenance: llm-prose,      obligation: MIN, tiers: [figurant, secondary, principal]}
+      - {token: members,       group: section, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
       - {token: relationships, group: section, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
+      - {token: trivia,        group: section, provenance: llm-prose,      obligation: OPT, tiers: [principal]}
       - {token: references,    group: section, provenance: extracted-fact, obligation: MIN, fallback: none, tiers: [figurant, secondary, principal]}
   EVENT:
     ner_labels: [EVENT]
