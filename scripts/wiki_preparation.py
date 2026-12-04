@@ -33,6 +33,7 @@ from wiki_creator import studio_io
 from wiki_creator.paths import BookPaths
 from wiki_creator.character_graph import CharacterGraph
 from wiki_creator.coverage import log_drop
+from wiki_creator.canonicalize import canonical_key
 from wiki_creator.collation import (
     collation_config,
     collation_labels,
@@ -449,6 +450,29 @@ def load_species_verdicts(processing_dir: Path) -> dict[str, dict]:
     return verdicts if isinstance(verdicts, dict) else {}
 
 
+def org_members(
+    entity: dict, entities_by_name: dict[str, dict], affiliation_verdicts: dict[str, dict] | None
+) -> list[str]:
+    """PERSONs whose affiliation verdict names this ORG, most-mentioned first (STU-785).
+
+    Inverts the per-character `affiliation` slot rather than extracting membership
+    again. Only characters on the wiki count, so every member renders as a live link.
+    """
+    if entity.get("type") != "ORG":
+        return []
+    own_keys = {canonical_key(n) for n in [entity["canonical_name"], *entity.get("aliases", [])]} - {""}
+    members = [
+        person
+        for name, verdict in (affiliation_verdicts or {}).items()
+        if isinstance(verdict, dict)
+        and canonical_key(verdict.get("affiliation") or "") in own_keys
+        and (person := entities_by_name.get(name))
+        and person.get("type") == "PERSON"
+    ]
+    members.sort(key=lambda p: (-p.get("total_mentions", 0), p["canonical_name"]))
+    return [p["canonical_name"] for p in members]
+
+
 def build_entity_bundle(
     entity: dict,
     relationships: list[dict],
@@ -512,6 +536,7 @@ def build_entity_bundle(
         "status": (status_verdicts or {}).get(canonical_name, {}).get("status", DEFAULT_STATUS),
         "affiliation": (affiliation_verdicts or {}).get(canonical_name, {}).get("affiliation"),
         "species": (species_verdicts or {}).get(canonical_name, {}).get("species"),
+        "members": org_members(entity, entities_by_name, affiliation_verdicts),
         "death_agent": (status_verdicts or {}).get(canonical_name, {}).get("agent"),
         "death_place": (status_verdicts or {}).get(canonical_name, {}).get("place"),
         "total_mentions": entity.get("total_mentions", 0),
