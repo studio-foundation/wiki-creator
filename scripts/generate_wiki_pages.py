@@ -778,8 +778,8 @@ def build_prompt(
                 "restate a covered fact in different words to fill the section."
             )
 
-    # STU-653: personality is an OPT section on the principal tier only, so its
-    # presence in `sections` means a principal. A grounded model was omitting it —
+    # STU-653: personality is an OPT section from the secondary tier up (STU-782),
+    # so its presence in `sections` means a secondary or principal. A grounded model was omitting it —
     # reading the traits as "already covered" by the biography that narrates the
     # character's reactions. Reframe it as distillation (disposition vs events) and
     # scope the omit to genuine absence of traits, protecting the grounding invariant.
@@ -1030,6 +1030,9 @@ def _extracted_fact_value(entity: dict, token: str, *, lang: str) -> str | None:
         # OPT with no declared fallback: an undecided character drops the slot
         # (STU-551). Plain text — no infobox slot carries a wikilink today.
         return (entity.get("affiliation") or "").strip() or None
+    if token == "members":
+        # STU-785: inverted from the members' own `affiliation` verdicts.
+        return ", ".join(f"[[{m}]]" for m in entity.get("members") or []) or None
     if token == "species":
         # OPT, genre-gated: a book with no invented species never ran the stage,
         # so the slot drops (STU-574). Plain text, like `affiliation`.
@@ -2107,12 +2110,12 @@ def _run_generation(
         and not single_call_pages_enabled(book_config)
     )
     generator = _run_generation_sectioned if sectioned else _run_generation_for_entity
-    return generator(
+    page = generator(
         entity=entity,
         book_title=book_title,
         model=model,
         timeout=timeout,
-        sections=sections,
+        sections=[s for s in sections if s != "members"],
         max_tokens=max_tokens,
         dry_run=dry_run,
         debug_dir=debug_dir,
@@ -2124,6 +2127,30 @@ def _run_generation(
         book_config=book_config,
         runner=runner,
     )
+    if (
+        "members" in sections
+        and entity.get("members")
+        and "content" in page
+        and not dry_run
+        and not page.get("_failed")
+    ):
+        page["content"] = _insert_before_references(
+            page["content"] or "", _members_block(entity["members"], lang=language), lang=language
+        )
+    return page
+
+
+def _members_block(members: list[str], *, lang: str) -> str:
+    """Deterministic Members section (STU-785): never the writer's, so it cannot
+    name a member the affiliation verdicts did not."""
+    return f"## {slot_label('members', lang)}\n\n" + "\n".join(f"- [[{m}]]" for m in members)
+
+
+def _insert_before_references(content: str, block: str, *, lang: str) -> str:
+    match = re.search(rf"(?m)^## {re.escape(slot_label('references', lang))}\s*$", content)
+    if not match:
+        return _assemble_section_blocks([content, block])
+    return _assemble_section_blocks([content[:match.start()], block, content[match.start():]])
 
 
 def _clean_infobox_fields(fields: dict) -> dict:

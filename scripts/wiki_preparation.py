@@ -33,6 +33,7 @@ from wiki_creator import studio_io
 from wiki_creator.paths import BookPaths
 from wiki_creator.character_graph import CharacterGraph
 from wiki_creator.coverage import log_drop
+from wiki_creator.canonicalize import canonical_key
 from wiki_creator.collation import (
     collation_config,
     collation_labels,
@@ -449,6 +450,33 @@ def load_species_verdicts(processing_dir: Path) -> dict[str, dict]:
     return verdicts if isinstance(verdicts, dict) else {}
 
 
+def org_members(
+    entity: dict,
+    entities_by_name: dict[str, dict],
+    affiliation_verdicts: dict[str, dict] | None,
+    determiners: list[str] | None = None,
+) -> list[str]:
+    """PERSONs whose affiliation verdict names this ORG, most-mentioned first (STU-785).
+
+    Inverts the per-character `affiliation` slot rather than extracting membership
+    again. Only characters on the wiki count, so every member renders as a live link.
+    """
+    if entity.get("type") != "ORG":
+        return []
+    names = [entity["canonical_name"], *entity.get("aliases", [])]
+    own_keys = {canonical_key(n, determiners or ()) for n in names} - {""}
+    members = [
+        person
+        for name, verdict in (affiliation_verdicts or {}).items()
+        if isinstance(verdict, dict)
+        and canonical_key(verdict.get("affiliation") or "", determiners or ()) in own_keys
+        and (person := entities_by_name.get(name))
+        and person.get("type") == "PERSON"
+    ]
+    members.sort(key=lambda p: (-p.get("total_mentions", 0), p["canonical_name"]))
+    return [p["canonical_name"] for p in members]
+
+
 def build_entity_bundle(
     entity: dict,
     relationships: list[dict],
@@ -467,6 +495,7 @@ def build_entity_bundle(
     status_verdicts: dict[str, dict] | None = None,
     affiliation_verdicts: dict[str, dict] | None = None,
     species_verdicts: dict[str, dict] | None = None,
+    determiners: list[str] | None = None,
 ) -> dict:
     canonical_name = entity["canonical_name"]
     chapter_numbers = chapter_numbers or {}
@@ -512,6 +541,7 @@ def build_entity_bundle(
         "status": (status_verdicts or {}).get(canonical_name, {}).get("status", DEFAULT_STATUS),
         "affiliation": (affiliation_verdicts or {}).get(canonical_name, {}).get("affiliation"),
         "species": (species_verdicts or {}).get(canonical_name, {}).get("species"),
+        "members": org_members(entity, entities_by_name, affiliation_verdicts, determiners),
         "death_agent": (status_verdicts or {}).get(canonical_name, {}).get("agent"),
         "death_place": (status_verdicts or {}).get(canonical_name, {}).get("place"),
         "total_mentions": entity.get("total_mentions", 0),
@@ -644,7 +674,8 @@ def write_batches(entity_bundles: list[dict], narrator: object, paths: "BookPath
 def main() -> None:
     payload = studio_io.read_payload()
     _ctx = yaml.safe_load(payload.get("additional_context", "") or "") or {}
-    role_words = load_lang_config(book_language(_ctx)).get("role_words", [])
+    lang_cfg = load_lang_config(book_language(_ctx))
+    role_words = lang_cfg.get("role_words", [])
     chapter_summary_output = chapter_summary_output_from_payload(payload)
     paths = studio_io.paths_from_payload(payload)
 
@@ -828,6 +859,7 @@ def main() -> None:
             status_verdicts=status_verdicts,
             affiliation_verdicts=affiliation_verdicts,
             species_verdicts=species_verdicts,
+            determiners=lang_cfg.get("determiners") or [],
         )
         for e in dedicated
     ]
