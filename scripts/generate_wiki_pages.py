@@ -778,8 +778,8 @@ def build_prompt(
                 "restate a covered fact in different words to fill the section."
             )
 
-    # STU-653: personality is an OPT section on the principal tier only, so its
-    # presence in `sections` means a principal. A grounded model was omitting it —
+    # STU-653: personality is an OPT section from the secondary tier up (STU-782),
+    # so its presence in `sections` means a secondary or principal. A grounded model was omitting it —
     # reading the traits as "already covered" by the biography that narrates the
     # character's reactions. Reframe it as distillation (disposition vs events) and
     # scope the omit to genuine absence of traits, protecting the grounding invariant.
