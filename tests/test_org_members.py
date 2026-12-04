@@ -1,6 +1,6 @@
 """STU-785: an ORG page lists its members, inverted from the PERSON `affiliation`
 verdicts already on disk, in a Members infobox slot and a Members section that the
-writer never authors."""
+writer never authors. STU-2193: a FACTION page does the same."""
 from pathlib import Path
 
 import scripts.generate_wiki_pages as gwp
@@ -29,8 +29,12 @@ def test_members_are_the_people_whose_affiliation_names_the_org():
     assert org_members(VARDEN, ENTITIES, VERDICTS, DETERMINERS) == ["Eragon", "Ajihad"]
 
 
-def test_a_non_org_has_no_members():
-    assert org_members({**VARDEN, "type": "FACTION"}, ENTITIES, VERDICTS, DETERMINERS) == []
+def test_a_faction_lists_its_members_too():
+    assert org_members({**VARDEN, "type": "FACTION"}, ENTITIES, VERDICTS, DETERMINERS) == ["Eragon", "Ajihad"]
+
+
+def test_a_non_group_has_no_members():
+    assert org_members({**VARDEN, "type": "PLACE"}, ENTITIES, VERDICTS, DETERMINERS) == []
 
 
 def test_preparation_stamps_members_onto_the_org_bundle():
@@ -45,6 +49,12 @@ def test_org_declares_members_and_trivia():
     principal = resolve_template("ORG", "principal", {})
     assert "members" in [s.token for s in principal.infobox()]
     assert {"members", "trivia"} <= set(principal.section_tokens())
+
+
+def test_faction_declares_members():
+    principal = resolve_template("FACTION", "principal", {})
+    assert "members" in [s.token for s in principal.infobox()]
+    assert "members" in principal.section_tokens()
 
 
 def test_the_members_slot_overwrites_the_writers_guess_and_clears_when_empty():

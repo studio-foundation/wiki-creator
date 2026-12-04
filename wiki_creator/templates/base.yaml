@@ -133,8 +133,11 @@ entity_types:
       - {token: nom,     group: infobox, provenance: batch-bound,    obligation: MIN, tiers: [figurant, secondary, principal]}
       - {token: apparition, group: infobox, provenance: batch-bound, obligation: OPT, tiers: [figurant, secondary, principal]}
       - {token: leaders, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
+      # STU-2193: same `members` slot and section as ORG (STU-785).
+      - {token: members, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
     sections:
       - {token: biography,     group: section, provenance: llm-prose,      obligation: MIN, tiers: [figurant, secondary, principal]}
+      - {token: members,       group: section, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
       - {token: relationships, group: section, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
       - {token: references,    group: section, provenance: extracted-fact, obligation: MIN, fallback: none, tiers: [figurant, secondary, principal]}
   # Templateless, declared for the vocabulary. OTHER is the untyped NER fallback
