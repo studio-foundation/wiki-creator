@@ -20,6 +20,7 @@ from wiki_creator.export_helpers import (
     page_filename,
     category_labels,
     category_tags,
+    facet_category_tags,
     index_limits,
     main_page_content,
 )
@@ -116,8 +117,7 @@ def render_page(
     cats = category_tags(
         entity_type, page.get("importance", "secondary"), labels, page.get("books"),
         expose_importance_tier=stance.expose_importance_tier,
-        facts=infobox_fields, lang=lang,
-    )
+    ) + facet_category_tags(infobox_fields, labels, lang=lang)
     page_content = infobox + "\n\n" + body
     if cats:
         page_content += "\n\n" + "\n".join(cats)

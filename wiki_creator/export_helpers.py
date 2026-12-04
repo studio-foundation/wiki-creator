@@ -69,8 +69,6 @@ def category_tags(
     labels: dict,
     books: list[str] | None = None,
     expose_importance_tier: bool = True,
-    facts: dict | None = None,
-    lang: str = "en",
 ) -> list[str]:
     """Return list of [[Category:X]] tags for a page, including one per-tome
     provenance category (STU-486) per entry in ``books`` (EntityRecord.books).
@@ -82,11 +80,7 @@ def category_tags(
     (STU-505).
 
     ``expose_importance_tier`` (STU-507): the tier is a pipeline ranking, not a
-    fact of the fiction — False drops the principal/secondary categories.
-
-    ``facts`` (STU-786) is the page's rendered infobox: its status, species and
-    affiliation slots each add a facet category. A spoiler-gated status matches
-    no status label, so spoiler mode adds no status category."""
+    fact of the fiction — False drops the principal/secondary categories."""
     tags = []
     cat_key = entity_taxonomy.category_key(entity_type)
     if cat_key:
@@ -106,7 +100,6 @@ def category_tags(
         for book_id in books or []:
             if book_id and template:
                 tags.append(f"[[Category:{template.format(n=tome_number(book_id))}]]")
-    tags.extend(_facet_tags(facts or {}, labels, lang))
     return tags
 
 
@@ -114,7 +107,10 @@ def category_tags(
 _LINK_RE = re.compile(r"\[\[([^|\]]+)(?:\|[^\]]*)?\]\]")
 
 
-def _facet_tags(facts: dict, labels: dict, lang: str) -> list[str]:
+def facet_category_tags(facts: dict, labels: dict, *, lang: str) -> list[str]:
+    """One category per fact in the page's rendered infobox: status, species,
+    affiliation (STU-786). Facts of the fiction, so no stance gate. A
+    spoiler-gated status matches no status label and adds no category."""
     tags = []
     status_by_label = {chrome_label(f"status_{v}", lang): v for v in _FACET_STATUSES}
     status = status_by_label.get(facts.get("status"))
