@@ -46,10 +46,10 @@ entity_types:
       - {token: backstory,      group: section, provenance: llm-prose,      obligation: OPT, tiers: [secondary, principal]}
       - {token: narrative_role, group: section, provenance: llm-prose,      obligation: OPT, tiers: [secondary, principal]}
       - {token: relationships, group: section, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
-      - {token: personality,   group: section, provenance: llm-prose,      obligation: OPT, tiers: [principal]}
-      - {token: physical,      group: section, provenance: llm-prose,      obligation: OPT, tiers: [principal]}
-      - {token: powers,        group: section, provenance: llm-prose,      obligation: OPT, genre_gated: true, tiers: [principal]}
-      - {token: trivia,        group: section, provenance: llm-prose,      obligation: OPT, tiers: [principal]}
+      - {token: personality,   group: section, provenance: llm-prose,      obligation: OPT, tiers: [secondary, principal]}
+      - {token: physical,      group: section, provenance: llm-prose,      obligation: OPT, tiers: [secondary, principal]}
+      - {token: powers,        group: section, provenance: llm-prose,      obligation: OPT, genre_gated: true, tiers: [secondary, principal]}
+      - {token: trivia,        group: section, provenance: llm-prose,      obligation: OPT, tiers: [secondary, principal]}
       - {token: references,    group: section, provenance: extracted-fact, obligation: MIN, fallback: none, tiers: [figurant, secondary, principal]}
   PLACE:
     ner_labels: [LOC, GPE, FAC, PLACE]
@@ -66,10 +66,10 @@ entity_types:
       - {token: location,    group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
     sections:
       - {token: biography,     group: section, provenance: llm-prose,      obligation: MIN, tiers: [figurant, secondary, principal]}
-      - {token: physical,      group: section, provenance: llm-prose,      obligation: OPT, tiers: [principal]}
+      - {token: physical,      group: section, provenance: llm-prose,      obligation: OPT, tiers: [secondary, principal]}
       - {token: events,        group: section, provenance: llm-prose,      obligation: OPT, tiers: [figurant, secondary, principal]}
       - {token: relationships, group: section, provenance: extracted-fact, obligation: OPT, tiers: [principal]}
-      - {token: trivia,        group: section, provenance: llm-prose,      obligation: OPT, tiers: [principal]}
+      - {token: trivia,        group: section, provenance: llm-prose,      obligation: OPT, tiers: [secondary, principal]}
       - {token: references,    group: section, provenance: extracted-fact, obligation: MIN, fallback: none, tiers: [figurant, secondary, principal]}
   ORG:
     ner_labels: [ORG]
