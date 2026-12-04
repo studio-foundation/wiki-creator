@@ -113,7 +113,7 @@ def facet_category_tags(facts: dict, labels: dict, *, lang: str) -> list[str]:
     spoiler-gated status matches no status label and adds no category."""
     tags = []
     status_by_label = {chrome_label(f"status_{v}", lang): v for v in _FACET_STATUSES}
-    status = status_by_label.get(facts.get("status"))
+    status = status_by_label.get(facts.get("status") or "")
     status_cat = labels.get(f"persons_{status}") if status else None
     if status_cat:
         tags.append(f"[[Category:{status_cat}]]")
