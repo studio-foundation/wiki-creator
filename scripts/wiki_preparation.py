@@ -456,12 +456,12 @@ def org_members(
     affiliation_verdicts: dict[str, dict] | None,
     determiners: list[str] | None = None,
 ) -> list[str]:
-    """PERSONs whose affiliation verdict names this ORG, most-mentioned first (STU-785).
+    """PERSONs whose affiliation verdict names this ORG or FACTION, most-mentioned first (STU-785).
 
     Inverts the per-character `affiliation` slot rather than extracting membership
     again. Only characters on the wiki count, so every member renders as a live link.
     """
-    if entity.get("type") != "ORG":
+    if entity.get("type") not in ("ORG", "FACTION"):
         return []
     names = [entity["canonical_name"], *entity.get("aliases", [])]
     own_keys = {canonical_key(n, determiners or ()) for n in names} - {""}
