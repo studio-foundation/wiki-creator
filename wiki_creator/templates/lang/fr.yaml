@@ -21,6 +21,7 @@ labels:
   enemies:        Ennemis
   location:       Localisation
   leaders:        Leaders
+  members:        Membres
   participants:   Participants
   lieu:           Lieu
   chapitre:       Chapitre
