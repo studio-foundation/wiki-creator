@@ -116,6 +116,7 @@ def render_page(
     cats = category_tags(
         entity_type, page.get("importance", "secondary"), labels, page.get("books"),
         expose_importance_tier=stance.expose_importance_tier,
+        facts=infobox_fields, lang=lang,
     )
     page_content = infobox + "\n\n" + body
     if cats:

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import re
 
 from wiki_creator import entity_taxonomy
+from wiki_creator.entity_status import DEFAULT_STATUS, STATUS_VALUES
 from wiki_creator.page_templates import chrome_label, slot_label
 from wiki_creator.tome_labels import tome_number
 
@@ -39,6 +41,13 @@ _IMPORTANCE_TOME_KEYS = (
     "locations_by_tome",
     "organizations_by_tome",
 )
+# STU-786: fact facets, from the pipeline-owned infobox slots.
+_FACET_STATUSES = tuple(v for v in STATUS_VALUES if v != DEFAULT_STATUS)
+_FACET_KEYS = (
+    *(f"persons_{status}" for status in _FACET_STATUSES),
+    "persons_by_species",
+    "persons_by_affiliation",
+)
 
 
 def category_labels(labels_cfg: dict | None, lang: str, base: dict | None = None) -> dict:
@@ -46,7 +55,7 @@ def category_labels(labels_cfg: dict | None, lang: str, base: dict | None = None
     ``lang`` template pack's value (STU-651), overridable per book via
     ``export.categories.labels``."""
     cfg = labels_cfg or {}
-    labels = {key: cfg.get(key) or chrome_label(key, lang) for key in _IMPORTANCE_TOME_KEYS}
+    labels = {key: cfg.get(key) or chrome_label(key, lang) for key in _IMPORTANCE_TOME_KEYS + _FACET_KEYS}
     for etype in entity_taxonomy.declared_types(base):
         cat_key = entity_taxonomy.category_key(etype, base)
         if cat_key and cat_key not in labels:
@@ -60,6 +69,8 @@ def category_tags(
     labels: dict,
     books: list[str] | None = None,
     expose_importance_tier: bool = True,
+    facts: dict | None = None,
+    lang: str = "en",
 ) -> list[str]:
     """Return list of [[Category:X]] tags for a page, including one per-tome
     provenance category (STU-486) per entry in ``books`` (EntityRecord.books).
@@ -71,7 +82,11 @@ def category_tags(
     (STU-505).
 
     ``expose_importance_tier`` (STU-507): the tier is a pipeline ranking, not a
-    fact of the fiction — False drops the principal/secondary categories."""
+    fact of the fiction — False drops the principal/secondary categories.
+
+    ``facts`` (STU-786) is the page's rendered infobox: its status, species and
+    affiliation slots each add a facet category. A spoiler-gated status matches
+    no status label, so spoiler mode adds no status category."""
     tags = []
     cat_key = entity_taxonomy.category_key(entity_type)
     if cat_key:
@@ -91,6 +106,25 @@ def category_tags(
         for book_id in books or []:
             if book_id and template:
                 tags.append(f"[[Category:{template.format(n=tome_number(book_id))}]]")
+    tags.extend(_facet_tags(facts or {}, labels, lang))
+    return tags
+
+
+# A category name cannot hold a link: keep the link's target page.
+_LINK_RE = re.compile(r"\[\[([^|\]]+)(?:\|[^\]]*)?\]\]")
+
+
+def _facet_tags(facts: dict, labels: dict, lang: str) -> list[str]:
+    tags = []
+    status_by_label = {chrome_label(f"status_{v}", lang): v for v in _FACET_STATUSES}
+    status = status_by_label.get(facts.get("status"))
+    status_cat = labels.get(f"persons_{status}") if status else None
+    if status_cat:
+        tags.append(f"[[Category:{status_cat}]]")
+    for token, key in (("species", "persons_by_species"), ("affiliation", "persons_by_affiliation")):
+        value = _LINK_RE.sub(r"\1", facts.get(token) or "").strip()
+        if value and labels.get(key):
+            tags.append(f"[[Category:{labels[key].format(**{token: value})}]]")
     return tags
 
 
