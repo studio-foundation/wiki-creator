@@ -47,6 +47,7 @@ def _fixture() -> list:
              "relationship_index": ["* [[Aedion]] — family (ch.10)"]},
             {"title": "Celaena Sardothien", "importance": "principal", "entity_type": "PERSON",
              "content": "## Biography\n\nAn assassin in Rifthold.",
+             "infobox_fields": {"species": "Human", "affiliation": "Assassins' Guild"},
              "relationship_index": ["* [[Chaol]] — romance (ch.5→ch.30)"]},
             {"title": "Glass Castle", "importance": "secondary", "entity_type": "PLACE",
              "content": "## Overview\n\nThe royal seat of Adarlan."},
@@ -64,6 +65,7 @@ def _fixture() -> list:
              "relationship_index": ["* [[Aedion]] — family (ch.3→ch.20)"]},
             {"title": "Aelin Galathynius", "importance": "principal", "entity_type": "PERSON",
              "content": "## Biography\n\nQueen of Terrasen.",
+             "infobox_fields": {"species": "Elf"},
              "relationship_index": ["* [[Chaol]] — romance (ch.5→ch.30)", "* [[Rowan]] — romance (ch.40)"]},
             {"title": "Glass Castle", "importance": "secondary", "entity_type": "PLACE",
              "content": "## Overview\n\nShattered in the siege."},
@@ -196,3 +198,18 @@ def test_tome_links_are_retargeted_onto_the_series_page_set():
     assert "[[Queen]]" not in wiki
     assert "* Queen — duty (ch.1)" in wiki
     assert "and to the Queen." in wiki
+
+
+def test_series_page_facets_latest_tome_species_and_affiliation():
+    # STU-2194: species/affiliation reconcile latest-wins per field and add
+    # their facet categories; a spoiler-gated status adds none.
+    chars = {c.canonical_name: c for c in _fixture()}
+    labels = category_labels({}, "en")
+    _, aelin = render_series_character_page(chars["Aelin Galathynius"], labels, lang="en")
+    _, gavriel = render_series_character_page(chars["Gavriel"], labels, lang="en")
+
+    assert "|species=Elf" in aelin and "Human" not in aelin
+    assert "|affiliation=Assassins' Guild" in aelin  # tome 2 is silent, tome 1 still holds
+    assert "[[Category:Species: Elf]]" in aelin
+    assert "[[Category:Affiliation: Assassins' Guild]]" in aelin
+    assert "Deceased" in gavriel and "Deceased characters" not in gavriel

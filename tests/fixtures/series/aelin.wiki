@@ -2,6 +2,8 @@
 |nom=Aelin Galathynius
 |alias=Celaena Sardothien
 |apparition=First appears in book 1, last appears in book 2
+|species=Elf
+|affiliation=Assassins' Guild
 }}
 
 <div class="mw-collapsible mw-collapsed" data-expandtext="Book 1 — reveal" data-collapsetext="Hide">
@@ -25,3 +27,5 @@ Queen of Terrasen.
 [[Category:Main characters]]
 [[Category:Characters of Book 1]]
 [[Category:Characters of Book 2]]
+[[Category:Species: Elf]]
+[[Category:Affiliation: Assassins' Guild]]

@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from wiki_creator import entity_taxonomy
 from wiki_creator.canonicalize import canonical_key
 from wiki_creator.entity_status import death_label, status_label
-from wiki_creator.export_helpers import category_tags, page_filename
+from wiki_creator.export_helpers import category_tags, facet_category_tags, page_filename
 from wiki_creator.md2wiki import convert, make_infobox_call
 from wiki_creator.page_templates import chrome_label, load_base_template, slot_label
 from wiki_creator.series import SeriesCharacter, TomeContribution
@@ -59,9 +59,10 @@ class _Retarget:
 
 def _infobox_fields(character: SeriesCharacter, lang: str) -> dict:
     """Fresh infobox for the merged character: name, aliases, multi-tome
-    appearance, and the latest-wins Status/death (gated collapsed like the
-    per-tome exporter). Status is added only when a tome delivered a verdict —
-    an absent verdict drops the row rather than asserting ``unknown``."""
+    appearance, the latest-wins Status/death (gated collapsed like the
+    per-tome exporter) and the latest-wins species/affiliation. Status is added
+    only when a tome delivered a verdict — an absent verdict drops the row
+    rather than asserting ``unknown``."""
     fields: dict = {"nom": character.canonical_name}
     aliases = [a for a in character.aliases if a and a != character.canonical_name]
     if aliases:
@@ -74,6 +75,14 @@ def _infobox_fields(character: SeriesCharacter, lang: str) -> dict:
         death = death_label(character.status.get("agent"), character.status.get("place"), lang)
         if death:
             fields["death"] = death
+    for token in ("species", "affiliation"):
+        value = next(
+            (v for c in reversed(character.contributions)
+             if (v := ((c.page or {}).get("infobox_fields") or {}).get(token))),
+            None,
+        )
+        if value:
+            fields[token] = value
     return gate_infobox_spoilers(fields, lang=lang)
 
 
@@ -166,7 +175,8 @@ def render_series_character_page(
     retargeted onto the series page set through it (STU-719). Omitted, the tome
     wording is published as-is."""
     retarget = _Retarget(dict(targets or {}), tuple(determiners))
-    infobox = make_infobox_call(character.entity_type, _infobox_fields(character, lang))
+    infobox_fields = _infobox_fields(character, lang)
+    infobox = make_infobox_call(character.entity_type, infobox_fields)
 
     collapse = chrome_label("collapse", lang)
     tokens = _section_tokens(character.entity_type)
@@ -206,11 +216,11 @@ def render_series_character_page(
         elif token in globals_content:
             body += f"\n== {slot_label(token, lang)} ==\n\n{globals_content[token]}\n"
 
-    page_content = infobox + "\n\n" + retarget.apply(body).rstrip()
+    page_content = retarget.apply(infobox + "\n\n" + body).rstrip()
     cats = category_tags(
         character.entity_type, character.importance, labels, character.books,
         expose_importance_tier=expose_importance_tier,
-    )
+    ) + facet_category_tags(infobox_fields, labels, lang=lang)
     if cats:
         page_content += "\n\n" + "\n".join(cats)
 
