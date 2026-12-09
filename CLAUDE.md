@@ -10,7 +10,10 @@
 ## Setup (fresh machine)
 
 - Node.js LTS **≤ 22** (Node 24's V8 headers break `better-sqlite3`'s native
-  build) and the Studio CLI: `npm i -g @studio-foundation/cli`. If `studio` is
+  build) and the Studio CLI from GitHub Releases:
+  `curl -fsSL https://raw.githubusercontent.com/studio-foundation/studio/main/install.sh | sh`
+  (`studio upgrade` updates an existing binary install; npm stopped at 0.29.0).
+  If `studio` is
   missing or resolves to a dangling symlink, check `node --version` /
   `nvm alias default` first — a global install done under a different active
   Node version than your shell defaults to produces exactly that.

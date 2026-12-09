@@ -32,6 +32,7 @@ Studio config & providers. Moved verbatim from the root CLAUDE.md Gotchas sectio
   unresolved) — invisibly, because their on-failure behavior is the
   safe-default fallback (see "A Long Run Persists" in the root CLAUDE.md), so
   the run completed and just never got that verdict. **Fixed in Studio 0.10.0**
-  — `npm i -g @studio-foundation/cli` to pick it up; below that version these
+  — `curl -fsSL https://raw.githubusercontent.com/studio-foundation/studio/main/install.sh | sh`
+  (or `studio upgrade` on an existing binary install) to pick it up; below that version these
   five agents silently no-op. `--provider X` still
   overrides both tiers at once, the flag path — unaffected by this.
