@@ -59,6 +59,7 @@ OPTIONAL_KEYS = frozenset(
         "status_markers",
         "affiliation_markers",
         "species_markers",
+        "place_fact_markers",
         "pipeline_metric_terms",
         "demonyms",
         "self_introductions",

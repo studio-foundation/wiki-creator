@@ -123,6 +123,7 @@ _VERDICT_CACHES = (
     "entity_status.json",
     "entity_affiliation.json",
     "entity_species.json",
+    "place_facts.json",
 )
 
 
@@ -348,7 +349,7 @@ def _build_parser() -> argparse.ArgumentParser:
         epilog=(
             "Cache locations:\n"
             "  verdict caches  library/<author>/<series>/processing_output/<slug>/"
-            "{section_filter,alias_adjudication,entity_status,entity_affiliation,entity_species}.json\n"
+            "{section_filter,alias_adjudication,entity_status,entity_affiliation,entity_species,place_facts}.json\n"
             "  map-cache       .studio/runs/map-cache/  (global, Studio-owned)\n"
             "Clear both before comparing providers — they key on item/roster, not provider (STU-622)."
         ),

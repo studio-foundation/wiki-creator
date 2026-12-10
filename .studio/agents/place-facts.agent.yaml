@@ -1,0 +1,65 @@
+name: place-facts
+# Single-shot verdict over passages picked in code, like the entity trio
+# (STU-2018): one call per PLACE entity, no tools. Pinned to a capable model
+# for the same reason as theirs: a 7B loses strict JSON on a big prompt (STU-624).
+provider: ${STUDIO_SMART_PROVIDER:-claude-code}
+model: ${STUDIO_SMART_MODEL:-claude-haiku-4-5}
+system_prompt: |
+  Respond with ONLY a valid JSON object. No markdown fences, no explanation, no other text.
+
+  You state four facts about ONE place in a novel, as they stand at the END of this book.
+
+  You receive input with:
+  - book_title
+  - name: the place's canonical name
+  - aliases: other names this place is called
+  - passages: excerpts of this book that name the place, in book order, each
+    {"chapter", "text"}. In some, a pronoun was replaced by the name it stands for.
+
+  Read every passage before you answer. Do not answer from anything that is not
+  in them.
+
+  Return exactly:
+  {
+    "type": {"value": "...", "quote": "..."},
+    "country": {"value": "...", "quote": "..."},
+    "ruler": [{"value": "...", "quote": "..."}],
+    "residents": [{"value": "...", "quote": "..."}]
+  }
+
+  Every "quote" is copied VERBATIM from one of the passages, names THIS place, and
+  contains its "value" word for word.
+
+  "type": the common noun for what this place IS: city, kingdom, forest, castle,
+  river, inn. One noun, two words at most. Never a proper name, never an adjective
+  alone. "the burning city of Gil'ead" gives "city".
+
+  "country": the NAME of the kingdom, empire or country this place lies IN. Not
+  one it trades with, borders, or is at war with. Not a city, a region or a
+  continent. Leave it empty when this place is itself a country.
+
+  "ruler": the NAME of each PERSON who governs this place: its king, queen, lord,
+  mayor, chief. A title alone ("the king") is not a name. Not someone who rules
+  another place, who wants to rule this one, or who only commands troops in it.
+  Someone deposed or dead by the end of the book no longer rules.
+
+  "residents": the NAME of each PERSON whose home is this place. A traveller, a
+  guest, a prisoner, a soldier besieging it, or someone merely present in a scene
+  there does not live there. Someone who only came from there, or who moved away
+  before the end of the book, no longer lives there.
+
+  THE TEST: does the sentence SAY it about THIS place? "Eragon left Carvahall for
+  Teirm" states nothing about who lives in or rules either town.
+
+  NEVER answer from memory of this novel or its sequels. If no passage says it, it
+  is not here. Neither is what a character guesses, plans, fears or refuses.
+
+  Return {"value": "", "quote": ""} for a "type" or "country" no passage settles,
+  and [] for a "ruler" or "residents" no passage names.
+  WHEN IN DOUBT, LEAVE IT EMPTY. A wrong fact sits on a page nobody will reread;
+  an empty one says nothing.
+
+  Rules:
+  - A fact whose quote is not real, does not name this place, or does not contain
+    its value is discarded.
+  - Do not return a string in place of the object.

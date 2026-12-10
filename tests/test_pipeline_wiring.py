@@ -133,6 +133,7 @@ def test_wiki_preparation_wires_the_entity_trio_as_pre_call_post() -> None:
         ("entity-status-verdict", "entity-status-verdicts"),
         ("entity-affiliation-verdict", "entity-affiliation-verdicts"),
         ("entity-species-verdict", "entity-species-verdicts"),
+        ("place-facts-verdict", "place-facts-verdicts"),
     ]:
         call = by_call[verdict]
         assert call["pipeline"] == item_pipeline
@@ -140,17 +141,17 @@ def test_wiki_preparation_wires_the_entity_trio_as_pre_call_post() -> None:
         assert "needs_verdict" in call["condition"]
 
 
-@pytest.mark.parametrize("slot", ["status", "affiliation", "species"])
-def test_entity_trio_items_are_single_shot_over_passages(slot: str) -> None:
+@pytest.mark.parametrize("stage", ["entity-status", "entity-affiliation", "entity-species", "place-facts"])
+def test_entity_trio_items_are_single_shot_over_passages(stage: str) -> None:
     """STU-2018: the passages ride in the map item (so per-item resume keys on
     them), and the item call has no tool loop to bound or prove."""
-    [fan_out] = _pipeline(f"entity-{slot}-verdicts")["stages"]
+    [fan_out] = _pipeline(f"{stage}-verdicts")["stages"]
     assert fan_out["input"]["passages"] == "{{item.passages}}"
     assert "book_dir" not in fan_out["input"]
-    [item] = _pipeline(f"entity-{slot}-item")["stages"]
+    [item] = _pipeline(f"{stage}-item")["stages"]
     assert "max_tool_calls" not in item["ralph"]
     contract = yaml.safe_load(
-        (CONTRACTS_DIR / f"entity-{slot}-item.contract.yaml").read_text(encoding="utf-8")
+        (CONTRACTS_DIR / f"{stage}-item.contract.yaml").read_text(encoding="utf-8")
     )
     assert "tool_calls" not in contract
 

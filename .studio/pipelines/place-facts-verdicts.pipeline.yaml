@@ -1,0 +1,17 @@
+name: place-facts-verdicts
+description: Fan out place-facts over the PLACE roster — one child run per place (STU-784)
+version: 1
+
+stages:
+  - map: place_facts
+    over: input.entities
+    pipeline: place-facts-item
+    resume: true
+    concurrency: ${STUDIO_SMART_CONCURRENCY:-4}
+    on_item_failure: collect-all
+    input:
+      book_title: "{{input.book_title}}"
+      name: "{{item.name}}"
+      aliases: "{{item.aliases}}"
+      passages: "{{item.passages}}"
+      prompt_fingerprint: "{{input.prompt_fingerprint}}"

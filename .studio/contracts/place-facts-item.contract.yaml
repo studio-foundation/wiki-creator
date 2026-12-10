@@ -1,0 +1,11 @@
+name: place-facts-item
+version: 1
+schema:
+  required_fields:
+    - type
+    - country
+    - ruler
+    - residents
+# type, country: {value, quote}; ruler, residents: [{value, quote}, ...].
+# An ungrounded claim is discarded by the caller (scripts/place_facts.py), not
+# rejected here: a hallucinated fact must not fail a run, it must render nothing.

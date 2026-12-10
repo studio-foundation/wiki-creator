@@ -1,0 +1,80 @@
+"""Decide a PLACE's infobox facts: what kind of place it is, the country it lies
+in, who rules it and who lives there (STU-784).
+
+One question per place, not one per slot: the four facts are read off the same
+passages. The shape is the entity trio's (STU-2018): code picks the passages, one
+call judges them, and every claim must be grounded in a verbatim quote.
+
+`ruler` and `residents` are asked here and not read off the relation graph, which
+only types PERSON pairs and has no residence or rule type.
+
+Every helper fails toward an omitted slot: all four are OPT.
+"""
+
+from __future__ import annotations
+
+import json
+
+from wiki_creator.canonicalize import canonical_key
+from wiki_creator.entity_status import grounded_name
+from wiki_creator.roster import is_quoted, quote_names_entity, quote_names_value
+
+ARTIFACT_VERSION = 1
+
+TEXT_FACTS = ("type", "country")
+PEOPLE_FACTS = ("ruler", "residents")
+PLACE_FACTS = TEXT_FACTS + PEOPLE_FACTS
+
+
+def parse_place_verdict(
+    payload: object,
+    name: str,
+    aliases: list[str],
+    book_text: str,
+    persons: dict[str, str],
+) -> dict:
+    """This place's verified facts, from the agent's reply; ``{}`` when none holds.
+
+    Each claim is judged alone, so one ungrounded fact never costs the others. Its
+    quote must be verbatim in the book, name this place, and name the value. A
+    ruler or resident must also be on the PERSON roster (``persons``, folded
+    surface -> canonical name), which is what makes it a live link.
+    """
+    if isinstance(payload, str):
+        try:
+            payload = json.loads(payload)
+        except ValueError:
+            return {}
+    if not isinstance(payload, dict):
+        return {}
+
+    def grounded_quote(claim: object) -> str | None:
+        quote = str(claim.get("quote") or "").strip() if isinstance(claim, dict) else ""
+        if is_quoted(quote, [{"text": book_text}]) and quote_names_entity(quote, name, aliases):
+            return quote
+        return None
+
+    own_keys = {canonical_key(surface) for surface in (name, *aliases)}
+    facts: dict = {}
+    for fact in TEXT_FACTS:
+        claim = payload.get(fact)
+        quote = grounded_quote(claim)
+        value = str(claim.get("value") or "").strip() if isinstance(claim, dict) else ""
+        if not quote or not quote_names_value(quote, value):
+            continue
+        # A kingdom is not in itself.
+        if fact == "country" and canonical_key(value) in own_keys:
+            continue
+        facts[fact] = {"value": value, "quote": quote}
+
+    for fact in PEOPLE_FACTS:
+        claims = payload.get(fact)
+        people: dict[str, dict] = {}
+        for claim in claims if isinstance(claims, list) else []:
+            quote = grounded_quote(claim)
+            person = grounded_name(claim.get("value"), quote, persons) if quote else None
+            if person:
+                people.setdefault(person, {"value": person, "quote": quote})
+        if people:
+            facts[fact] = list(people.values())
+    return facts

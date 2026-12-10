@@ -39,8 +39,8 @@ Studio config & providers. Moved verbatim from the root CLAUDE.md Gotchas sectio
 - **Map fan-out concurrency is `.env`-settable too (STU-2028).** The four BULK
   fan-outs (`chapter-summaries`, `discover-relationships`,
   `classify-relationships`, `wiki-pages`) read `concurrency:
-  ${STUDIO_BULK_CONCURRENCY:-4}`; the four SMART ones (the entity trio's
-  `*-verdicts` and `relation-reconciliation-verdicts`) read
+  ${STUDIO_BULK_CONCURRENCY:-4}`; the five SMART ones (the entity trio's
+  `*-verdicts`, `place-facts-verdicts` and `relation-reconciliation-verdicts`) read
   `${STUDIO_SMART_CONCURRENCY:-4}` — each follows its agent's provider tier.
   Unset, hosted runs keep 4. A single-slot local provider needs `1`: measured
   2026-10-07 regenerating 24 wiki pages on a local gemma4 at ~16-18k-token
