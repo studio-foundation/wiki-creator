@@ -55,10 +55,16 @@ def searched(chapters: dict[str, str], surfaces: list[str], paragraph: str) -> b
     )
 
 
+def windowed(text: str, surfaces: list[str]) -> str:
+    """The paragraph as a passage carries it, cut to `MAX_PASSAGE_CHARS`."""
+    match = book_search._surface_pattern(surfaces).search(fold_typography(text))
+    return book_search._passage(text, match.start()) if match else text
+
+
 def outcome(original, resolved, surfaces, where, passages, cap=float("inf")) -> str:
     """`hit`, or the step that lost the paragraph."""
     chapter_id, index = where
-    after = paragraphs(resolved[chapter_id])[index]
+    after = windowed(paragraphs(resolved[chapter_id])[index], surfaces)
     if any(p["chapter"] == chapter_id and p["text"] == after for p in passages):
         return "hit"
     if not names(after, surfaces):
@@ -114,10 +120,11 @@ def main() -> None:
             row[f"{slot} on"] = result == "hit"
             if slot == "status":
                 reason = result
+        shown = (before, windowed(after, surfaces))
         for label, variant in (("off", {}), ("on", resolved)):
             gaps = book_search.select_gap_passages(original, variant, name, surfaces, partners)
             row[f"relation {label}"] = any(
-                p["chapter"] == chapter_id and p["text"] in (before, after) for p in gaps
+                p["chapter"] == chapter_id and p["text"] in shown for p in gaps
             )
         for key, value in row.items():
             totals.setdefault(key, []).append(value)

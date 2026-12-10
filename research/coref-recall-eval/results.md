@@ -2,7 +2,7 @@
 
 LingMessCoref on CPU, `en_core_web_lg`, transformers 4.57.6, fastcoref 2.1.6.
 
-**The resolved text takes pronoun-only recall from 0/35 to 12/35, and 20 of the
+**The resolved text takes pronoun-only recall from 0/35 to 13/35, and 20 of the
 57 passages it adds for characters other than Alice credit them with something
 another character did.**
 
@@ -10,8 +10,8 @@ another character did.**
 
 | retrieval | without | with | with, coref uncapped |
 |---|---|---|---|
-| `select_passages`, status | 0/35 | 12/35 | 16/35 |
-| `select_passages`, affiliation and species | 0/35 | 12/35 | 15/35 |
+| `select_passages`, status | 0/35 | 13/35 | 17/35 |
+| `select_passages`, affiliation and species | 0/35 | 13/35 | 16/35 |
 | `select_gap_passages` (relation reconciliation) | 0/35 | 9/35 | 12/35 |
 | `search_chapters`, one query per name | 0/35 | 0/35 | 0/35 |
 
@@ -25,9 +25,9 @@ uses it today.
 | step | capped | uncapped |
 |---|---|---|
 | past the 8000 characters coref reads in a chapter | 8 | 0 |
-| dropped as a duplicate of another paragraph | 7 | 8 |
+| dropped as a duplicate of another paragraph | 6 | 6 |
 | not linked by coref | 5 | 5 |
-| over the token budget (all Alice) | 3 | 6 |
+| over the token budget (all Alice) | 3 | 7 |
 
 The duplicate rule (STU-2018) compares a resolved paragraph's words with every
 original mention paragraph of its chapter. It exists to drop a paragraph's own
