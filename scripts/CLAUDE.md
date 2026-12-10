@@ -586,7 +586,7 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   floor. Anti-theatre rests on the post stage's gates, unchanged: the quote is
   verbatim in `quote_surface` (original or resolved text, STU-2008) and names
   the entity (`quote_names_entity`). The `book-search` tool plugin stays for
-  relation-reconciliation (STU-754) and future agents.
+  future agents; relation-reconciliation left it too (STU-2019, below).
 
 
 - **The relation graph is reconciled against the roster, not just discovered
@@ -610,11 +610,20 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   entity's own "who do you relate to" point-query re-surveys the pair anyway,
   which is what keeps volume at "a handful of queries per book" instead of
   `n²`.
-  **Reuses the STU-753 shape unchanged, not a second discovery stage.** Same
+  **Reuses the entity trio's shape, not a second discovery stage.** Same
   `map` fan-out (`relation-reconciliation-verdicts` → `relation-
-  reconciliation-item`), same anti-theatre contract
-  (`tool_calls: {minimum: 1, required_tools: [book-search.search_book]}`),
-  same model pin. The one shape difference from the entity trio: each item
+  reconciliation-item`), same model pin, and since STU-2019 the same
+  single-shot call over evidence picked in code, no tools. The STU-754 search
+  loop ended 4 of 19 Alice gaps (Alice, Dodo, Duchess, Cheshire Cat, all
+  central) on its 8-call cap with no answer. `book_search.select_gap_passages`
+  reuses `select_passages`' mention gathering (original plus coref-only
+  paragraphs) and budget (`PASSAGE_TOKEN_BUDGET`), keeping only paragraphs that
+  also name another roster character; partners are ranked by how many such
+  paragraphs they share with the gap and picked in rounds (each partner's first
+  passage, then each one's second, a partner's own passages spread across
+  chapters latest first), so the top co-occurring partners are covered before
+  any partner gets a second passage. The passages ride in the item, so per-item
+  resume keys on them. The one shape difference from the entity trio: each item
   also carries the book-wide `roster`/`relationship_types`/`sub_roles` (not
   per-item, unlike discover-relationships' per-chunk *subset* roster) — a gap
   query has to be able to name any roster character as the other party, where
