@@ -15,7 +15,7 @@ stages:
     pipeline: chapter-summary-item
     resume: true
     batch: true
-    concurrency: 4
+    concurrency: ${STUDIO_BULK_CONCURRENCY:-4}
     on_item_failure: collect-all
     input:
       chapter_id: "{{item.chapter_id}}"
