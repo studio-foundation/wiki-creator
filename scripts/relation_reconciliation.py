@@ -210,7 +210,7 @@ def _recovered_pairs(prep: dict, map_output: dict) -> list[dict]:
         kept = fold_chunk_result(
             raw, prep["alias_to_canonical"], prep["roster_names"],
             prep["allowed_types"], prep["allowed_sub_roles"],
-        )
+        ) or []
         grounded = [rel for rel in kept if _is_verbatim(rel["evidence"], book)]
         ungrounded += len(kept) - len(grounded)
         kept = grounded
