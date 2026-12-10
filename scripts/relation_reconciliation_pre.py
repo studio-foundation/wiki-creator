@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Pre-step of the relation-reconciliation split (STU-754): build the fan-out items.
+"""Pre-step of the relation-reconciliation split (STU-754/2019): build the fan-out items.
 
 Script executor interface: reads JSON from stdin, writes JSON to stdout.
 
-Emits one item per roster gap — the `call: relation-reconciliation-verdict`
-stage that follows fans out one agentic search-and-decide call per gap entity
-via the engine map (STU-589/605-style per-item resume), mirroring
-entity-status-pre. Unlike the entity trio, each item also carries the
-book-wide roster and type/sub-role vocabulary: a gap query must be able to
+Emits one item per roster gap: the `call: relation-reconciliation-verdict`
+stage that follows fans out one single-shot call per gap entity via the engine
+map (STU-589/605-style per-item resume), mirroring entity-status-pre. Each item
+carries the passages `book_search.select_gap_passages` picked for it
+(STU-2019): paragraphs where the gap co-occurs with another roster character,
+within a fixed token budget. Unlike the entity trio, the fan-out also carries
+the book-wide roster and type/sub-role vocabulary: a gap query must be able to
 name any roster character as the other party, not just decide a value for
 "name" itself.
 
@@ -22,6 +24,7 @@ import yaml
 
 from scripts.relation_reconciliation import prepare_reconciliation
 from wiki_creator import studio_io
+from wiki_creator.book_search import chapter_variants, select_gap_passages
 
 
 def main() -> None:
@@ -46,13 +49,24 @@ def main() -> None:
 
     _emit(
         book_title=str(book_cfg.get("title") or paths.processing.name),
-        gaps=[{**row, "book_dir": prep["book_dir"]} for row in prep["rows"]],
+        gaps=_with_gap_passages(prep, paths.processing),
         roster=prep["roster_lines"],
         relationship_types=prep["type_defs"],
         sub_roles=prep["sub_role_defs"],
         prompt_fingerprint=prep["fingerprint"],
         needs_verdict=True,
     )
+
+
+def _with_gap_passages(prep: dict, processing_dir) -> list[dict]:
+    original, resolved = chapter_variants(processing_dir)
+    partners: dict[str, list[str]] = {}
+    for surface, canonical in prep["alias_to_canonical"].items():
+        partners.setdefault(canonical, []).append(surface)
+    return [
+        {**row, "passages": select_gap_passages(original, resolved, row["name"], row["aliases"], partners)}
+        for row in prep["rows"]
+    ]
 
 
 def _emit(
