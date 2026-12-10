@@ -13,12 +13,14 @@
   `curl -fsSL https://raw.githubusercontent.com/studio-foundation/studio/main/install.sh | sh`
   (`studio upgrade` updates an existing binary install; npm stopped at 0.29.0).
   Node.js 20 is only for the `preview/` app.
-- Studio CLI **≥ 0.15.0** — below that, agent-yaml env interpolation
+- Studio CLI **≥ 0.31.0**. Below 0.15.0, agent-yaml env interpolation
   (`${VAR:-default}`, `.studio/agents/*.agent.yaml`) isn't supported and the
   five whole-book verdict agents silently no-op (`.studio/CLAUDE.md`); 0.15.0
   is also the first version with `batch:` map-stage dispatch and per-call
   token usage (STU-757), which the four BULK fan-outs and `studio status` now
-  depend on.
+  depend on. Below 0.31.0, the fan-outs' `concurrency:
+  ${STUDIO_*_CONCURRENCY:-4}` (STU-2028) does not resolve: the loader rejects the
+  literal template as a non-integer and every map fails to load.
 - Python: `pip install -e ".[dev]"` first (test suite), then `".[models]"` (the
   spaCy lg models books declare), `".[gliner]"` (any book with
   `ner.invented_names: true`), `".[coref]"` (any book with `coref: true`) — see
