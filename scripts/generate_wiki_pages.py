@@ -45,6 +45,7 @@ from wiki_creator.editorial_stance import GROUNDING_BLOCK, EditorialStance, edit
 from wiki_creator.register import DEFAULT_REGISTER, register_clause
 from wiki_creator.coverage import log_drop
 from wiki_creator.narrative_arc import NarrativeArc, narrative_arc
+from wiki_creator.place_facts import PEOPLE_FACTS, TEXT_FACTS
 from wiki_creator.page_templates import (
     DEFAULT_VALIDATE_PAGES,
     canonical_relationship,
@@ -1002,7 +1003,7 @@ def _batch_bound_value(entity: dict, token: str, *, lang: str) -> str | None:
     """Value for a batch-bound infobox token, sourced from the batch entity.
     Returns None for tokens the batch cannot sensibly supply (skipped by the
     binder). `type` is intentionally unsupported: the coarse batch type is
-    infobox noise; the specific type is an extracted-fact (slice C)."""
+    infobox noise; the specific type is an extracted-fact (STU-784)."""
     if token == "nom":
         return entity.get("canonical_name") or None
     if token == "alias":
@@ -1017,8 +1018,7 @@ def _batch_bound_value(entity: dict, token: str, *, lang: str) -> str | None:
 
 def _extracted_fact_value(entity: dict, token: str, *, lang: str) -> str | None:
     """Value for an extracted-fact infobox token, sourced from facts the pipeline
-    produced into the batch entity. None when the fact is absent (slot omitted).
-    The specific `type` is a future slice."""
+    produced into the batch entity. None when the fact is absent (slot omitted)."""
     if token == "titles":
         titles = [t for t in (entity.get("titles") or []) if t]
         return ", ".join(titles) if titles else None
@@ -1037,6 +1037,11 @@ def _extracted_fact_value(entity: dict, token: str, *, lang: str) -> str | None:
         # OPT, genre-gated: a book with no invented species never ran the stage,
         # so the slot drops (STU-574). Plain text, like `affiliation`.
         return (entity.get("species") or "").strip() or None
+    if token in TEXT_FACTS:
+        return (entity.get("place_facts") or {}).get(token) or None
+    if token in PEOPLE_FACTS:
+        people = (entity.get("place_facts") or {}).get(token) or []
+        return ", ".join(f"[[{p}]]" for p in people) or None
     if token == "death":
         # OPT, unlike `status`: no grounded circumstance renders no row (STU-552).
         return death_label(entity.get("death_agent"), entity.get("death_place"), lang)
@@ -1070,7 +1075,7 @@ def _bind_batch_fields(page: dict, entity: dict, book_config: dict | None) -> No
             # authoritative. A present value overwrites; an absent one clears
             # whatever the writer put there, rather than leaving an ungrounded
             # fact under a provenance that promises a grounded one (STU-572).
-            # A slot the pipeline never computes (species, location, leaders)
+            # A slot the pipeline never computes (location, leaders)
             # is therefore always empty until it is computed.
             value = _extracted_fact_value(entity, slot.token, lang=lang) or rel_fields.get(slot.token)
             if value:

@@ -589,6 +589,16 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   future agents; relation-reconciliation left it too (STU-2019, below).
 
 
+- **PLACE facts are a point query, not a graph projection (STU-784).** The
+  `type`/`country`/`ruler`/`residents` infobox slots come from `place-facts`, the
+  entity trio's pre/call/post shape over the PLACE roster: one call per place
+  answers all four, and each claim passes the quote gates alone
+  (`wiki_creator/place_facts.py`). `ruler` and `residents` cannot come off the
+  relation graph: discovery types PERSON pairs only and has no residence or rule
+  type. Both must resolve to a PERSON on the wiki, so they render as live links.
+  Precision is not yet measured on a live run.
+
+
 - **The relation graph is reconciled against the roster, not just discovered
   (STU-754).** `discover-relationships`' chunk sweep guarantees every *passage*
   is read once; it does not guarantee every roster *entry* ends up with a

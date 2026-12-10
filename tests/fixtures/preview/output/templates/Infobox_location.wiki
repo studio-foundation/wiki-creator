@@ -5,6 +5,14 @@
 |-
 | '''Appearance''' || {{{apparition|}}}
 |-
+| '''Type''' || {{{type|}}}
+|-
+| '''Country''' || {{{country|}}}
+|-
 | '''Location''' || {{{location|}}}
+|-
+| '''Ruler''' || {{{ruler|}}}
+|-
+| '''Residents''' || {{{residents|}}}
 |}
 </includeonly>

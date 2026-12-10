@@ -47,6 +47,7 @@ from wiki_creator.page_templates import output_language
 from wiki_creator.confidence import relationship_confidence
 from wiki_creator.chapters import chapter_number_index, resolve_chapter_number
 from wiki_creator.provenance import relation_revealed_at
+from wiki_creator.place_facts import PEOPLE_FACTS, TEXT_FACTS
 from wiki_creator.registry import Registry
 from wiki_creator.types import ChapterSummary, ClassifiedBundle, EventBundle, RelationshipBundle
 
@@ -450,6 +451,38 @@ def load_species_verdicts(processing_dir: Path) -> dict[str, dict]:
     return verdicts if isinstance(verdicts, dict) else {}
 
 
+def load_place_facts(processing_dir: Path) -> dict[str, dict]:
+    """Per-place infobox facts decided by the place-facts stage (STU-784).
+
+    Absent or unreadable artifact -> {} -> no place renders the slots. A book
+    that never ran the stage is not an error.
+    """
+    path = Path(processing_dir) / "place_facts.json"
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    verdicts = payload.get("verdicts") if isinstance(payload, dict) else None
+    return verdicts if isinstance(verdicts, dict) else {}
+
+
+def place_slots(verdict: dict | None, entities_by_name: dict[str, dict]) -> dict:
+    """One place's verdict as infobox values, without the quotes (STU-784).
+
+    Like `org_members`, only characters on the wiki count, so every ruler and
+    resident renders as a live link.
+    """
+    verdict = verdict or {}
+    slots: dict = {fact: verdict[fact]["value"] for fact in TEXT_FACTS if fact in verdict}
+    for fact in PEOPLE_FACTS:
+        people = [entities_by_name[c["value"]] for c in verdict.get(fact, []) if c["value"] in entities_by_name]
+        people = [p for p in people if p.get("type") == "PERSON"]
+        people.sort(key=lambda p: (-p.get("total_mentions", 0), p["canonical_name"]))
+        if people:
+            slots[fact] = [p["canonical_name"] for p in people]
+    return slots
+
+
 def org_members(
     entity: dict,
     entities_by_name: dict[str, dict],
@@ -495,6 +528,7 @@ def build_entity_bundle(
     status_verdicts: dict[str, dict] | None = None,
     affiliation_verdicts: dict[str, dict] | None = None,
     species_verdicts: dict[str, dict] | None = None,
+    place_facts: dict[str, dict] | None = None,
     determiners: list[str] | None = None,
 ) -> dict:
     canonical_name = entity["canonical_name"]
@@ -541,6 +575,7 @@ def build_entity_bundle(
         "status": (status_verdicts or {}).get(canonical_name, {}).get("status", DEFAULT_STATUS),
         "affiliation": (affiliation_verdicts or {}).get(canonical_name, {}).get("affiliation"),
         "species": (species_verdicts or {}).get(canonical_name, {}).get("species"),
+        "place_facts": place_slots((place_facts or {}).get(canonical_name), entities_by_name),
         "members": org_members(entity, entities_by_name, affiliation_verdicts, determiners),
         "death_agent": (status_verdicts or {}).get(canonical_name, {}).get("agent"),
         "death_place": (status_verdicts or {}).get(canonical_name, {}).get("place"),
@@ -783,6 +818,12 @@ def main() -> None:
         file=sys.stderr,
     )
 
+    place_facts = load_place_facts(paths.processing)
+    print(
+        f"wiki-preparation: {len(place_facts)} place verdict(s) loaded",
+        file=sys.stderr,
+    )
+
     plot_events = read_plot_events(paths.processing / "events.json")
     dedicated, collated, dropped = partition_by_collation(
         relevant_entities, collation_config(book_cfg), plot_events
@@ -859,6 +900,7 @@ def main() -> None:
             status_verdicts=status_verdicts,
             affiliation_verdicts=affiliation_verdicts,
             species_verdicts=species_verdicts,
+            place_facts=place_facts,
             determiners=lang_cfg.get("determiners") or [],
         )
         for e in dedicated
