@@ -15,9 +15,9 @@ linked wiki pages with infoboxes, ready for Fandom or any MediaWiki.
 
 *A page generated from* Alice's Adventures in Wonderland, *unedited.*
 
-**[Quickstart](docs/quickstart.md)** (30 minutes, no API key) ·
+**[Quickstart](docs/quickstart.md)** (no API key) ·
 **[Tutorial](docs/tutorial.md)** (each step explained) ·
-**[Describing your book](docs/book-yaml.md)** (every setting)
+**[Describing your book](docs/book-yaml.md)** (the settings)
 
 Already-built wikis to browse: [Alice](public_domain/lewis_carroll/alice/output/01-alice_in_wonderland),
 [Oz](public_domain/l_frank_baum/oz/output), and, in French,

@@ -2,7 +2,8 @@
 
 This takes you from a fresh clone to a wiki open in your browser, using a
 four-chapter novella that ships with the repository. You need no API key and no
-book of your own. Plan on 30 minutes, most of it downloads.
+book of your own. The goal is 30 minutes, most of it downloads, but
+nobody has timed it with a real model yet.
 
 ## 1. Install
 
@@ -38,7 +39,8 @@ The pipeline asks a language model to read and write. Pick one.
 
 **A. Ollama: free, on your own machine, no account.** Install
 [Ollama](https://ollama.com/download), then download a model. This one needs
-about 10 GB of disk, and a graphics card to run at a usable speed.
+about 10 GB of disk, and a graphics card to run at a usable speed. This path has
+not been tried on the novella yet.
 
 ```bash
 ollama pull gemma4
@@ -81,7 +83,8 @@ You will see four pipelines go by: extraction, resolution, preparation and
 export. The run makes about 30 model calls and everything else takes seconds.
 
 A failed or interrupted run costs little: run the same command again, and the
-fan-out calls that already succeeded are reused.
+fan-out calls that already succeeded are reused. For now, one failed call in
+`relation-reconciliation` stops the whole run.
 
 ## 4. Read it
 
@@ -144,4 +147,4 @@ cannot run until you supply the file.
 
 - [Tutorial](tutorial.md): the same novella, one pipeline at a time, opening each
   file it writes.
-- [Describing your book](book-yaml.md): every setting.
+- [Describing your book](book-yaml.md): the settings.

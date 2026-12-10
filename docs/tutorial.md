@@ -143,4 +143,4 @@ wiki book pages novella --entities "Mira Vale" --force
 - `wiki cache clean novella --all` erases everything built for the book.
 - `wiki series run <series>` builds every book of a series, then one combined
   wiki.
-- [Describing your book](book-yaml.md) lists every setting.
+- [Describing your book](book-yaml.md) lists the settings.
