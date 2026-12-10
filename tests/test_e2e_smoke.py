@@ -267,3 +267,14 @@ def test_entity_extraction_finds_fixture_entities(parse_result, smoke_epub):
     chapter_ids = {ch["id"] for ch in parse_result["chapters"]}
     for entity in persons_full["persons_full"].values():
         assert set(entity.get("mentions_by_chapter", {})) <= chapter_ids
+
+
+def test_quickstart_novella_ships_the_fixture_chapters():
+    """The EPUB docs/quickstart.md runs is a committed build of these fixtures."""
+    epub = (
+        PROJECT_ROOT
+        / "public_domain/wiki_creator/salt_guild_ledger/books/01-salt_guild_ledger.epub"
+    )
+    fixtures = sorted(FIXTURE_DIR.glob("ch*.xhtml"))
+    with zipfile.ZipFile(epub) as z:
+        assert [z.read(f"EPUB/{f.name}") for f in fixtures] == [f.read_bytes() for f in fixtures]
