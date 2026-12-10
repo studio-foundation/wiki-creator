@@ -1,7 +1,9 @@
 """Write Alice's `chapters.json` and `chapters_resolved.json` the way the pipeline does.
 
 Runs the production parser and coref worker, so it needs the `models` and
-`coref` extras. Writes `corpus/` (gitignored).
+`coref` extras. Writes `corpus/` (gitignored), or `corpus-uncapped/` with
+`--uncapped`, which lets coref read whole chapters instead of the first 8000
+characters.
 """
 
 import json
@@ -24,10 +26,12 @@ from scripts.relationship_extraction import (  # noqa: E402
 )
 
 BOOK = ROOT / "public_domain/lewis_carroll/alice/books/01-alice_in_wonderland.yaml"
-CORPUS = Path(__file__).resolve().parent / "corpus"
+HERE = Path(__file__).resolve().parent
 
 
 def main() -> None:
+    uncapped = "--uncapped" in sys.argv
+    corpus = HERE / ("corpus-uncapped" if uncapped else "corpus")
     config = yaml.safe_load(BOOK.read_text(encoding="utf-8"))
     parsed = subprocess.run(
         [sys.executable, "scripts/parse_epub.py"],
@@ -36,12 +40,12 @@ def main() -> None:
         env={**os.environ, "PYTHONPATH": str(ROOT)},
     )
     chapters = json.loads(parsed.stdout)["chapters"]
-    CORPUS.mkdir(exist_ok=True)
-    save_chapters_json(chapters, path=str(CORPUS / "chapters.json"))
+    corpus.mkdir(exist_ok=True)
+    save_chapters_json(chapters, path=str(corpus / "chapters.json"))
 
     model = config["spacy_model"]
     pronouns = _pronouns_for_model(model)
-    max_chars = int(config.get("coref_max_chars", 8000))
+    max_chars = 0 if uncapped else int(config.get("coref_max_chars", 8000))
     device = _resolve_coref_device(config.get("coref_device"))
     resolved = {}
     for chapter in chapters:
@@ -53,7 +57,7 @@ def main() -> None:
             sys.exit(f"coref produced nothing for {chapter_id}")
         resolved[chapter_id] = text
         print(f"{chapter_id}: {time.time() - start:.0f}s on {device}", flush=True)
-    (CORPUS / "chapters_resolved.json").write_text(
+    (corpus / "chapters_resolved.json").write_text(
         json.dumps({"chapters": resolved}, ensure_ascii=False), encoding="utf-8"
     )
 

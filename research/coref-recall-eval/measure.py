@@ -20,7 +20,7 @@ from wiki_creator.roster import fold_typography  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SLOTS = ("status", "affiliation", "species")
-COREF_MAX_CHARS = 8000
+COREF_MAX_CHARS = {"corpus": 8000}
 
 
 def paragraphs(text: str) -> list[str]:
@@ -55,7 +55,7 @@ def searched(chapters: dict[str, str], surfaces: list[str], paragraph: str) -> b
     )
 
 
-def outcome(original, resolved, surfaces, where, passages) -> str:
+def outcome(original, resolved, surfaces, where, passages, cap=float("inf")) -> str:
     """`hit`, or the step that lost the paragraph."""
     chapter_id, index = where
     after = paragraphs(resolved[chapter_id])[index]
@@ -63,7 +63,7 @@ def outcome(original, resolved, surfaces, where, passages) -> str:
         return "hit"
     if not names(after, surfaces):
         offset = original[chapter_id].find(paragraphs(original[chapter_id])[index])
-        return "past the coref cap" if offset >= COREF_MAX_CHARS else "not linked by coref"
+        return "past the coref cap" if offset >= cap else "not linked by coref"
     pattern = book_search._surface_pattern(surfaces)
     kept = {
         text
@@ -75,7 +75,9 @@ def outcome(original, resolved, surfaces, where, passages) -> str:
 
 
 def main() -> None:
-    corpus = HERE / (sys.argv[1] if len(sys.argv) > 1 else "corpus")
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    corpus = HERE / (args[0] if args else "corpus")
+    cap = COREF_MAX_CHARS.get(corpus.name, float("inf"))
     original, resolved = book_search.chapter_variants(corpus)
     gold = json.loads((HERE / "gold.json").read_text(encoding="utf-8"))
     roster = gold["roster"]
@@ -89,7 +91,7 @@ def main() -> None:
             original, resolved_text, name, roster[name], markers[slot]
         )
 
-    print("entity | fact | search off/on | select off/on (status) | relation off/on")
+    print("entity | reference | anchor | status outcome | search with | relation with")
     totals = {}
     for fact in gold["facts"]:
         name = fact["entity"]
@@ -108,7 +110,7 @@ def main() -> None:
             row[f"{slot} off"] = any(
                 p["chapter"] == chapter_id and p["text"] == before for p in picked(name, {}, slot)
             )
-            result = outcome(original, resolved, surfaces, where, picked(name, resolved, slot))
+            result = outcome(original, resolved, surfaces, where, picked(name, resolved, slot), cap)
             row[f"{slot} on"] = result == "hit"
             if slot == "status":
                 reason = result

@@ -132,7 +132,7 @@ research/relation-eval/chunk-sweep/sweep.log
 research/relation-eval/chunk-sweep/stale-*
 # coref-recall-eval: Alice chapters, original and coref-resolved (STU-770). Regenerable
 # by build_corpus.py.
-research/coref-recall-eval/corpus
+research/coref-recall-eval/corpus*
 
 # Local, per-machine agent notes
 CLAUDE.local.md

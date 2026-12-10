@@ -1,0 +1,75 @@
+# Coref recall on Alice (STU-770, 2026-12-10)
+
+LingMessCoref on CPU, `en_core_web_lg`, transformers 4.57.6, fastcoref 2.1.6.
+
+**The resolved text takes pronoun-only recall from 0/35 to 12/35, and 20 of the
+57 passages it adds for characters other than Alice credit them with something
+another character did.**
+
+## Recall
+
+| retrieval | without | with | with, coref uncapped |
+|---|---|---|---|
+| `select_passages`, status | 0/35 | 12/35 | 16/35 |
+| `select_passages`, affiliation and species | 0/35 | 12/35 | 15/35 |
+| `select_gap_passages` (relation reconciliation) | 0/35 | 9/35 | 12/35 |
+| `search_chapters`, one query per name | 0/35 | 0/35 | 0/35 |
+
+"Without" is 0 by construction: the gold keeps only paragraphs that do not name
+the character. `search_chapters` returns one window per chapter, around the
+first mention, so resolving later pronouns does not change its answer; no agent
+uses it today.
+
+## Where the missed facts go (status slot)
+
+| step | capped | uncapped |
+|---|---|---|
+| past the 8000 characters coref reads in a chapter | 8 | 0 |
+| dropped as a duplicate of another paragraph | 7 | 8 |
+| not linked by coref | 5 | 5 |
+| over the token budget (all Alice) | 3 | 6 |
+
+The duplicate rule (STU-2018) compares a resolved paragraph's words with every
+original mention paragraph of its chapter. It exists to drop a paragraph's own
+rewritten copy, but it also drops short paragraphs built of common words: "How
+fond the Duchess is of finding morals in things!" is lost to an unrelated
+paragraph about the Duchess.
+
+Alice fills her budget without coref. The resolved text swaps 20 of her original
+passages for 13 rewritten ones.
+
+## Are the added passages true?
+
+Each passage added in the capped run was compared by hand with the book's own
+paragraph. Alice's 13 were not judged.
+
+| character | added | right | wrong | unclear | what went wrong |
+|---|---|---|---|---|---|
+| Duchess | 12 | 4 | 8 | | the Queen's name is overwritten with "the Duchess" for the end of chapter IX |
+| Mouse | 10 | 3 | 7 | | the Dodo and its caucus-race become the Mouse's |
+| White Rabbit | 4 | | 3 | 1 | becomes the "you" of the verses read at the trial |
+| Cheshire Cat | 2 | | 2 | | becomes the Duchess's baby |
+| Gryphon | 2 | 1 | | 1 | |
+| Hatter | 9 | 9 | | | |
+| King | 7 | 7 | | | |
+| Caterpillar | 7 | 7 | | | |
+| Queen, Knave, March Hare | 4 | 4 | | | |
+| **total** | **57** | **35** | **20** | **2** | |
+
+The resolver rewrites names as well as pronouns, so a bad link replaces the right
+name with a wrong one. The quote gate accepts the result: `quote_surface`
+includes the resolved text, so "Those whom the Duchess sentenced were taken into
+custody by the soldiers" passes both `is_quoted` and `quote_names_entity`. The
+book says the Queen.
+
+The uncapped run adds more of both (103 passages). They were not all judged;
+among them, a run of the Dormouse's tea-party lines goes to the Hatter.
+
+## What this does not measure
+
+- **The verdicts.** No model was run on these passages, so neither the facts a
+  verdict gains nor the false ones it accepts are counted.
+- **The slots.** Two gold facts bear on status (the Duchess's sentence and
+  prison); none bears on affiliation or species.
+- **Other books.** One short book with much unnamed dialogue and many
+  characters called "it".
