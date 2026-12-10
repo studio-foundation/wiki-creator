@@ -151,7 +151,9 @@ def test_preview_series_missing_output_points_at_series_wiki(fake_lib, monkeypat
     assert cli.main(["preview", "inherit", "--series"]) == 2
     err = capsys.readouterr().err
     assert "no exported wiki" in err
-    assert "wiki series wiki inheritance" in err
+    suggested = err.split("run the pipeline first: ")[1].strip()
+    assert suggested == "wiki series run inheritance --wiki-only"
+    assert cli.main(["--dry-run", *suggested.split()[1:]]) == 0
 
 
 def test_replay_plain(capsys):

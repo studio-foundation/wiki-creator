@@ -230,7 +230,7 @@ def _cmd_preview(args: argparse.Namespace) -> int:
             return 2
         book = series_dir.name
         output_dir = library._PROJECT_ROOT / series_output_dir(series_dir)
-        rerun = f"wiki series wiki {book}"
+        rerun = f"wiki series run {book} --wiki-only"
     else:
         if not args.book:
             print("error: give a book (or --output DIR)", file=sys.stderr)

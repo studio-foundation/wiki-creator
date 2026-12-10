@@ -202,6 +202,7 @@ def _recovered_pairs(prep: dict, map_output: dict) -> list[dict]:
     book = normalize(prep["book_text"])
     votes: list[dict] = []
     ungrounded = 0
+    failed = 0
     for i, row in enumerate(rows):
         result = results_by_index.get(i)
         raw = None
@@ -211,12 +212,17 @@ def _recovered_pairs(prep: dict, map_output: dict) -> list[dict]:
             raw, prep["alias_to_canonical"], prep["roster_names"],
             prep["allowed_types"], prep["allowed_sub_roles"],
         )
+        if kept is None:
+            failed += 1
+            continue
         grounded = [rel for rel in kept if _is_verbatim(rel["evidence"], book)]
         ungrounded += len(kept) - len(grounded)
         kept = grounded
         if kept:
             votes.append({"chapter_id": f"reconciliation:{row['name']}", "relations": kept})
 
+    if failed:
+        print(f"[relation-reconciliation] {failed} of {len(rows)} gap call(s) failed", file=sys.stderr)
     if ungrounded:
         print(
             f"[relation-reconciliation] dropped {ungrounded} relation(s) whose evidence "
