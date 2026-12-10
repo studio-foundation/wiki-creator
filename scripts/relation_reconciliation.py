@@ -36,7 +36,7 @@ from pathlib import Path
 import yaml
 
 from wiki_creator import studio_io
-from wiki_creator.book_search import load_chapters
+from wiki_creator.book_search import load_chapters, quote_surface
 from wiki_creator.entity_status import entity_rows
 from wiki_creator.page_templates import (
     relationship_definitions,
@@ -51,6 +51,7 @@ from wiki_creator.relationship_discovery import (
     fold_chunk_result,
 )
 from wiki_creator.relationship_eval import pair_key
+from wiki_creator.roster import is_quoted
 from wiki_creator.types import Relationship, RelationshipBundle
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -171,6 +172,7 @@ def prepare_reconciliation(book_cfg: dict, book_paths) -> tuple[dict | None, str
         "fingerprint": fingerprint,
         "discovered": discovered,
         "discovered_path": discovered_path,
+        "book_text": quote_surface(book_paths.processing),
         "typed_pairs": typed_pairs,
         "orphans": len(orphans),
         "cooccurrence_gaps": len(cooccurrence_gap_entities),
@@ -182,7 +184,8 @@ def _recovered_pairs(prep: dict, map_output: dict) -> list[dict]:
     results, folded to pairs via the same `aggregate` discover-relationships uses.
 
     A pair discovery already typed is dropped even if a query re-proves it —
-    the safety net fills gaps, it never overwrites a discovered verdict.
+    the safety net fills gaps, it never overwrites a discovered verdict. A
+    relation whose evidence is not verbatim in the book is dropped too.
     """
     rows = prep["rows"]
     results_by_index: dict[int, dict] = {}
@@ -190,7 +193,9 @@ def _recovered_pairs(prep: dict, map_output: dict) -> list[dict]:
         if isinstance(result, dict) and isinstance(result.get("index"), int):
             results_by_index[result["index"]] = result
 
+    book = [{"text": prep["book_text"]}]
     votes: list[dict] = []
+    ungrounded = 0
     for i, row in enumerate(rows):
         result = results_by_index.get(i)
         raw = None
@@ -200,9 +205,18 @@ def _recovered_pairs(prep: dict, map_output: dict) -> list[dict]:
             raw, prep["alias_to_canonical"], prep["roster_names"],
             prep["allowed_types"], prep["allowed_sub_roles"],
         )
+        grounded = [rel for rel in kept if is_quoted(rel["evidence"], book)]
+        ungrounded += len(kept) - len(grounded)
+        kept = grounded
         if kept:
             votes.append({"chapter_id": f"reconciliation:{row['name']}", "relations": kept})
 
+    if ungrounded:
+        print(
+            f"[relation-reconciliation] dropped {ungrounded} relation(s) whose evidence "
+            "is not verbatim in the book",
+            file=sys.stderr,
+        )
     aggregated = aggregate(votes, prep["roster_names"])
     return [p for p in aggregated if pair_key(p["entity_a"], p["entity_b"]) not in prep["typed_pairs"]]
 

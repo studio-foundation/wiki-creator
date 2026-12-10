@@ -40,9 +40,11 @@ def _book_paths(tmp_path) -> BookPaths:
     )
 
 
-def _write_chapters(paths: BookPaths) -> None:
-    (paths.processing / "chapters.json").write_text(
-        json.dumps({"chapters": {"ch1": "Some narrative text."}}), encoding="utf-8"
+def _write_chapters(
+    paths: BookPaths, text: str = "Some narrative text.", filename: str = "chapters.json"
+) -> None:
+    (paths.processing / filename).write_text(
+        json.dumps({"chapters": {"ch1": text}}), encoding="utf-8"
     )
 
 
@@ -195,7 +197,7 @@ def _map_output(*outputs: dict | None) -> dict:
 def test_recovered_relation_is_folded_into_the_graph(tmp_path):
     paths = _book_paths(tmp_path)
     _write_registry(paths, [_entity("Alice"), _entity("Bob"), _entity("Carol")])
-    _write_chapters(paths)
+    _write_chapters(paths, "Carol and Alice laughed together.")
     _write_discovered(
         paths,
         [Relationship(entity_a="Alice", entity_b="Bob", cooccurrence_count=3, relationship_type="friend")],
@@ -229,7 +231,7 @@ def test_recovered_relation_is_folded_into_the_graph(tmp_path):
 def test_recovered_relation_never_overwrites_an_already_typed_pair(tmp_path):
     paths = _book_paths(tmp_path)
     _write_registry(paths, [_entity("Alice"), _entity("Bob"), _entity("Carol")])
-    _write_chapters(paths)
+    _write_chapters(paths, "Carol stood beside Bob. Carol glared at Alice.")
     _write_discovered(
         paths,
         [
@@ -281,6 +283,62 @@ def test_recovered_relation_never_overwrites_an_already_typed_pair(tmp_path):
     assert by_pair[("Alice", "Bob")]["relationship_type"] == "friend"
     assert ("Bob", "Carol") in by_pair
     assert ("Alice", "Carol") in by_pair
+
+
+def _carol_gap(tmp_path, chapters: str, resolved: str | None = None):
+    paths = _book_paths(tmp_path)
+    _write_registry(paths, [_entity("Alice"), _entity("Bob"), _entity("Carol")])
+    _write_chapters(paths, chapters)
+    if resolved is not None:
+        _write_chapters(paths, resolved, filename="chapters_resolved.json")
+    _write_discovered(
+        paths,
+        [Relationship(entity_a="Alice", entity_b="Bob", cooccurrence_count=3, relationship_type="friend")],
+    )
+    prep, skip = prepare_reconciliation({}, paths)
+    assert skip is None
+    return prep
+
+
+def _carol_alice(evidence: str) -> dict:
+    return _map_output(
+        {
+            "relations": [
+                {
+                    "entity_a": "Carol",
+                    "entity_b": "Alice",
+                    "relationship_type": "friend",
+                    "direction": "symmetric",
+                    "evidence": evidence,
+                }
+            ]
+        }
+    )
+
+
+def test_verbatim_evidence_is_folded(tmp_path):
+    prep = _carol_gap(tmp_path, "It rained. Carol hugged Alice at the gate. Night fell.")
+    summary = collect_and_save(prep, _carol_alice("Carol hugged Alice at the gate."))
+    assert summary["gaps_recovered"] == 1
+
+
+def test_invented_evidence_is_dropped(tmp_path, capsys):
+    prep = _carol_gap(tmp_path, "It rained. Carol hugged Alice at the gate. Night fell.")
+    summary = collect_and_save(prep, _carol_alice("Carol swore to protect Alice forever."))
+    assert summary == {"gaps_found": 1, "gaps_recovered": 0}
+    assert "dropped 1 relation(s)" in capsys.readouterr().err
+    saved = json.loads((prep["discovered_path"]).read_text())
+    assert {(r["entity_a"], r["entity_b"]) for r in saved["relationships"]} == {("Alice", "Bob")}
+
+
+def test_evidence_quoting_the_coref_resolved_text_is_folded(tmp_path):
+    prep = _carol_gap(
+        tmp_path,
+        "Carol saw Alice. She hugged her at the gate.",
+        resolved="Carol saw Alice. Carol hugged Alice at the gate.",
+    )
+    summary = collect_and_save(prep, _carol_alice("Carol hugged Alice at the gate."))
+    assert summary["gaps_recovered"] == 1
 
 
 def test_off_roster_relation_is_dropped_not_folded(tmp_path):
