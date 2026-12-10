@@ -4,7 +4,7 @@
 
 - Repo: `wiki-creator-by-studio`
 - Purpose: extract entities from EPUB novels, classify them, generate wiki pages, export wikitext
-- Current verified state on 2026-07-21: `pytest -q` => `2009 passed, 1 skipped`
+- Current verified state on 2026-12-10: `pytest -q` => `2783 passed, 11 skipped` (CI, fresh clone)
   (skip count depends on which optional models/extras are installed; see `tests/_markers.py`)
 
 ## Setup (fresh machine)
