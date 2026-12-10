@@ -60,7 +60,7 @@ anything.
 
 ### Step 1 — Providers
 
-`python scripts/audit_run.py providers` prints defaults + the five verdict
+`python scripts/audit_run.py providers` prints defaults + the verdict
 agents' pins (STU-624). Check the book YAML for per-stage overrides (e.g.
 `generation.chapter_summary.llm_model`). Report the mix in the final table and
 the audit_log `providers` field — **a content hallucination reads first against

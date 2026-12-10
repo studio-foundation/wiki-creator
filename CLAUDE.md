@@ -15,7 +15,7 @@
   Node.js 20 is only for the `preview/` app.
 - Studio CLI **≥ 0.31.0**. Below 0.15.0, agent-yaml env interpolation
   (`${VAR:-default}`, `.studio/agents/*.agent.yaml`) isn't supported and the
-  five whole-book verdict agents silently no-op (`.studio/CLAUDE.md`); 0.15.0
+  verdict agents silently no-op (`.studio/CLAUDE.md`); 0.15.0
   is also the first version with `batch:` map-stage dispatch and per-call
   token usage (STU-757), which the four BULK fan-outs and `studio status` now
   depend on. Below 0.31.0, the fan-outs' `concurrency:
@@ -111,7 +111,7 @@ mechanical fields; the load-bearing reader-authored ones (`ner.invented_names`,
 directly (pure aggregation, no `studio` shell-out) and accepts multiple run-ids
 so a failed run plus its completing resume merge into one report.
 `cache clean <book>` (STU-641) clears a book's caches so a
-re-run regenerates instead of replaying: `--llm` (default) removes the five
+re-run regenerates instead of replaying: `--llm` (default) removes the six
 verdict JSONs plus the global `studio cache clean` map-cache, keeping extraction
 — the provider-comparison path (STU-622); `--all` wipes the book's whole
 `processing_output`/`wiki_inputs`/`output` too. A full destructive `wiki clean
