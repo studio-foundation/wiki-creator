@@ -323,3 +323,24 @@ def test_french_prompt_detectors_catch_the_pre_stu733_prompts() -> None:
     assert is_french("Tu es un validateur de pages wiki pour un roman fantasy.")
     assert is_french("Pour chaque bullet, vérifie qu'il est ancré dans le texte.")
     assert not is_french("You validate wiki pages for a fantasy novel.")
+
+
+def _agent_tier(pipeline_name: str) -> str:
+    stages = _iter_stages(_load_yaml(PIPELINES_DIR / f"{pipeline_name}.pipeline.yaml")["stages"])
+    agent = next(stage["agent"] for stage in stages if "agent" in stage)
+    agent_text = (AGENTS_DIR / f"{agent}.agent.yaml").read_text(encoding="utf-8")
+    return "SMART" if "STUDIO_SMART_PROVIDER" in agent_text else "BULK"
+
+
+def test_map_concurrency_follows_its_agents_provider_tier() -> None:
+    # STU-2028: a single-slot local provider needs 1, a hosted one keeps 4.
+    maps = [
+        stage
+        for path in sorted(PIPELINES_DIR.glob("*.pipeline.yaml"))
+        for stage in _load_yaml(path)["stages"]
+        if "map" in stage
+    ]
+    assert len(maps) == 8
+    for stage in maps:
+        tier = _agent_tier(stage["pipeline"])
+        assert stage["concurrency"] == f"${{STUDIO_{tier}_CONCURRENCY:-4}}", stage["map"]

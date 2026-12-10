@@ -13,7 +13,7 @@ stages:
     over: input.gaps
     pipeline: relation-reconciliation-item
     resume: true
-    concurrency: 4
+    concurrency: ${STUDIO_SMART_CONCURRENCY:-4}
     on_item_failure: collect-all
     input:
       book_title: "{{input.book_title}}"

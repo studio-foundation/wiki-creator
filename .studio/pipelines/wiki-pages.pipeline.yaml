@@ -17,7 +17,7 @@ stages:
     pipeline: wiki-page-item
     resume: true
     batch: true
-    concurrency: 4
+    concurrency: ${STUDIO_BULK_CONCURRENCY:-4}
     on_item_failure: collect-all
     input:
       title: "{{item.title}}"

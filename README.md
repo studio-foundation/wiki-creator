@@ -31,8 +31,9 @@ A multi-tome series adds a sixth pipeline, **wiki-series**, run once after every
 ### Prerequisites
 
 - Python 3.11+
-- The [Studio CLI](https://github.com/studio-foundation/studio) **≥ 0.15.0**
-  (batch map-stage dispatch + per-call token usage, STU-757):
+- The [Studio CLI](https://github.com/studio-foundation/studio) **≥ 0.31.0**
+  (batch map-stage dispatch + per-call token usage, STU-757; `${VAR}` in a
+  map stage's `concurrency`, STU-2028):
   `curl -fsSL https://raw.githubusercontent.com/studio-foundation/studio/main/install.sh | sh`
   (GitHub Releases binary; `studio upgrade` updates an existing install — npm
   stopped at 0.29.0)
