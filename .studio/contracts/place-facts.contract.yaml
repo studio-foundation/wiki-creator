@@ -1,0 +1,8 @@
+name: place-facts
+version: 1
+schema:
+  required_fields:
+    - decided
+    - roster
+# decided: count of places with at least one grounded fact
+# roster: count of roster rows considered

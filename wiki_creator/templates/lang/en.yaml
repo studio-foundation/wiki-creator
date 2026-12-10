@@ -36,6 +36,9 @@ labels:
   friends_allies: "Friends & Allies"
   enemies:        Enemies
   location:       Location
+  country:        Country
+  ruler:          Ruler
+  residents:      Residents
   leaders:        Leaders
   members:        Members
   participants:   Participants

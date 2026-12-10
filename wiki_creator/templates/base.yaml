@@ -63,7 +63,12 @@ entity_types:
     infobox:
       - {token: nom,         group: infobox, provenance: batch-bound,    obligation: MIN, tiers: [figurant, secondary, principal]}
       - {token: apparition,  group: infobox, provenance: batch-bound,    obligation: OPT, tiers: [figurant, secondary, principal]}
+      # STU-784: read off the book by the place-facts stage.
+      - {token: type,        group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
+      - {token: country,     group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
       - {token: location,    group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
+      - {token: ruler,       group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
+      - {token: residents,   group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
     sections:
       - {token: biography,     group: section, provenance: llm-prose,      obligation: MIN, tiers: [figurant, secondary, principal]}
       - {token: physical,      group: section, provenance: llm-prose,      obligation: OPT, tiers: [secondary, principal]}

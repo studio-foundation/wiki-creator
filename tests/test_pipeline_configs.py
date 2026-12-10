@@ -340,7 +340,7 @@ def test_map_concurrency_follows_its_agents_provider_tier() -> None:
         for stage in _load_yaml(path)["stages"]
         if "map" in stage
     ]
-    assert len(maps) == 8
+    assert len(maps) == 9
     for stage in maps:
         tier = _agent_tier(stage["pipeline"])
         assert stage["concurrency"] == f"${{STUDIO_{tier}_CONCURRENCY:-4}}", stage["map"]

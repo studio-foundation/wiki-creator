@@ -1,0 +1,14 @@
+name: place-facts-item
+description: Decide one PLACE entity's infobox facts from passages picked in code, one call, no tools (STU-784)
+version: 1
+
+stages:
+  - name: place-facts-item
+    kind: analysis
+    agent: place-facts
+    contract: place-facts-item
+    ralph:
+      max_attempts: 3
+    context:
+      include:
+        - input

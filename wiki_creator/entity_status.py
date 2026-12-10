@@ -73,7 +73,7 @@ def build_name_index(entities: list[dict]) -> dict[str, dict[str, str]]:
     return index
 
 
-def _grounded_name(value: object, quote: str, names: dict[str, str]) -> str | None:
+def grounded_name(value: object, quote: str, names: dict[str, str]) -> str | None:
     r"""The canonical name this value denotes, or None.
 
     Two gates: it is on the type's roster, and it is verbatim in the quote the
@@ -135,13 +135,13 @@ def parse_status_verdict(
 
     verdict = {"status": status, "quote": quote}
     if status == "deceased":
-        agent = _grounded_name(payload.get("agent"), quote, name_index["PERSON"])
+        agent = grounded_name(payload.get("agent"), quote, name_index["PERSON"])
         if agent is not None and normalize(agent) == normalize(name):
             # The subject's own name is the one name guaranteed to clear the
             # quote gate (the quote is about them) — it must never render as
             # its own killer.
             agent = None
-        place = _grounded_name(payload.get("place"), quote, name_index["PLACE"])
+        place = grounded_name(payload.get("place"), quote, name_index["PLACE"])
         if agent:
             verdict["agent"] = agent
         if place:

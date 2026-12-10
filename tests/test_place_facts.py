@@ -1,0 +1,244 @@
+"""STU-784: a PLACE infobox states its type, country, ruler and residents, each
+grounded in a sentence of the book."""
+import io
+import json
+
+import pytest
+import yaml
+
+import scripts.generate_wiki_pages as gwp
+from scripts.place_facts import resolve_verdicts
+from scripts.wiki_preparation import build_entity_bundle, load_place_facts
+from wiki_creator.page_templates import infobox_tokens, slot_label
+from wiki_creator.place_facts import PLACE_FACTS, parse_place_verdict
+from wiki_creator.registry import EntityRecord, Mention, Registry
+from wiki_creator.series import SeriesCharacter, TomeContribution
+from wiki_creator.series_pages import _infobox_fields
+
+IN_ALAGAESIA = "The city of Teirm lies on the coast of Surda."
+RULED = "Risthart governed Teirm with a hard hand."
+LIVES = "Jeod kept a house in Teirm for twenty years."
+ELSEWHERE = "Roran lived in Carvahall."
+BOOK_TEXT = "\n".join([IN_ALAGAESIA, RULED, LIVES, ELSEWHERE])
+PERSONS = {"risthart": "Lord Risthart", "jeod": "Jeod", "roran": "Roran"}
+
+REPLY = {
+    "type": {"value": "city", "quote": IN_ALAGAESIA},
+    "country": {"value": "Surda", "quote": IN_ALAGAESIA},
+    "ruler": [{"value": "Risthart", "quote": RULED}],
+    "residents": [{"value": "Jeod", "quote": LIVES}],
+}
+
+
+def _parse(**claims):
+    empty = {"type": {}, "country": {}, "ruler": [], "residents": []}
+    return parse_place_verdict({**empty, **claims}, "Teirm", [], BOOK_TEXT, PERSONS)
+
+
+# --- parse_place_verdict ------------------------------------------------------
+
+
+def test_a_grounded_reply_survives_whole():
+    facts = _parse(**REPLY)
+    assert facts["type"]["value"] == "city"
+    assert facts["country"]["value"] == "Surda"
+    # The surface the book used resolves to the canonical name the page carries.
+    assert [c["value"] for c in facts["ruler"]] == ["Lord Risthart"]
+    assert [c["value"] for c in facts["residents"]] == ["Jeod"]
+
+
+def test_a_quote_the_book_does_not_contain_is_rejected():
+    assert _parse(country={"value": "Surda", "quote": "Teirm is a city of Surda."}) == {}
+
+
+def test_a_quote_about_another_place_is_rejected():
+    assert _parse(residents=[{"value": "Roran", "quote": ELSEWHERE}]) == {}
+
+
+def test_a_value_the_quote_does_not_name_is_rejected():
+    assert _parse(country={"value": "Empire", "quote": IN_ALAGAESIA}) == {}
+    assert _parse(ruler=[{"value": "Jeod", "quote": RULED}]) == {}
+
+
+def test_a_person_off_the_roster_is_rejected():
+    facts = parse_place_verdict(REPLY, "Teirm", [], BOOK_TEXT, {})
+    assert set(facts) == {"type", "country"}
+
+
+def test_a_place_is_not_its_own_country():
+    text = "The kingdom of Surda held."
+    reply = {"country": {"value": "Surda", "quote": text}}
+    assert parse_place_verdict(reply, "Surda", [], text, {}) == {}
+
+
+def test_one_ungrounded_fact_does_not_cost_the_others():
+    facts = _parse(**{**REPLY, "country": {"value": "Empire", "quote": "invented"}})
+    assert set(facts) == {"type", "ruler", "residents"}
+
+
+def test_a_resident_named_twice_is_listed_once():
+    facts = _parse(residents=[{"value": "Jeod", "quote": LIVES}] * 2)
+    assert len(facts["residents"]) == 1
+
+
+@pytest.mark.parametrize("payload", [
+    "not json", None, 42, {}, {"type": "city", "country": None, "ruler": "Risthart", "residents": ["Jeod"]},
+])
+def test_a_malformed_reply_states_nothing(payload):
+    assert parse_place_verdict(payload, "Teirm", [], BOOK_TEXT, PERSONS) == {}
+
+
+# --- resolve_verdicts ---------------------------------------------------------
+
+ROWS = [{"name": "Teirm", "aliases": []}, {"name": "Carvahall", "aliases": []}]
+
+
+@pytest.mark.parametrize("map_output", [
+    None, {"results": None}, {"results": [{"index": 0, "status": "failed"}]},
+])
+def test_no_usable_result_states_nothing(map_output):
+    assert resolve_verdicts(ROWS, map_output, BOOK_TEXT, PERSONS) == {}
+
+
+def test_results_fold_by_index():
+    map_output = {"results": [
+        {"index": 1, "status": "success", "output": {
+            "residents": [{"value": "Roran", "quote": ELSEWHERE}]}},
+        {"index": 0, "status": "success", "output": REPLY},
+    ]}
+    verdicts = resolve_verdicts(ROWS, map_output, BOOK_TEXT, PERSONS)
+    assert verdicts["Teirm"]["type"]["value"] == "city"
+    assert verdicts["Carvahall"]["residents"][0]["value"] == "Roran"
+
+
+# --- preparation and rendering ------------------------------------------------
+
+ENTITIES = {
+    "Lord Risthart": {"canonical_name": "Lord Risthart", "type": "PERSON", "total_mentions": 9},
+    "Jeod": {"canonical_name": "Jeod", "type": "PERSON", "total_mentions": 40},
+    "Helen": {"canonical_name": "Helen", "type": "PERSON", "total_mentions": 60},
+}
+
+
+def _bundle(verdict):
+    return build_entity_bundle(
+        entity={"canonical_name": "Teirm", "type": "PLACE", "importance": "principal"},
+        relationships=[], persons={}, places={}, orgs={}, events={},
+        entities_by_name=ENTITIES, place_facts={"Teirm": verdict},
+    )
+
+
+def _claims(*names):
+    return [{"value": n, "quote": "x"} for n in names]
+
+
+def test_the_infobox_renders_the_four_facts():
+    entity = _bundle({
+        "type": {"value": "city", "quote": "x"}, "country": {"value": "Surda", "quote": "x"},
+        "ruler": _claims("Lord Risthart"), "residents": _claims("Jeod", "Helen", "Nobody"),
+    })
+    page = {"infobox_fields": {"country": "Alagaësia", "residents": "Brom"}}
+    gwp._bind_batch_fields(page, entity, {})
+    fields = page["infobox_fields"]
+    assert fields["type"] == "city"
+    assert fields["country"] == "Surda"
+    assert fields["ruler"] == "[[Lord Risthart]]"
+    # Most-mentioned first; a name with no page is dropped.
+    assert fields["residents"] == "[[Helen]], [[Jeod]]"
+
+
+def test_an_undecided_place_clears_the_writers_guess():
+    page = {"infobox_fields": dict.fromkeys(PLACE_FACTS, "a guess")}
+    gwp._bind_batch_fields(page, _bundle(None), {})
+    assert not set(PLACE_FACTS) & set(page["infobox_fields"])
+
+
+def test_place_declares_the_slots_and_both_packs_label_them():
+    assert set(PLACE_FACTS) <= set(infobox_tokens("PLACE"))
+    assert [slot_label(t, "fr") for t in PLACE_FACTS] == ["Type", "Pays", "Dirigeant", "Habitants"]
+
+
+def test_the_series_page_keeps_the_latest_tomes_facts():
+    def tome(n, fields):
+        return TomeContribution(book_id=f"0{n}-b", tome_number=n, title="t",
+                                page={"infobox_fields": fields}, status=None, events=[])
+
+    place = SeriesCharacter(
+        entity_id="teirm", canonical_name="Teirm", entity_type="PLACE",
+        contributions=[tome(1, {"type": "city", "ruler": "[[Jeod]]"}), tome(2, {"ruler": "[[Helen]]"})],
+    )
+    fields = _infobox_fields(place, "en")
+    assert (fields["type"], fields["ruler"]) == ("city", "[[Helen]]")
+
+
+def test_an_absent_artifact_states_nothing(tmp_path):
+    assert load_place_facts(tmp_path) == {}
+
+
+# --- the two stages, end to end on disk ---------------------------------------
+
+
+def _run(monkeypatch, module, epub, **stage_outputs):
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({
+        "additional_context": yaml.safe_dump({"title": "T", "language": "en", "file_path": str(epub)}),
+        "all_stage_outputs": stage_outputs,
+    })))
+    out = io.StringIO()
+    monkeypatch.setattr("sys.stdout", out)
+    module.main()
+    return json.loads(out.getvalue())
+
+
+@pytest.fixture
+def book(tmp_path):
+    epub = tmp_path / "author" / "series" / "books" / "01-a-book.epub"
+    epub.parent.mkdir(parents=True)
+    epub.write_bytes(b"only the path is used")
+    processing = tmp_path / "author" / "series" / "processing_output" / "01-a-book"
+    processing.mkdir(parents=True)
+    return epub, processing
+
+
+def _record(name, etype, context="seen"):
+    mentions = [Mention(surface=name, chapter_id="c1", context=context)] if context else []
+    return EntityRecord(entity_id=name.lower(), canonical_name=name, entity_type=etype,
+                        aliases=[name], mentions=mentions)
+
+
+def _write_book(processing):
+    registry = Registry(entities=[
+        _record("Jeod", "PERSON"), _record("Nowhere", "PLACE", context=None), _record("Teirm", "PLACE"),
+    ])
+    (processing / "registry.json").write_text(json.dumps(registry.to_dict()), encoding="utf-8")
+    (processing / "chapters.json").write_text(json.dumps({"chapters": {"c1": LIVES}}), encoding="utf-8")
+
+
+def test_pre_skips_and_drops_a_stale_artifact_with_no_registry(book, monkeypatch):
+    import scripts.place_facts_pre as pre
+
+    epub, processing = book
+    stale = processing / "place_facts.json"
+    stale.write_text("{}", encoding="utf-8")
+    assert _run(monkeypatch, pre, epub)["needs_verdict"] is False
+    assert not stale.exists()
+
+
+def test_pre_emits_one_item_per_place_and_post_reads_the_same_index(book, monkeypatch):
+    import scripts.place_facts as post
+    import scripts.place_facts_pre as pre
+
+    epub, processing = book
+    _write_book(processing)
+    result = _run(monkeypatch, pre, epub)
+    assert result["needs_verdict"] is True
+    assert result["entities"] == [
+        {"name": "Teirm", "aliases": ["Teirm"], "passages": [{"chapter": "c1", "text": LIVES}]}
+    ]
+
+    summary = _run(monkeypatch, post, epub, **{"place-facts-verdict": {"results": [
+        {"index": 0, "status": "success", "output": {"residents": [{"value": "Jeod", "quote": LIVES}]}},
+    ]}})
+    assert summary == {"decided": 1, "roster": 1}
+    assert load_place_facts(processing) == {
+        "Teirm": {"residents": [{"value": "Jeod", "quote": LIVES}]}
+    }

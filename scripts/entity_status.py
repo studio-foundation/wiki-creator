@@ -41,13 +41,13 @@ from wiki_creator.registry import Registry
 VERDICT_STAGE = "entity-status-verdict"
 
 
-def contexts_by_entity(registry: Registry) -> dict[str, list]:
-    """PERSON entities that have at least one mention — the set with anything to
+def contexts_by_entity(registry: Registry, entity_type: str = "PERSON") -> dict[str, list]:
+    """Entities of one type that have at least one mention — the set with anything to
     decide. The mentions' text is not read here (STU-2018: the passages come from
     the chapters); only presence matters, so callers just check membership."""
     contexts: dict[str, list] = {}
     for record in registry.entities:
-        if record.entity_type != "PERSON":
+        if record.entity_type != entity_type:
             continue
         if any(mention.context and mention.context.strip() for mention in record.mentions):
             contexts[record.canonical_name] = []

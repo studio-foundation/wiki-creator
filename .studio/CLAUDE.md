@@ -5,11 +5,11 @@ Studio config & providers. Moved verbatim from the root CLAUDE.md Gotchas sectio
 ## Gotchas
 
 - `.studio/config.yaml` and `.studio/runs/` must not be committed. **`defaults`
-  in that file drives every LLM stage except the five whole-book verdict agents**
+  in that file drives every LLM stage except the verdict agents**
   (`section-filter`, `alias-adjudication`, `entity-status`, `entity-affiliation`,
-  `entity-species`), which pin `provider: claude-code` / `model:
-  claude-haiku-4-5` in their own agent yaml (STU-624): each is one strict-JSON
-  call per book over a large roster/section list, and a small local model
+  `entity-species`, `place-facts`, `relation-reconciliation`), which pin `provider: claude-code` / `model:
+  claude-haiku-4-5` in their own agent yaml (STU-624): each is a
+  strict-JSON verdict, some over a large roster/section list, and a small local model
   (`mistral:7b-instruct`, the current gitignored default) loses their output
   contract on big books — echoes the input, apologises, emits degenerate tokens —
   and thrashes all 3 RALPH attempts, so its safe default engages and the feature
@@ -17,16 +17,16 @@ Studio config & providers. Moved verbatim from the root CLAUDE.md Gotchas sectio
   (`chapter-summaries`, `discover-relationships`, `classify-relationships`,
   `wiki-pages`) keep the cheap local default — that is where the usage win lives.
   Every accuracy figure recorded in this file was measured on `claude-haiku-4-5`,
-  which is what the five verdict agents now pin. `--provider X` still overrides
+  which is what the verdict agents now pin. `--provider X` still overrides
   every agent (e.g. `--provider mock` for tests). Since `config.yaml` is
   gitignored, the committed `.studio/config.example.yaml` is the only
   referenceable statement of the default; keep the two in step.
-  **The two tiers are `.env`-settable** (`.env.example`): the five verdict
+  **The two tiers are `.env`-settable** (`.env.example`): the verdict
   agents read `${STUDIO_SMART_PROVIDER:-claude-code}` /
   `${STUDIO_SMART_MODEL:-claude-haiku-4-5}` from their agent yaml, and
   `defaults` reads `${STUDIO_BULK_PROVIDER}` / `${STUDIO_BULK_MODEL}`, so a run
   can retarget either tier without editing a committed file. This needed
-  Studio's agent-YAML env interpolation (studio#209): every run of the five
+  Studio's agent-YAML env interpolation (studio#209): every run of the
   verdict agents failed on Studio ≤0.9.0 (`Provider not found:
   ${STUDIO_SMART_PROVIDER:-claude-code}`, the literal template passed through
   unresolved) — invisibly, because their on-failure behavior is the
@@ -34,13 +34,13 @@ Studio config & providers. Moved verbatim from the root CLAUDE.md Gotchas sectio
   the run completed and just never got that verdict. **Fixed in Studio 0.10.0**
   — `curl -fsSL https://raw.githubusercontent.com/studio-foundation/studio/main/install.sh | sh`
   (or `studio upgrade` on an existing binary install) to pick it up; below that version these
-  five agents silently no-op. `--provider X` still
+  agents silently no-op. `--provider X` still
   overrides both tiers at once, the flag path — unaffected by this.
 - **Map fan-out concurrency is `.env`-settable too (STU-2028).** The four BULK
   fan-outs (`chapter-summaries`, `discover-relationships`,
   `classify-relationships`, `wiki-pages`) read `concurrency:
-  ${STUDIO_BULK_CONCURRENCY:-4}`; the four SMART ones (the entity trio's
-  `*-verdicts` and `relation-reconciliation-verdicts`) read
+  ${STUDIO_BULK_CONCURRENCY:-4}`; the five SMART ones (the entity trio's
+  `*-verdicts`, `place-facts-verdicts` and `relation-reconciliation-verdicts`) read
   `${STUDIO_SMART_CONCURRENCY:-4}` — each follows its agent's provider tier.
   Unset, hosted runs keep 4. A single-slot local provider needs `1`: measured
   2026-10-07 regenerating 24 wiki pages on a local gemma4 at ~16-18k-token
