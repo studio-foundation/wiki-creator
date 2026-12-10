@@ -41,7 +41,7 @@ ls <processing_output>/<slug>/extraction_cache.json 2>/dev/null
   Provider comparison → use the compare-providers skill, which clears the right
   set.
 - A cache the user just deleted costs its full price — say which ones are
-  missing and roughly what that re-buys (per-chunk map items, 5 verdicts).
+  missing and roughly what that re-buys (per-chunk map items, 6 verdicts).
 
 ## Step 3 — Provider mix
 

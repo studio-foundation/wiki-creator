@@ -13,8 +13,9 @@
 # .env.example):
 #   - BULK  — the high-volume map fan-outs (chapter-summaries,
 #     discover/classify-relationships, wiki-pages). Driven by `defaults` below.
-#   - SMART — the five whole-book verdict agents (section-filter,
-#     alias-adjudication, entity-status/affiliation/species), which pin
+#   - SMART — the verdict agents (section-filter, alias-adjudication,
+#     entity-status/affiliation/species, place-facts,
+#     relation-reconciliation), which pin
 #     provider/model in their own agent yaml via the STUDIO_SMART env vars. A small
 #     local model loses their strict output contract on big books (STU-624),
 #     so they default to claude-code.
