@@ -341,7 +341,7 @@ def test_evidence_quoting_the_coref_resolved_text_is_folded(tmp_path):
     assert summary["gaps_recovered"] == 1
 
 
-def test_failed_item_loses_only_its_own_gap(tmp_path):
+def test_failed_item_loses_only_its_own_gap(tmp_path, capsys):
     paths = _book_paths(tmp_path)
     _write_registry(paths, [_entity("Alice"), _entity("Bob"), _entity("Carol"), _entity("Dave")])
     _write_chapters(paths, "Dave hugged Alice at the gate.")
@@ -368,6 +368,7 @@ def test_failed_item_loses_only_its_own_gap(tmp_path):
         },
     )
     assert collect_and_save(prep, map_output) == {"gaps_found": 2, "gaps_recovered": 1}
+    assert "1 of 2 gap call(s) failed" in capsys.readouterr().err
 
 
 def test_off_roster_relation_is_dropped_not_folded(tmp_path):
