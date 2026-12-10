@@ -9,14 +9,10 @@
 
 ## Setup (fresh machine)
 
-- Node.js LTS **≤ 22** (Node 24's V8 headers break `better-sqlite3`'s native
-  build) and the Studio CLI from GitHub Releases:
+- The Studio CLI from GitHub Releases (a standalone binary, no Node.js):
   `curl -fsSL https://raw.githubusercontent.com/studio-foundation/studio/main/install.sh | sh`
   (`studio upgrade` updates an existing binary install; npm stopped at 0.29.0).
-  If `studio` is
-  missing or resolves to a dangling symlink, check `node --version` /
-  `nvm alias default` first — a global install done under a different active
-  Node version than your shell defaults to produces exactly that.
+  Node.js 20 is only for the `preview/` app.
 - Studio CLI **≥ 0.15.0** — below that, agent-yaml env interpolation
   (`${VAR:-default}`, `.studio/agents/*.agent.yaml`) isn't supported and the
   five whole-book verdict agents silently no-op (`.studio/CLAUDE.md`); 0.15.0
