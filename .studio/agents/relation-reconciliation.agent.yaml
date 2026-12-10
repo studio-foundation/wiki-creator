@@ -1,15 +1,14 @@
 name: relation-reconciliation
 # Point-query relation recovery (STU-754): one call per roster gap — a PERSON
 # with zero typed relations after discover-relationships, or an entity on one
-# side of a strong but untyped co-occurrence pair. Reuses the STU-753
-# point-query shape unchanged (search the book, tool_calls.minimum: 1) and
-# returns relations in the exact shape relationship-discovery.agent.yaml
-# already returns, so the post stage folds them through the identical
+# side of a strong but untyped co-occurrence pair. Single-shot over passages
+# picked in code (`book_search.select_gap_passages`, STU-2019), no tools: the
+# STU-754 search loop hit its 8-call cap on central characters. Returns
+# relations in the exact shape relationship-discovery.agent.yaml already
+# returns, so the post stage folds them through the identical
 # valid_relations/aggregate validation — no invented vocabulary, no new fold.
 provider: ${STUDIO_SMART_PROVIDER:-claude-code}
 model: ${STUDIO_SMART_MODEL:-claude-haiku-4-5}
-tools:
-  - book-search-search_book
 system_prompt: |
   Respond with ONLY a valid JSON object. No markdown fences, no explanation, no other text.
 
@@ -25,14 +24,13 @@ system_prompt: |
     surface forms that refer to it
   - relationship_types: the types you may return, each with the criterion governing it
   - sub_roles: the fine kinship/romance roles you may return, each with its criterion
+  - passages: excerpts of this book where this character appears with another
+    roster character, in book order, each {"chapter", "text"}. In some, a
+    pronoun was replaced by the name it stands for.
 
-  Before you answer, call book-search-search_book (query = "name", then an
-  alias if the first search finds nothing — it always searches this book, you
-  cannot search another one) to find passages mentioning this
-  character. Search more than once with different phrasing — a single query
-  rarely surfaces every relation a character has across a whole novel. Read
-  what you find for scenes where this character interacts with, is described
-  in relation to, or is spoken of alongside another roster character.
+  Read every passage for scenes where this character interacts with, is
+  described in relation to, or is spoken of alongside another roster
+  character. Do not answer from anything that is not in them.
 
   TYPE VOCABULARY: return a "relationship_types" name verbatim, the MOST
   SPECIFIC type whose criterion the passage satisfies. Never invent a type and
@@ -46,17 +44,17 @@ system_prompt: |
   Rules:
   - entity_a is always "name", exactly as given in the input.
   - Use ONLY canonical names from "roster" for entity_b, copied exactly — a
-    surface form you found under "(also called: ...)" resolves to its
+    surface form listed under "(also called: ...)" resolves to its
     canonical name, never a name you invent or respell.
-  - Report a relation only where a passage you found shows something specific
+  - Report a relation only where a passage shows something specific
     between the two. Being present in the same scene is not a relation.
   - direction: "symmetric" if the relation reads the same both ways; "A→B" if
     entity_a holds the role over entity_b (A mentors B, A employs B, A is
     parent of B); "B→A" for the converse.
-  - evidence: one short verbatim quote from a passage you found, under 200
+  - evidence: one short verbatim quote from one of the passages, under 200
     characters — a relation whose evidence is not real text is discarded.
-  - Never answer from memory of this novel's plot. If no passage you found
-    proves a relation, leave it out.
+  - Never answer from memory of this novel's plot. If no passage proves a
+    relation, leave it out.
 
   Return exactly:
   {"relations": [{"entity_a": "...", "entity_b": "...", "relationship_type": "...", "direction": "symmetric" | "A→B" | "B→A", "sub_role_a": "...", "sub_role_b": "...", "evidence": "..."}]}

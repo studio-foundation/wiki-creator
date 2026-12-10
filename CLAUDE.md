@@ -4,7 +4,7 @@
 
 - Repo: `wiki-creator-by-studio`
 - Purpose: extract entities from EPUB novels, classify them, generate wiki pages, export wikitext
-- Current verified state on 2026-07-21: `pytest -q` => `2009 passed, 1 skipped`
+- Current verified state on 2026-12-10: `pytest -q` => `2783 passed, 11 skipped` (CI, fresh clone)
   (skip count depends on which optional models/extras are installed; see `tests/_markers.py`)
 
 ## Setup (fresh machine)
@@ -300,7 +300,7 @@ library/sarah_j_maas/throne-of-glass/output/_series/
 - [scripts/generate_event_pages.py](/home/arianeguay/dev/src/wiki-creator-by-studio/scripts/generate_event_pages.py): one `EVENT` page per high-salience event from `events.json` (SP3/STU-481), writes `event_pages.json`; pure logic in `wiki_creator/event_pages.py`
 - [scripts/consolidate_editorial_stance.py](/home/arianeguay/dev/src/wiki-creator-by-studio/scripts/consolidate_editorial_stance.py): post-generation editorial-stance consolidation pass (STU-508), writes `editorial_stance_report.json`; pure logic in `wiki_creator/consolidation.py`
 - [scripts/entity_status.py](/home/arianeguay/dev/src/wiki-creator-by-studio/scripts/entity_status.py): per-tome character status stage of wiki-preparation (STU-488; pre/call/post split since STU-457, with `entity_status_pre.py`; the call fans out one single-shot verdict call per PERSON since STU-753, over passages picked in code since STU-2018, `.studio/pipelines/entity-status-verdicts.pipeline.yaml`), writes `entity_status.json`; pure logic in `wiki_creator/entity_status.py`. `entity_affiliation.py`/`entity_species.py` are the same shape for the `affiliation`/`species` slots (STU-551/574/753)
-- [wiki_creator/book_search.py](/home/arianeguay/dev/src/wiki-creator-by-studio/wiki_creator/book_search.py): full-text search over a book's `chapters.json` (STU-753), plus `select_passages` (STU-2018), the deterministic, token-budgeted evidence picker the entity trio's single-shot verdicts read; `scripts/book_search_tool.py` is the search's Studio tool-plugin executor (`.studio/tools/book-search.tool.yaml`, used by relation-reconciliation)
+- [wiki_creator/book_search.py](/home/arianeguay/dev/src/wiki-creator-by-studio/wiki_creator/book_search.py): full-text search over a book's `chapters.json` (STU-753), plus `select_passages` (STU-2018), the deterministic, token-budgeted evidence picker the entity trio's single-shot verdicts read, and `select_gap_passages` (STU-2019), its co-mention variant for relation-reconciliation's gaps; `scripts/book_search_tool.py` is the search's Studio tool-plugin executor (`.studio/tools/book-search.tool.yaml`, no agent uses it today)
 - [scripts/wiki_export.py](/home/arianeguay/dev/src/wiki-creator-by-studio/scripts/wiki_export.py): Markdown -> wikitext
 - [scripts/check_wikilinks.py](/home/arianeguay/dev/src/wiki-creator-by-studio/scripts/check_wikilinks.py): wikilink integrity gate (STU-725) over a rendered `.wiki` set (book or `--series`), exits non-zero on a dead link; pure logic in `wiki_creator/wikilinks.py` (`find_dead_links`, book/series scope share it). Intentional red links live in book YAML `export.red_links`
 - [scripts/resolve_clusters.py](/home/arianeguay/dev/src/wiki-creator-by-studio/scripts/resolve_clusters.py): resolves NER clusters

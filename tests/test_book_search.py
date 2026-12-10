@@ -7,6 +7,7 @@ from wiki_creator.book_search import (
     load_chapters,
     quote_surface,
     search_chapters,
+    select_gap_passages,
     select_passages,
 )
 
@@ -198,3 +199,83 @@ def test_selector_returns_book_order_and_is_deterministic():
     assert [p["text"] for p in first] == [
         "Brom was buried.", "Brom spoke.", "Brom spoke again.", "Brom died.",
     ]
+
+
+# --- select_gap_passages (STU-2019) ------------------------------------------
+
+PARTNERS = {"Saphira": ["Saphira"], "Murtagh": ["Murtagh"], "Arya": ["Arya", "the elf"]}
+
+
+def test_gap_selector_keeps_only_passages_naming_a_partner():
+    chapters = {"c1": "Eragon rode alone.\n\nEragon spoke to Saphira.\n\nArya slept."}
+    picked = select_gap_passages(chapters, {}, "Eragon", [], PARTNERS)
+    assert [p["text"] for p in picked] == ["Eragon spoke to Saphira."]
+
+
+def test_gap_selector_never_exceeds_the_budget():
+    chapters = _book(40, "Eragon and Saphira flew north over the long plains. " * 6)
+    for budget in (0, 50, 500, 5000):
+        picked = select_gap_passages(chapters, {}, "Eragon", [], PARTNERS, budget_tokens=budget)
+        assert sum(estimate_tokens(p["text"]) for p in picked) <= budget
+    assert picked
+
+
+def test_gap_selector_covers_the_top_partners_before_repeating_one():
+    chapters = {
+        f"c{n}": "\n\n".join(
+            [f"Eragon flew with Saphira, day {n}{i}." for i in range(4)]
+            + [f"Eragon fought Murtagh, day {n}." if n <= 3 else "",
+               "Eragon met the elf." if n == 1 else ""]
+        )
+        for n in range(1, 11)
+    }
+    one = estimate_tokens("Eragon flew with Saphira, day 100.")
+    picked = select_gap_passages(chapters, {}, "Eragon", [], PARTNERS, budget_tokens=3 * one)
+    texts = " ".join(p["text"] for p in picked)
+    assert "Saphira" in texts and "Murtagh" in texts and "the elf" in texts
+
+
+def test_gap_selector_ranks_partners_by_shared_passages():
+    chapters = {
+        "c1": "Eragon and Saphira.\n\nEragon and Saphira again.\n\nEragon and Murtagh.",
+    }
+    [picked] = select_gap_passages(
+        chapters, {}, "Eragon", [], PARTNERS,
+        budget_tokens=estimate_tokens("Eragon and Saphira again."),
+    )
+    assert "Saphira" in picked["text"]
+
+
+def test_gap_selector_spreads_a_partner_across_chapters_latest_first():
+    chapters = _book(10, "Eragon and Saphira.")
+    one = estimate_tokens("Eragon and Saphira.")
+    picked = select_gap_passages(chapters, {}, "Eragon", [], PARTNERS, budget_tokens=3 * one)
+    assert [p["chapter"] for p in picked] == ["c8", "c9", "c10"]
+
+
+def test_gap_selector_takes_a_paragraph_once_for_two_partners():
+    chapters = {"c1": "Eragon, Saphira and Murtagh rode on."}
+    picked = select_gap_passages(chapters, {}, "Eragon", [], PARTNERS)
+    assert len(picked) == 1
+
+
+def test_gap_selector_includes_a_coref_only_co_mention():
+    original = {"c1": "Eragon rode north.\n\nHe told Saphira everything."}
+    resolved = {"c1": "Eragon rode north.\n\nEragon told Saphira everything."}
+    picked = select_gap_passages(original, resolved, "Eragon", [], PARTNERS)
+    assert [p["text"] for p in picked] == ["Eragon told Saphira everything."]
+
+
+def test_gap_selector_ignores_the_gap_as_its_own_partner():
+    chapters = {"c1": "Eragon rode north."}
+    assert select_gap_passages(chapters, {}, "Eragon", [], {"Eragon": ["Eragon"]}) == []
+
+
+def test_gap_selector_is_deterministic():
+    chapters = {
+        "c1": "Eragon and Arya.\n\nEragon and Saphira.",
+        "c2": "Eragon and Murtagh.\n\nEragon and Saphira.",
+    }
+    first = select_gap_passages(chapters, {}, "Eragon", [], PARTNERS)
+    assert first == select_gap_passages(dict(chapters), {}, "Eragon", [], dict(reversed(PARTNERS.items())))
+    assert [p["chapter"] for p in first] == ["c1", "c1", "c2", "c2"]

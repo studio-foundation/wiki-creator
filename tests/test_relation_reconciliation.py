@@ -13,6 +13,7 @@ from scripts.relation_reconciliation import (
     collect_and_save,
     prepare_reconciliation,
 )
+from scripts.relation_reconciliation_pre import _with_gap_passages
 from wiki_creator.paths import BookPaths
 from wiki_creator.registry import EntityRecord, Registry
 from wiki_creator.types import Relationship, RelationshipBundle
@@ -94,6 +95,23 @@ def test_person_with_zero_relations_is_an_orphan(tmp_path):
     assert [r["name"] for r in prep["rows"]] == ["Carol"]
     assert prep["orphans"] == 1
     assert prep["cooccurrence_gaps"] == 0
+
+
+def test_gap_items_carry_their_co_mention_passages(tmp_path):
+    paths = _book_paths(tmp_path)
+    _write_registry(paths, [_entity("Alice"), _entity("Bob"), _entity("Carol")])
+    (paths.processing / "chapters.json").write_text(
+        json.dumps({"chapters": {"ch1": "Carol sang.\n\nCarol thanked Bob.\n\nAlice slept."}}),
+        encoding="utf-8",
+    )
+    _write_discovered(
+        paths,
+        [Relationship(entity_a="Alice", entity_b="Bob", cooccurrence_count=3, relationship_type="friend")],
+    )
+    prep, _ = prepare_reconciliation({}, paths)
+    [gap] = _with_gap_passages(prep, paths.processing)
+    assert gap["name"] == "Carol"
+    assert gap["passages"] == [{"chapter": "ch1", "text": "Carol thanked Bob."}]
 
 
 def test_fully_typed_roster_has_no_gaps(tmp_path):

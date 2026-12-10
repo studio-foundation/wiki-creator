@@ -1,5 +1,5 @@
 name: relation-reconciliation-item
-version: 1
+version: 2
 schema:
   required_fields:
     - relations
@@ -9,7 +9,5 @@ schema:
 # or self-pair is discarded by the caller (scripts/relation_reconciliation.py),
 # not rejected here — a hallucinated relation must not fail a run, it must be
 # dropped and the gap stays a gap.
-tool_calls:
-  minimum: 1
-  required_tools:
-    - book-search.search_book
+# No tool_calls floor (STU-2019): the passages arrive in the input, so there is
+# no search to prove.

@@ -155,6 +155,19 @@ def test_entity_trio_items_are_single_shot_over_passages(slot: str) -> None:
     assert "tool_calls" not in contract
 
 
+def test_relation_reconciliation_items_are_single_shot_over_passages() -> None:
+    """STU-2019: the STU-2018 shape, applied to the relation gaps."""
+    [fan_out] = _pipeline("relation-reconciliation-verdicts")["stages"]
+    assert fan_out["input"]["passages"] == "{{item.passages}}"
+    assert "book_dir" not in fan_out["input"]
+    [item] = _pipeline("relation-reconciliation-item")["stages"]
+    assert "max_tool_calls" not in item["ralph"]
+    contract = yaml.safe_load(
+        (CONTRACTS_DIR / "relation-reconciliation-item.contract.yaml").read_text(encoding="utf-8")
+    )
+    assert "tool_calls" not in contract
+
+
 def test_wiki_preparation_wires_discover_and_classify_as_pre_call_post() -> None:
     """STU-621: the relation fan-outs are native `call` stages, not subprocess
     fan-outs — condition-gated on the pre stage, on_failure: continue."""

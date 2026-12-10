@@ -9,8 +9,9 @@ entry: a PERSON can end the stage with zero typed relations even though the
 NER roster proves it matters, and a pair with strong co-occurrence signal in
 `relationships.json` can still be absent from the typed graph. This stage
 diffs the roster against the typed graph to find those gaps, fires one
-agentic point-query per gap — same tooling as the STU-753 entity trio (search
-the book, `tool_calls.minimum: 1`) — and folds any recovered relation through
+single-shot call per gap over co-mention passages picked in code
+(`book_search.select_gap_passages`, STU-2019; the STU-2018 entity-trio shape),
+and folds any recovered relation through
 the exact `valid_relations`/`aggregate` validation `discover-relationships`
 itself uses. It never overwrites a pair discovery already typed: a recall
 safety net, not a second discovery stage.
@@ -117,7 +118,7 @@ def prepare_reconciliation(book_cfg: dict, book_paths) -> tuple[dict | None, str
     if not chapters:
         print(
             f"[relation-reconciliation] chapters.json not found in {book_paths.processing} — "
-            "nothing for the agent to search",
+            "no passage to judge",
             file=sys.stderr,
         )
         return None, "no_chapters"
@@ -160,7 +161,6 @@ def prepare_reconciliation(book_cfg: dict, book_paths) -> tuple[dict | None, str
 
     return {
         "rows": rows,
-        "book_dir": str(book_paths.processing),
         "roster_lines": roster_lines,
         "roster_names": roster_names,
         "alias_to_canonical": alias_to_canonical,

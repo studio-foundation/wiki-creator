@@ -7,7 +7,6 @@ stages:
     contract: relation-reconciliation-item
     ralph:
       max_attempts: 3
-      max_tool_calls: 8
     context:
       include:
         - input

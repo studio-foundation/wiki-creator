@@ -156,6 +156,39 @@ def _words(text: str) -> set[str]:
     return set(_WORD_RE.findall(fold_typography(text)))
 
 
+def _chapter_hits(
+    original: dict[str, str], resolved: dict[str, str], pattern: re.Pattern
+) -> list[tuple[int, str, list[tuple[int, str]]]]:
+    """Per chapter, ``(order, chapter_id, [(paragraph_index, passage)])``: every
+    paragraph matching ``pattern`` in the original text, plus each coref-resolved
+    paragraph matching it where the original only had a pronoun (STU-763)."""
+    chapters = []
+    for order, chapter_id in enumerate(dict.fromkeys([*original, *resolved])):
+        found = _mentions(original.get(chapter_id, ""), pattern)
+        seen = [_words(text) for _, text in found]
+        for index, text in _mentions(resolved.get(chapter_id, ""), pattern):
+            words = _words(text)
+            if not any(len(words & other) >= _DUPLICATE_OVERLAP * len(words) for other in seen):
+                found.append((index, text))
+        found.sort(key=lambda hit: hit[0])
+        chapters.append((order, chapter_id, found))
+    return chapters
+
+
+def _fill_budget(candidates: list[tuple], budget_tokens: int) -> list[dict]:
+    """Take ``(rank, (order, index), chapter_id, text)`` candidates best rank
+    first until the next would pass ``budget_tokens``; return them in book order."""
+    picked, used, taken = [], 0, set()
+    for _, position, chapter_id, text in sorted(candidates):
+        cost = estimate_tokens(text)
+        if position in taken or used + cost > budget_tokens:
+            continue
+        used += cost
+        taken.add(position)
+        picked.append((position, chapter_id, text))
+    return [{"chapter": chapter_id, "text": text} for _, chapter_id, text in sorted(picked)]
+
+
 def select_passages(
     original: dict[str, str],
     resolved: dict[str, str],
@@ -180,14 +213,7 @@ def select_passages(
     keyword_re = _surface_pattern(keywords)
 
     candidates = []
-    for order, chapter_id in enumerate(dict.fromkeys([*original, *resolved])):
-        found = _mentions(original.get(chapter_id, ""), pattern)
-        seen = [_words(text) for _, text in found]
-        for index, text in _mentions(resolved.get(chapter_id, ""), pattern):
-            words = _words(text)
-            if not any(len(words & other) >= _DUPLICATE_OVERLAP * len(words) for other in seen):
-                found.append((index, text))
-        found.sort(key=lambda hit: hit[0])
+    for order, chapter_id, found in _chapter_hits(original, resolved, pattern):
         for tier in (True, False):
             tiered = [
                 hit for hit in found
@@ -195,15 +221,50 @@ def select_passages(
             ]
             for rank, (index, text) in enumerate(tiered):
                 candidates.append(((not tier, rank, -order), (order, index), chapter_id, text))
+    return _fill_budget(candidates, budget_tokens)
 
-    picked, used = [], 0
-    for _, position, chapter_id, text in sorted(candidates):
-        cost = estimate_tokens(text)
-        if used + cost > budget_tokens:
-            continue
-        used += cost
-        picked.append((position, chapter_id, text))
-    return [{"chapter": chapter_id, "text": text} for _, chapter_id, text in sorted(picked)]
+
+def select_gap_passages(
+    original: dict[str, str],
+    resolved: dict[str, str],
+    name: str,
+    aliases: list[str],
+    partners: dict[str, list[str]],
+    *,
+    budget_tokens: int = PASSAGE_TOKEN_BUDGET,
+) -> list[dict]:
+    """The passages one relation-reconciliation call reads about one gap (STU-2019).
+
+    ``select_passages``' mentions of ``name`` or an alias, kept only where they
+    also name a roster partner (``{canonical: surfaces}``). Partners are ranked
+    by how many such paragraphs they share with the gap, and picked in rounds:
+    each partner's first passage, then each one's second, each partner's own
+    passages spread across chapters latest first, until ``budget_tokens``. So
+    the top co-occurring partners are covered before any partner gets a second
+    passage. Returned in book order; deterministic.
+    """
+    pattern = _surface_pattern([name, *aliases])
+    if pattern is None:
+        return []
+    partner_res = {
+        partner: regex
+        for partner, surfaces in sorted(partners.items())
+        if partner != name and (regex := _surface_pattern(surfaces))
+    }
+
+    shared: dict[str, list[tuple]] = {partner: [] for partner in partner_res}
+    for order, chapter_id, found in _chapter_hits(original, resolved, pattern):
+        for partner, regex in partner_res.items():
+            both = [hit for hit in found if regex.search(fold_typography(hit[1]))]
+            for rank, (index, text) in enumerate(both):
+                shared[partner].append(((rank, -order), (order, index), chapter_id, text))
+
+    ranked = sorted((p for p in shared if shared[p]), key=lambda p: (-len(shared[p]), p))
+    candidates = []
+    for partner_rank, partner in enumerate(ranked):
+        for turn, (spread, position, chapter_id, text) in enumerate(sorted(shared[partner])):
+            candidates.append(((turn, partner_rank, spread), position, chapter_id, text))
+    return _fill_budget(candidates, budget_tokens)
 
 
 def with_passages(rows: list[dict], processing_dir: Path | str, keywords: list[str]) -> list[dict]:
