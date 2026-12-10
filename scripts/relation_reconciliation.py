@@ -51,7 +51,7 @@ from wiki_creator.relationship_discovery import (
     fold_chunk_result,
 )
 from wiki_creator.relationship_eval import pair_key
-from wiki_creator.roster import is_quoted
+from wiki_creator.roster import normalize
 from wiki_creator.types import Relationship, RelationshipBundle
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -179,6 +179,12 @@ def prepare_reconciliation(book_cfg: dict, book_paths) -> tuple[dict | None, str
     }, None
 
 
+def _is_verbatim(evidence: str, normalized_book: str) -> bool:
+    """`roster.is_quoted` against a book normalized once per run, not per relation."""
+    needle = normalize(evidence)
+    return bool(needle) and needle in normalized_book
+
+
 def _recovered_pairs(prep: dict, map_output: dict) -> list[dict]:
     """Kept, off-roster/off-vocabulary-filtered relations from the map's per-item
     results, folded to pairs via the same `aggregate` discover-relationships uses.
@@ -193,7 +199,7 @@ def _recovered_pairs(prep: dict, map_output: dict) -> list[dict]:
         if isinstance(result, dict) and isinstance(result.get("index"), int):
             results_by_index[result["index"]] = result
 
-    book = [{"text": prep["book_text"]}]
+    book = normalize(prep["book_text"])
     votes: list[dict] = []
     ungrounded = 0
     for i, row in enumerate(rows):
@@ -205,7 +211,7 @@ def _recovered_pairs(prep: dict, map_output: dict) -> list[dict]:
             raw, prep["alias_to_canonical"], prep["roster_names"],
             prep["allowed_types"], prep["allowed_sub_roles"],
         )
-        grounded = [rel for rel in kept if is_quoted(rel["evidence"], book)]
+        grounded = [rel for rel in kept if _is_verbatim(rel["evidence"], book)]
         ungrounded += len(kept) - len(grounded)
         kept = grounded
         if kept:
