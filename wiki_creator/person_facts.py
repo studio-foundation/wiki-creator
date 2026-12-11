@@ -74,7 +74,6 @@ def parse_person_verdict(
         "male": [
             *fact_words.get("male", []),
             *lang_cfg.get("masculine_titles", []),
-            *lang_cfg.get("masculine_ranks", []),
         ],
         "female": [
             *fact_words.get("female", []),
