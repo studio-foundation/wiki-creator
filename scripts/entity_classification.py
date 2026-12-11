@@ -39,7 +39,7 @@ from pathlib import Path
 import yaml
 
 from wiki_creator import studio_io
-from wiki_creator.canonicalize import canonical_tokens
+from wiki_creator.canonicalize import canonical_tokens, is_person_title
 from wiki_creator.chapters import is_frontmatter_chapter
 from wiki_creator.entity_taxonomy import full_registry_files, resolution_types
 from wiki_creator.lang import load_lang_config, infer_language
@@ -441,17 +441,8 @@ def _normalize_entity_type(
     if lowered in {"samhuinn", "yulemas"}:
         return "EVENT"
 
-    # A bare honorific ("Emperor") or a possessive-honorific phrase ("His
-    # Majesty") names a person by construction, whatever the extractor
-    # tagged it — the PLACE/ORG analogue of STU-541's title rule.
-    ordered_tokens = [t for t in re.split(r"[\s'\-]+", lowered) if t]
-    if lowered in _person_cue:
-        return "PERSON"
-    if (
-        len(ordered_tokens) == 2
-        and ordered_tokens[0] in _pronouns
-        and ordered_tokens[1] in _person_cue
-    ):
+    # The PLACE/ORG analogue of STU-541's title rule.
+    if is_person_title(name, _person_cue, _pronouns):
         return "PERSON"
 
     context = " ".join(

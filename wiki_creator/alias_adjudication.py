@@ -7,8 +7,8 @@ a reader answers without noticing: given everything these two names are used for
 is this one person?
 
 So the classifier sees the whole PERSON roster at once, and per entity the
-snippets that name another character. Those are the sentences that carry identity
-evidence at all — a sentence naming nobody else can only confirm that the entity
+passages that set another name close to its own. Those are the sentences that carry
+identity evidence at all — a sentence naming nobody else can only confirm that the entity
 exists. On Throne of Glass this keeps `Lillian Gordaina was Celaena Sardothien`
 for both entities of the pair, inside a 14k-token payload for a 38-entity roster.
 
@@ -21,39 +21,168 @@ two pages that are each individually correct.
 from __future__ import annotations
 
 import json
+import math
 import re
+from collections.abc import Iterable
 from pathlib import Path
+
+from wiki_creator.canonicalize import fold_tokens
 
 SNIPPETS_PER_ENTITY = 5
 SNIPPET_CHARS = 300
 
 _WHITESPACE_RE = re.compile(r"\s+")
+_WORD_RE = re.compile(r"\w+")
 
 
 def _normalize(text: str) -> str:
     return _WHITESPACE_RE.sub(" ", text).strip().casefold()
 
 
-def _mentions_other(snippet: str, other_names: set[str]) -> int:
-    """How many other roster names this snippet names."""
-    return sum(
-        1 for name in other_names
-        if re.search(r"\b" + re.escape(name) + r"\b", snippet, re.IGNORECASE)
+def _names_re(names: Iterable[str]) -> re.Pattern[str]:
+    """Longest name first, so ``King Dox`` is never read as a mention of ``King``."""
+    ordered = sorted({n for n in names if n}, key=len, reverse=True)
+    return re.compile(
+        r"(?<!\w)(?:" + "|".join(map(re.escape, ordered)) + r")(?!\w)", re.IGNORECASE
     )
 
 
-def select_snippets(snippets: list[str], own_names: set[str], roster_names: set[str]) -> list[str]:
-    """The snippets that name another character, most-naming first."""
-    others = {n for n in roster_names if n not in own_names}
-    scored = [(_mentions_other(s, others), s) for s in snippets]
-    ranked = sorted(
-        ((count, s) for count, s in scored if count),
-        key=lambda pair: -pair[0],
+def _clip(snippet: str, start: int, end: int) -> str:
+    """The SNIPPET_CHARS of ``snippet`` around the span, cut between words."""
+    if len(snippet) <= SNIPPET_CHARS:
+        return snippet
+    margin = max(0, SNIPPET_CHARS - (end - start)) // 2
+    low = max(0, min(start - margin, len(snippet) - SNIPPET_CHARS))
+    if low:
+        low = min(start, snippet.find(" ", low) + 1)
+    return snippet[low:low + SNIPPET_CHARS]
+
+
+def select_snippets(
+    snippets: list[str],
+    own_names: set[str],
+    roster_names: set[str],
+    connectors: Iterable[str] = (),
+) -> list[str]:
+    """The passages that name another character, those that may bind two names first.
+
+    Two names of one character sit side by side ("Nick Chopper, the Emperor of the
+    Winkies"), so a passage ranks by the words between an own name and the other one,
+    then by how few characters it names: a guest list names everyone and binds no one.
+    Names held together by a connector ("Dorothy and Toto") are two people. Each other
+    name gets its closest passage before any gets a second, or one companion would
+    take every slot.
+    """
+    own = {_normalize(n) for n in own_names}
+    pattern = _names_re(roster_names | own_names)
+    connector_words = {c.casefold() for c in connectors}
+    closest: list[tuple[tuple[float, int, int], str, str]] = []
+    for index, snippet in enumerate(dict.fromkeys(snippets)):
+        own_spans: list[tuple[int, int, str]] = []
+        other_spans: list[tuple[int, int, str]] = []
+        for match in pattern.finditer(snippet):
+            name = _normalize(match.group())
+            spans = own_spans if name in own else other_spans
+            spans.append((match.start(), match.end(), name))
+        people = {name for *_, name in other_spans}
+        for other in people:
+            gap, start, end = math.inf, 0, 0
+            for o_start, o_end, name in other_spans:
+                if name != other:
+                    continue
+                if not own_spans and gap == math.inf:
+                    start, end = o_start, o_end
+                for s_start, s_end, _ in own_spans:
+                    between = snippet[min(o_end, s_end):max(o_start, s_start)]
+                    words = _WORD_RE.findall(between.casefold())
+                    coordinated = "&" in between or connector_words.intersection(words)
+                    distance = math.inf if coordinated else len(words)
+                    if distance < gap or end == 0:
+                        gap, start, end = distance, min(o_start, s_start), max(o_end, s_end)
+            closest.append(((gap, len(people), index), other, _clip(snippet, start, end)))
+    closest.sort(key=lambda row: row[0])
+
+    named: set[str] = set()
+    first_of_each: list[tuple[tuple[float, int, int], str, str]] = []
+    rest: list[tuple[tuple[float, int, int], str, str]] = []
+    for row in closest:
+        (rest if row[1] in named else first_of_each).append(row)
+        named.add(row[1])
+    shown: dict[int, str] = {}
+    for (_, _, index), _, text in [*first_of_each, *rest]:
+        shown.setdefault(index, text)
+    return list(shown.values())[:SNIPPETS_PER_ENTITY]
+
+
+def is_shared_title(name: str, roster_names: Iterable[str], texts: Iterable[str]) -> bool:
+    """True when ``texts`` give the bare title ``name`` (a canonical key) to several people.
+
+    ``texts`` are the chapters the title is mentioned in: "King Dox" and "King
+    Kik-a-bray" both wear the one ``King`` was extracted from, so no merge of that
+    entity is right (STU-2275). A bearer is a name right after the title, or a roster
+    name built on it ("Nome King").
+    """
+    title = fold_tokens(name)
+    built_on_it = {
+        tuple(fold_tokens(n)) for n in roster_names
+        if set(title) < set(fold_tokens(n))
+    }
+    # Not IGNORECASE: in a capitals-only heading every next word looks like a name.
+    worn_by = re.compile(
+        rf"(?<!\w)(?:{re.escape(name)}|{re.escape(name.capitalize())})\s+([^\W\d_a-z][\w-]+)"
     )
-    return [s[:SNIPPET_CHARS] for _, s in ranked[:SNIPPETS_PER_ENTITY]]
+    bearers: set[tuple[str, ...]] = set()
+    for text in texts:
+        bearers.update(tuple(fold_tokens(m)) for m in worn_by.findall(text))
+        folded = f" {' '.join(fold_tokens(text))} "
+        bearers.update(
+            tuple(t for t in tokens if t not in title)
+            for tokens in built_on_it if f" {' '.join(tokens)} " in folded
+        )
+    # "King Dox" read as a name after the title and as a roster name is one bearer.
+    heads = {bearer[:1] for bearer in bearers if bearer}
+    return len(heads) > 1
 
 
-def roster_rows(entities: list[dict], contexts: dict[str, list[str]]) -> list[dict]:
+def binding_passage(
+    side_a: list[str],
+    side_b: list[str],
+    snippets: Iterable[str],
+    determiners: Iterable[str],
+    *,
+    comma: bool = False,
+) -> str | None:
+    """The shown passage that sets one side's name right against the other's.
+
+    The second try for a merge whose own quote missed a name. Both names in one passage
+    is too weak here: two characters who meet always share one, so it would revive
+    exactly the false merges STU-2009 refuses. Only "Polly the Rainbow's Daughter" or
+    "Polychrome — the Rainbow's Daughter" counts. A comma is also how lists
+    and vocatives read, so it counts (``comma``) only in a quote the judge chose.
+    """
+    articles = "|".join(map(re.escape, sorted(determiners, key=len, reverse=True)))
+    if not articles:
+        return None
+    lead = re.compile(rf"(?:{articles})\s+", re.IGNORECASE)
+
+    def alternation(names: list[str]) -> str:
+        bare = {lead.sub("", n, count=1) if lead.match(n) else n for n in names if n}
+        return "|".join(map(re.escape, sorted(bare, key=len, reverse=True)))
+
+    a, b = alternation(side_a), alternation(side_b)
+    if not a or not b:
+        return None
+    between = rf"\s*(?:—|–|--|\s{'|,' if comma else ''})\s*(?:{articles})\s+"
+    apposition = re.compile(
+        rf"(?<!\w)(?:(?:{a}){between}(?:{b})|(?:{b}){between}(?:{a}))(?!\w)",
+        re.IGNORECASE,
+    )
+    return next((s for s in snippets if apposition.search(s)), None)
+
+
+def roster_rows(
+    entities: list[dict], contexts: dict[str, list[str]], connectors: Iterable[str] = ()
+) -> list[dict]:
     """One row per PERSON entity — the roster the classifier sees.
 
     `contexts` maps canonical_name -> that entity's mention snippets.
@@ -71,6 +200,7 @@ def roster_rows(entities: list[dict], contexts: dict[str, list[str]]) -> list[di
                 contexts.get(entity["canonical_name"], []),
                 names_by_entity[entity["canonical_name"]],
                 roster_names,
+                connectors,
             ),
         }
         for entity in entities
