@@ -1015,6 +1015,14 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   Cross-tome, `Registry.accumulate` ANDs the flag: a character spoken about in tome
   1 who walks on in tome 2 is onstage in the series registry.
 
+- A multi-word name is counted in the chapter text (STU-2277), whatever its case,
+  because the extractor misses a lowercase epithet ("the shaggy man"). A one-word
+  name, or an article plus one word, keeps the extracted count, where a chapter
+  contributes at most 3 mentions per extracted entry (`entity_extraction`): the two
+  counts are not on the same scale, so a multi-word name outranks a one-word one
+  mentioned as often. The extracted count is the floor for a name the text spells
+  another way.
+
 - Notability tiers (STU-509): the book YAML `notability` block is the single source
   for importance thresholds — it replaced `thresholds: auto`, whose explicit form
   (`characters`/`locations`/`organizations`, keyed by domain nouns) was deleted. That
