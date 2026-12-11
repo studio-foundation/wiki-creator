@@ -78,7 +78,8 @@ def select_snippets(
     connector_words = {c.casefold() for c in connectors}
     closest: list[tuple[tuple[float, int, int], str, str]] = []
     for index, snippet in enumerate(dict.fromkeys(snippets)):
-        own_spans, other_spans = [], []
+        own_spans: list[tuple[int, int, str]] = []
+        other_spans: list[tuple[int, int, str]] = []
         for match in pattern.finditer(snippet):
             name = _normalize(match.group())
             spans = own_spans if name in own else other_spans
@@ -102,7 +103,8 @@ def select_snippets(
     closest.sort(key=lambda row: row[0])
 
     named: set[str] = set()
-    first_of_each, rest = [], []
+    first_of_each: list[tuple[tuple[float, int, int], str, str]] = []
+    rest: list[tuple[tuple[float, int, int], str, str]] = []
     for row in closest:
         (rest if row[1] in named else first_of_each).append(row)
         named.add(row[1])
