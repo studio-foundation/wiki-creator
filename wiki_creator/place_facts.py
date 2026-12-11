@@ -49,6 +49,7 @@ def parse_place_verdict(
     ``reflexive_pronouns`` does not say so: French "se diriger vers" is to head
     toward, not to rule (STU-2246). Nor does a title in front of the person's name,
     unless this place follows it: "King Galbatorix" does not say king of what (STU-2262).
+    A title in front of another PERSON's name never does (STU-2267).
 
     A ruler may rest on two quotes instead (STU-2263): ``quote`` says this place is
     ruled, ``person_quote`` gives the person a ruler's title.
@@ -77,7 +78,7 @@ def parse_place_verdict(
             person = grounded_name(claim.get("value"), quote, roster["PERSON"])
             if person and (
                 not lang.get("ruler_words")
-                or _states_rule(quote, _surfaces(roster, person), [name, *aliases], lang)
+                or _states_rule(quote, person, roster["PERSON"], [name, *aliases], lang)
             ):
                 return {"value": person, "quote": quote}
         # The model sometimes swaps the two.
@@ -92,12 +93,12 @@ def parse_place_verdict(
         if not person:
             return None
         # "Orrin ruled Surda" says who rules Surda, and it is not the other quote's person.
-        others = _untitled([s for s, owner in roster["PERSON"].items() if owner != person], titles)
+        own, others = _surfaces(roster["PERSON"], person)
         if (
-            not quote_names_entity(quote, "", sorted(others))
-            and quote_names_entity(person_quote, "", titled_surfaces(_surfaces(roster, person), titles))
+            not quote_names_entity(quote, "", sorted(_untitled(others, titles)))
+            and quote_names_entity(person_quote, "", titled_surfaces(own, titles))
             and quote_names_entity(quote, name, aliases)
-            and _states_rule(quote, _surfaces(roster, person), [name, *aliases], lang)
+            and _states_rule(quote, person, roster["PERSON"], [name, *aliases], lang)
         ):
             return {"value": person, "quote": quote, "person_quote": person_quote}
         return None
@@ -142,8 +143,10 @@ def _unmarked(text: str) -> str:
     return re.sub('["“”«»]', "", text)
 
 
-def _surfaces(roster: dict[str, dict[str, str]], person: str) -> list[str]:
-    return [s for s, owner in roster["PERSON"].items() if owner == person]
+def _surfaces(people: dict[str, str], person: str) -> tuple[list[str], list[str]]:
+    """The person's surfaces, and everyone else's."""
+    own = [s for s, owner in people.items() if owner == person]
+    return own, [s for s, owner in people.items() if owner != person]
 
 
 def titled_surfaces(person: list[str], titles: list[str]) -> list[str]:
@@ -158,9 +161,12 @@ def _untitled(person: list[str], titles: list[str]) -> set[str]:
     return names - {normalize(t) for t in titles}
 
 
-def _states_rule(quote: str, person: list[str], place: list[str], lang: dict) -> bool:
+def _states_rule(
+    quote: str, person: str, people: dict[str, str], place: list[str], lang: dict
+) -> bool:
     """True iff a ruler word is left in ``quote`` once the ones that say nothing
-    about this place are taken out. ``person`` and ``place`` are their surfaces."""
+    about this person and place are taken out. ``people`` maps each surface to its
+    person and ``place`` is the place's surfaces."""
     titles = lang.get("ruler_titles", [])
     words = [*lang["ruler_words"], *titles]
     text = normalize(quote)
@@ -168,23 +174,30 @@ def _states_rule(quote: str, person: list[str], place: list[str], lang: dict) ->
     if reflexive_pronouns:
         text = re.sub(rf"\b{_any(reflexive_pronouns)} {_any(words)}\b", " ", text)
     if titles:
-        text = _without_titles(text, person, place, titles, lang.get("name_connectors", []))
+        own, others = _surfaces(people, person)
+        text = _without_titles(text, own, others, place, titles, lang.get("name_connectors", []))
     return any(quote_names_value(text, w) for w in words)
 
 
 def _without_titles(
-    text: str, person: list[str], place: list[str], titles: list[str], connectors: list[str]
+    text: str,
+    own: list[str],
+    others: list[str],
+    place: list[str],
+    titles: list[str],
+    connectors: list[str],
 ) -> str:
-    """``text`` less each title in front of the person's name, keeping the
-    "King Kik-a-bray of Dunkiton" that names this place."""
+    """``text`` less each title in front of a person's name, keeping the
+    "King Kik-a-bray of Dunkiton" that names this person and this place."""
     title_run = rf"(?:{_any(titles)} )+"
-    names = _untitled(person, titles)
+    own_names = _untitled(own, titles)
+    names = own_names | _untitled(others, titles)
     if not names:
         return text
     of_place = rf"(?: {_any(connectors)})+ ?{_any(place)}(?!\w)"
     return re.sub(
-        rf"\b{title_run}{_any(names)}(?!\w)(?:{of_place})?",
-        lambda m: m[0] if re.search(of_place, m[0]) else " ",
+        rf"\b{title_run}(?P<name>{_any(names)})(?!\w)(?:{of_place})?",
+        lambda m: m[0] if m["name"] in own_names and re.search(of_place, m[0]) else " ",
         text,
     )
 

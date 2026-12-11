@@ -174,6 +174,39 @@ def test_a_title_with_a_statement_of_rule_is_kept(place, person, quote):
     assert _english_ruler(place, person, quote)
 
 
+@pytest.mark.parametrize("lang, quote", [
+    ("en", "Eragon met King Orrin in Surda."),
+    ("en", "Eragon met King Orrin of Surda."),
+    ("fr", "Eragon rencontra le roi Orrin au Surda."),
+    ("fr", "Eragon rencontra le roi Orrin du Surda."),
+])
+def test_another_persons_title_states_no_rule(lang, quote):
+    assert _ruler_beside("Surda", "Eragon", quote, ["Orrin"], lang) == {}
+
+
+@pytest.mark.parametrize("lang, place, person, quote, others", [
+    ("en", "Narnia", "Peter",
+     "Madam, said King Peter, never since we four were Kings and Queens in Narnia",
+     ["Edmund", "Susan", "Lucy"]),
+    ("en", "Surda", "Orrin", "Eragon met King Orrin of Surda.", ["Eragon"]),
+    ("en", "Surda", "Eragon", "Eragon ruled Surda after King Orrin.", ["Orrin"]),
+    ("en", "Surda", "King", "The King met Queen Nasuada in Surda.", ["Nasuada"]),
+    ("en", "Surda", "Eragon", "Eragon fled the king across Surda.", ["Orrin"]),
+    # The longest name owns the title.
+    ("en", "Surda", "Orrin Vale", "They bowed to King Orrin Vale of Surda.", ["Orrin"]),
+    ("fr", "Surda", "Orrin", "Eragon rencontra le roi Orrin du Surda.", ["Eragon"]),
+    ("fr", "Surda", "Eragon", "Eragon gouverna le Surda après le roi Orrin.", ["Orrin"]),
+])
+def test_a_ruler_is_kept_beside_another_person(lang, place, person, quote, others):
+    assert _ruler_beside(place, person, quote, others, lang)
+
+
+def _ruler_beside(place, person, quote, others, lang):
+    roster = {"PERSON": {n.casefold(): n for n in (person, *others)}, "PLACE": {}}
+    claims = {"ruler": [{"value": person, "quote": quote}]}
+    return parse_place_verdict(claims, place, [], quote, roster, load_lang_config(lang))
+
+
 GOVERNED = "These two Kings and two Queens governed Narnia well"
 LONG_LIVE = ("Long Live King Peter! Long Live Queen Susan! "
              "Long Live King Edmund! Long Live Queen Lucy!")
