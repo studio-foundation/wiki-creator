@@ -174,6 +174,54 @@ def test_a_title_with_a_statement_of_rule_is_kept(place, person, quote):
     assert _english_ruler(place, person, quote)
 
 
+GOVERNED = "These two Kings and two Queens governed Narnia well"
+LONG_LIVE = ("Long Live King Peter! Long Live Queen Susan! "
+             "Long Live King Edmund! Long Live Queen Lucy!")
+SPINE = "The Spine was one of the only places that King Galbatorix could not call his own"
+NAMES_KING = "They bowed to King Galbatorix."
+
+
+def _two_quotes(place, person, quote, person_quote, text=None, names=(), lang="en"):
+    roster = {"PERSON": {n.casefold(): n for n in (person, *names)}, "PLACE": {}}
+    claims = {"ruler": [{"value": person, "quote": quote, "person_quote": person_quote}]}
+    text = f"{quote}\n{person_quote}" if text is None else text
+    return parse_place_verdict(claims, place, [], text, roster, load_lang_config(lang))
+
+
+@pytest.mark.parametrize("person", ["Edmund", "Susan", "Lucy", "Queen Lucy"])
+def test_a_ruler_is_kept_on_a_quote_for_the_place_and_one_for_the_person(person):
+    facts = _two_quotes("Narnia", person, GOVERNED, LONG_LIVE)
+    assert facts["ruler"] == [{"value": person, "quote": GOVERNED, "person_quote": LONG_LIVE}]
+
+
+def test_a_french_ruler_is_kept_on_two_quotes():
+    assert _two_quotes("Teirm", "Orrin", "Deux rois gouvernaient Teirm.", "Le roi Orrin salua.", lang="fr")
+
+
+@pytest.mark.parametrize("place, person, quote, person_quote", [
+    ("Spine", "Galbatorix", SPINE, NAMES_KING),
+    # The place quote must name the place, and the other one title the person.
+    ("Surda", "Edmund", GOVERNED, LONG_LIVE),
+    ("Narnia", "Peter", GOVERNED, "Peter drew his sword."),
+    ("Narnia", "Galbatorix", GOVERNED, LONG_LIVE),
+    ("Narnia", "Lucy", GOVERNED, ""),
+])
+def test_two_quotes_that_do_not_prove_the_ruler_are_rejected(place, person, quote, person_quote):
+    assert _two_quotes(place, person, quote, person_quote) == {}
+
+
+@pytest.mark.parametrize("quote", [
+    "The Spine was no home to King Orrin", "Men bowed to King Orrin of the Spine",
+])
+def test_another_persons_title_does_not_say_the_place_is_ruled(quote):
+    assert _two_quotes("Spine", "Galbatorix", quote, NAMES_KING, names=["Orrin"]) == {}
+
+
+@pytest.mark.parametrize("text", [GOVERNED, LONG_LIVE])
+def test_both_quotes_must_be_in_the_book(text):
+    assert _two_quotes("Narnia", "Lucy", GOVERNED, LONG_LIVE, text=text) == {}
+
+
 def test_one_ungrounded_fact_does_not_cost_the_others():
     facts = _parse(**{**REPLY, "country": {"value": "Empire", "quote": "invented"}})
     assert set(facts) == {"type", "ruler", "residents"}
@@ -373,3 +421,15 @@ def test_pre_emits_one_item_per_place_and_post_reads_the_same_index(book, monkey
     assert load_place_facts(processing) == {
         "Teirm": {"residents": [{"value": "Jeod", "quote": LIVES}]}
     }
+
+
+def test_pre_adds_the_passages_that_title_a_person(book, monkeypatch):
+    import scripts.place_facts_pre as pre
+
+    epub, processing = book
+    _write_book(processing)
+    titled, again = "Long live Lord Jeod!", "Lord Jeod slept."
+    text = "\n\n".join([LIVES, again, titled, "Jeod slept."])
+    (processing / "chapters.json").write_text(json.dumps({"chapters": {"c1": text}}), encoding="utf-8")
+    entities = _run(monkeypatch, pre, epub)["entities"]
+    assert [p["text"] for p in entities[0]["passages"]] == [LIVES, titled]

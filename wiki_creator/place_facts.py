@@ -49,6 +49,9 @@ def parse_place_verdict(
     ``reflexive_pronouns`` does not say so: French "se diriger vers" is to head
     toward, not to rule (STU-2246). Nor does a title in front of the person's name,
     unless this place follows it: "King Galbatorix" does not say king of what (STU-2262).
+
+    A ruler may rest on two quotes instead (STU-2263): ``quote`` says this place is
+    ruled, ``person_quote`` gives the person a ruler's title.
     """
     if isinstance(payload, str):
         try:
@@ -58,10 +61,35 @@ def parse_place_verdict(
     if not isinstance(payload, dict):
         return {}
 
+    def book_quote(claim: object, key: str) -> str | None:
+        quote = str(claim.get(key) or "").strip() if isinstance(claim, dict) else ""
+        return quote if is_quoted(quote, [{"text": book_text}]) else None
+
     def grounded_quote(claim: object) -> str | None:
-        quote = str(claim.get("quote") or "").strip() if isinstance(claim, dict) else ""
-        if is_quoted(quote, [{"text": book_text}]) and quote_names_entity(quote, name, aliases):
-            return quote
+        quote = book_quote(claim, "quote")
+        return quote if quote and quote_names_entity(quote, name, aliases) else None
+
+    def ruler_claim(claim: dict, quote: str) -> dict | None:
+        person = grounded_name(claim.get("value"), quote, roster["PERSON"])
+        if person and (
+            not lang.get("ruler_words")
+            or _states_rule(quote, _surfaces(roster, person), [name, *aliases], lang)
+        ):
+            return {"value": person, "quote": quote}
+        person_quote = book_quote(claim, "person_quote")
+        titles = lang.get("ruler_titles", [])
+        if not person_quote or not titles or not lang.get("ruler_words"):
+            return None
+        person = grounded_name(claim.get("value"), person_quote, roster["PERSON"])
+        if not person:
+            return None
+        titled = titled_surfaces(_surfaces(roster, person), titles)
+        # Every person's title is out, "of" this place or not: "King Orrin of Surda"
+        # says who rules Surda, and it is not the person of the other quote.
+        if quote_names_entity(person_quote, "", titled) and _states_rule(
+            quote, list(roster["PERSON"]), [], lang
+        ):
+            return {"value": person, "quote": quote, "person_quote": person_quote}
         return None
 
     own_keys = {canonical_key(surface) for surface in (name, *aliases)}
@@ -87,17 +115,32 @@ def parse_place_verdict(
             quote = grounded_quote(claim)
             if not quote:
                 continue
-            person = grounded_name(claim.get("value"), quote, roster["PERSON"])
-            if not person:
-                continue
-            if fact == "ruler" and lang.get("ruler_words"):
-                surfaces = [s for s, owner in roster["PERSON"].items() if owner == person]
-                if not _states_rule(quote, surfaces, [name, *aliases], lang):
-                    continue
-            people.setdefault(person, {"value": person, "quote": quote})
+            if fact == "ruler":
+                kept = ruler_claim(claim, quote)
+            else:
+                person = grounded_name(claim.get("value"), quote, roster["PERSON"])
+                kept = {"value": person, "quote": quote} if person else None
+            if kept:
+                people.setdefault(kept["value"], kept)
         if people:
             facts[fact] = list(people.values())
     return facts
+
+
+def _surfaces(roster: dict[str, dict[str, str]], person: str) -> list[str]:
+    return [s for s, owner in roster["PERSON"].items() if owner == person]
+
+
+def titled_surfaces(person: list[str], titles: list[str]) -> list[str]:
+    """Each ruler's title in front of each of the person's names: "queen lucy"."""
+    names = sorted(_untitled(person, titles))
+    return [f"{title} {name}" for title in titles for name in names]
+
+
+def _untitled(person: list[str], titles: list[str]) -> set[str]:
+    # "Princess Ozma" on the registry is titled too; "King" alone is not a name.
+    names = {re.sub(rf"^(?:{_any(titles)} )+", "", normalize(s)) for s in person}
+    return names - {normalize(t) for t in titles}
 
 
 def _states_rule(quote: str, person: list[str], place: list[str], lang: dict) -> bool:
@@ -120,11 +163,11 @@ def _without_titles(
     """``text`` less each title in front of the person's name, keeping the
     "King Kik-a-bray of Dunkiton" that names this place."""
     title_run = rf"(?:{_any(titles)} )+"
-    # "Princess Ozma" on the registry is titled too; "King" alone is not a name.
-    names = {re.sub(rf"^{title_run}", "", normalize(s)) for s in person}
-    names -= {normalize(t) for t in titles}
+    names = _untitled(person, titles)
     if not names:
         return text
+    if not place:
+        return re.sub(rf"\b{title_run}{_any(names)}(?!\w)", " ", text)
     of_place = rf"(?: {_any(connectors)})+ ?{_any(place)}(?!\w)"
     return re.sub(
         rf"\b{title_run}{_any(names)}(?!\w)(?:{of_place})?",

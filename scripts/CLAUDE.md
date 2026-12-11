@@ -607,7 +607,9 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   pack's `ruler_words` or `ruler_titles` (STU-2240: a quote that only names both was
   the whole error on the first live run), not counting one right after a `reflexive_pronouns` entry
   (STU-2246: "se diriger vers" is to head toward), nor a `ruler_titles` entry in
-  front of the person's name, unless "of" and this place follow it (STU-2262: "King Galbatorix" does not say king of what). A `country` whose own `type`
+  front of the person's name, unless "of" and this place follow it (STU-2262: "King Galbatorix" does not say king of what). A ruler may
+  rest on two quotes instead, one saying the place is ruled and one giving the person
+  a title (STU-2263), so the place's passages also hold the book's titled people. A `country` whose own `type`
   verdict is not one of `country_words` is dropped too: the Palace lies in the
   Emerald City, a city. A lang pack without `ruler_words` or `country_words` (Spanish today) turns
   that list's gate off.
