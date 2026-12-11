@@ -293,6 +293,17 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   Neal`); and a name also matches with its leading article stripped
   (`canonical_key`), so "the White Witch" names `The Witch`. With both, the
   replay drops King = Tortoise and no true positive.
+  **STU-2275 widened what the judge sees and what it can merge, not the bias.** Read in
+  The Road to Oz: `select_snippets` kept the guest lists (most other names first), so it
+  now ranks a passage by how close the two names sit and cuts its 300 characters around
+  them. A bare title (`Emperor`, extracted as ORG) is typed PERSON before the judge, by
+  the same `is_person_title` entity-classification uses; a bare title whose chapters name
+  two bearers (`King Dox`, `King Kik-a-bray`) is left off the roster. A quote that misses
+  a name is replaced only by a shown passage that sets the two names against each other
+  (`binding_passage`): "names both" is not enough there, two characters who meet always
+  share a passage. One character may hold three names, so a name merges twice, but the
+  second time only on a quote that binds the pair; without that the first live run merged
+  the Wogglebug's degree (`T. E.`) into Nick Chopper.
 
 
 - Entity status (STU-488, retrieval mechanism replaced by STU-753 then STU-2018,
