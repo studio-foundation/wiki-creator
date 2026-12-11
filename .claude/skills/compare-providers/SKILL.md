@@ -31,7 +31,7 @@ This skill prepares and scores; the runs themselves are paid LLM runs the
 
    ```bash
    rm -rf .studio/runs/map-cache        # engine per-item resume — ALL books
-   rm -f <processing_output>/<slug>/{section_filter,alias_adjudication,entity_status,entity_affiliation,entity_species,place_facts,org_facts}.json
+   rm -f <processing_output>/<slug>/{section_filter,alias_adjudication,entity_status,entity_affiliation,entity_species,place_facts,person_facts,org_facts}.json
    ```
 
    `make clean` does **not** touch map-cache. Extraction's own cache is

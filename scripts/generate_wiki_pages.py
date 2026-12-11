@@ -46,10 +46,12 @@ from wiki_creator.register import DEFAULT_REGISTER, register_clause
 from wiki_creator.coverage import log_drop
 from wiki_creator.narrative_arc import NarrativeArc, narrative_arc
 from wiki_creator.org_facts import org_status_label
+from wiki_creator.person_facts import TEXT_FACTS as PERSON_TEXT_FACTS
 from wiki_creator.place_facts import PEOPLE_FACTS, TEXT_FACTS
 from wiki_creator.page_templates import (
     DEFAULT_VALIDATE_PAGES,
     canonical_relationship,
+    chrome_label,
     few_shot_example,
     language_name,
     length_guide,
@@ -1048,6 +1050,14 @@ def _extracted_fact_value(entity: dict, token: str, *, lang: str) -> str | None:
         # OPT, genre-gated: a book with no invented species never ran the stage,
         # so the slot drops (STU-574). Plain text, like `affiliation`.
         return (entity.get("species") or "").strip() or None
+    if token == "gender":
+        gender = (entity.get("person_facts") or {}).get("gender")
+        return chrome_label(f"gender_{gender}", lang) if gender else None
+    if token == "residence":
+        place = (entity.get("person_facts") or {}).get("residence")
+        return f"[[{place}]]" if place else None
+    if token in PERSON_TEXT_FACTS:
+        return (entity.get("person_facts") or {}).get(token) or None
     if token in TEXT_FACTS:
         return (entity.get("place_facts") or {}).get(token) or None
     if token in PEOPLE_FACTS:

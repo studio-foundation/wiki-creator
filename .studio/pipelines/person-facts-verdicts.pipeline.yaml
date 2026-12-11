@@ -1,0 +1,17 @@
+name: person-facts-verdicts
+description: Fan out person-facts over the PERSON roster — one child run per character (STU-783)
+version: 1
+
+stages:
+  - map: person_facts
+    over: input.entities
+    pipeline: person-facts-item
+    resume: true
+    concurrency: ${STUDIO_SMART_CONCURRENCY:-4}
+    on_item_failure: collect-all
+    input:
+      book_title: "{{input.book_title}}"
+      name: "{{item.name}}"
+      aliases: "{{item.aliases}}"
+      passages: "{{item.passages}}"
+      prompt_fingerprint: "{{input.prompt_fingerprint}}"

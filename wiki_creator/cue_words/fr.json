@@ -617,6 +617,93 @@
     "habitants de",
     "peuple de"
   ],
+  "person_fact_words": {
+    "male": [
+      "mr",
+      "il",
+      "homme",
+      "garçon",
+      "fils",
+      "père",
+      "frère",
+      "oncle",
+      "neveu",
+      "mari",
+      "roi",
+      "prince",
+      "seigneur",
+      "sire",
+      "gentilhomme"
+    ],
+    "female": [
+      "elle",
+      "femme",
+      "fille",
+      "mère",
+      "sœur",
+      "soeur",
+      "tante",
+      "nièce",
+      "épouse",
+      "reine",
+      "princesse",
+      "dame",
+      "demoiselle"
+    ],
+    "age": [
+      "an",
+      "ans",
+      "âge",
+      "âgé",
+      "âgée",
+      "anniversaire"
+    ],
+    "hair": [
+      "cheveu",
+      "cheveux",
+      "chevelure",
+      "mèches",
+      "boucles",
+      "tresse",
+      "tresses",
+      "blond",
+      "blonde",
+      "brun",
+      "brune",
+      "roux",
+      "rousse",
+      "chauve"
+    ],
+    "eyes": [
+      "œil",
+      "oeil",
+      "yeux",
+      "regard",
+      "prunelles"
+    ],
+    "residence": [
+      "habite",
+      "habitait",
+      "vivait",
+      "demeure",
+      "demeurait",
+      "loge",
+      "logeait",
+      "maison",
+      "domicile",
+      "foyer",
+      "ferme",
+      "château"
+    ],
+    "occupation": [
+      "métier",
+      "apprenti",
+      "apprentie",
+      "profession",
+      "travaille comme",
+      "travaillait comme"
+    ]
+  },
   "org_headquarters_words": [
     "siège",
     "siègent",

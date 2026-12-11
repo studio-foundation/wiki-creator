@@ -1,5 +1,5 @@
 name: wiki-preparation
-description: Decorate the roster (status/affiliation/species, place and organization facts), type the relation graph, build events, then prepare wiki batch files
+description: Decorate the roster (status/affiliation/species, place, person and organization facts), type the relation graph, build events, then prepare wiki batch files
 version: 1
 
 # STU-457: the seven run_wiki.py pre-steps are stages here now. The entity trio
@@ -133,6 +133,39 @@ stages:
     runtime: python
     script: scripts/place_facts.py
     contract: place-facts
+    timeout_ms: 300000
+    context:
+      include:
+        - input
+        - all_stage_outputs
+
+  # STU-783: the trio's shape over the PERSON roster.
+  - name: person-facts-pre
+    kind: extraction
+    executor: script
+    runtime: python
+    script: scripts/person_facts_pre.py
+    contract: person-facts-pre
+    timeout_ms: 300000
+    context:
+      include:
+        - input
+
+  - call: person-facts-verdict
+    pipeline: person-facts-verdicts
+    condition: stages.person-facts-pre.output.needs_verdict == true
+    on_failure: continue
+    input:
+      book_title: "{{stages.person-facts-pre.output.book_title}}"
+      entities: "{{stages.person-facts-pre.output.entities}}"
+      prompt_fingerprint: "{{stages.person-facts-pre.output.prompt_fingerprint}}"
+
+  - name: person-facts
+    kind: extraction
+    executor: script
+    runtime: python
+    script: scripts/person_facts.py
+    contract: person-facts
     timeout_ms: 300000
     context:
       include:

@@ -599,6 +599,15 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   Precision is not yet measured on a live run.
 
 
+- **PERSON facts share the PLACE facts' shape (STU-783).** `person-facts` fills
+  `gender`/`age`/`occupation`/`residence`/`hair`/`eyes`, one call per character.
+  The lang pack's `person_fact_words` is both the passage keywords and a gate: an
+  `age`, `hair`, `eyes` or `residence` quote that holds none of its fact's words is
+  dropped, and a `gender` quote must hold a word (or title) of that gender. A pack
+  without the key renders none of those five. `residence` must resolve to a PLACE on the wiki.
+  Precision is not yet measured on a live run.
+
+
 - **ORG facts follow the same shape (STU-2192).** `org-facts` asks one call per ORG
   for `headquarters`, `founder` and `status` (`wiki_creator/org_facts.py`).
   Headquarters must resolve to a PLACE and a founder to a PERSON on the wiki, and
