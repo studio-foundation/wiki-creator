@@ -3,6 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 import pytest
+import yaml
 
 import scripts.classify_relationships as clf
 from scripts.classify_relationships import (
@@ -14,6 +15,7 @@ from scripts.classify_relationships import (
     _select_input,
 )
 from wiki_creator import studio_io
+from wiki_creator.book_search import estimate_tokens
 from wiki_creator.registry import EntityRecord, Mention, Registry
 from wiki_creator.types import RelationshipBundle
 
@@ -290,10 +292,34 @@ def test_batched_trims_an_oversized_pair_instead_of_dropping_it():
 
 
 def test_batch_budget_follows_the_declared_window(monkeypatch):
+    system = clf._system_prompt_tokens()
     monkeypatch.delenv("STUDIO_BULK_CONTEXT_TOKENS", raising=False)
-    assert clf._batch_token_budget() == 32768 // 2
+    assert clf._batch_token_budget() == 32768 // 2 - system
     monkeypatch.setenv("STUDIO_BULK_CONTEXT_TOKENS", "200000")
-    assert clf._batch_token_budget() == 100_000
+    assert clf._batch_token_budget() == 100_000 - system
+
+
+def _rendered_request(batch: list[dict]) -> str:
+    """The request Studio sends a relationship-classifier item, as captured off the
+    wire: the system prompt, then each input field once under "## Task"."""
+    agent = yaml.safe_load(
+        (clf._AGENTS_DIR / "relationship-classifier.agent.yaml").read_text(encoding="utf-8")
+    )
+    invariants = (clf.PROJECT_ROOT / ".studio" / "invariants.md").read_text(encoding="utf-8")
+    pairs = json.dumps(batch, ensure_ascii=False, separators=(",", ":"))
+    task = f"## Task\n\n### pairs\n\n{pairs}\n\n### prompt_fingerprint\n\n{'f' * 64}"
+    return agent["system_prompt"] + invariants + task
+
+
+def test_largest_packed_batch_request_fits_half_the_window(monkeypatch):
+    """STU-2250: the budget held the pairs alone, and the batch reached the prompt
+    twice; four of nine Alice batches overflowed a 32k slot. Counted on the
+    request as rendered, the largest batch must fit in half the window."""
+    monkeypatch.delenv("STUDIO_BULK_CONTEXT_TOKENS", raising=False)
+    items = [_item(f"E{i}", contexts=30) for i in range(18)]
+    batches = _batched(items, clf._batch_token_budget())
+    largest = max(batches, key=lambda b: len(_rendered_request(b)))
+    assert estimate_tokens(_rendered_request(largest)) <= 32768 // 2
 
 
 def _pairs(n):
