@@ -471,9 +471,10 @@ class Registry:
 
         The entity the new registry places them on is the incoming record holding
         the series canonical name, else the one sharing the most names with it.
-        A record that is the tome's alone gave every alias to that tome; on a
-        shared record an alias is the tome's only when it has mentions and all of
-        them carry an incoming book. The canonical name never leaves.
+        Only a record the re-run tome holds alone is touched: the registry keeps
+        no per-book alias provenance, and another tome may hold an alias it never
+        mentions, so a shared record keeps every alias. The canonical name never
+        leaves.
         """
         incoming_set = set(incoming_books)
         if not incoming_set:
@@ -483,7 +484,7 @@ class Registry:
         ]
         dropped: set[str] = set()
         for record in self.entities:
-            if not incoming_set & set(record.books):
+            if not record.books or not set(record.books) <= incoming_set:
                 continue
             canonical_key = self.match_key(record.canonical_name)
             record_keys = {self.match_key(a) for a in record.aliases}
@@ -493,20 +494,11 @@ class Registry:
             if anchor is None or not anchor & record_keys:
                 continue
 
-            sole = set(record.books) <= incoming_set
-            mention_books: dict[str, set[str | None]] = {}
-            for mention in record.mentions:
-                mention_books.setdefault(self.match_key(mention.surface), set()).add(
-                    mention.book_id
-                )
-            removed: list[str] = []
-            for alias in record.aliases:
-                key = self.match_key(alias)
-                if alias == record.canonical_name or key in anchor:
-                    continue
-                books = mention_books.get(key)
-                if sole or (books and books <= incoming_set):
-                    removed.append(alias)
+            removed = [
+                alias
+                for alias in record.aliases
+                if alias != record.canonical_name and self.match_key(alias) not in anchor
+            ]
             if not removed:
                 continue
 

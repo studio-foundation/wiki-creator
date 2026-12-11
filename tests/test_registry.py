@@ -1351,3 +1351,24 @@ def test_accumulate_rerun_of_a_merge_is_idempotent():
     series.validate()
     assert series.to_dict() == once
     assert delta["aliases_removed"] == {}
+
+
+def test_accumulate_rerun_keeps_an_alias_another_tome_holds_without_mentioning():
+    ozma = _book_registry("03-ozma", [
+        {"canonical": "King of Ev", "aliases": ["Queen of Ev"]},
+    ])
+    ozma.entities[0].mentions.append(
+        Mention(surface="Queen of Ev", chapter_id="ch02", book_id="03-ozma")
+    )
+    series = Registry()
+    series.accumulate(ozma)
+    series.accumulate(_book_registry("04-dorothy", [
+        {"canonical": "King of Ev", "aliases": ["Queen of Ev"]},
+    ]))
+    delta = series.accumulate(_book_registry("03-ozma", [
+        {"canonical": "King of Ev"},
+        {"canonical": "Queen of Ev"},
+    ]))
+    series.validate()
+    assert delta["aliases_removed"] == {}
+    assert series.lookup("King of Ev").aliases == ["King of Ev", "Queen of Ev"]
