@@ -1,5 +1,6 @@
 """Tests for scripts/generate_wiki_pages.py."""
 
+import inspect
 import json
 
 import pytest
@@ -2371,6 +2372,50 @@ def test_generate_pages_prompt_change_regenerates_every_page(tmp_path, monkeypat
     generate_pages(_two_place_batch(), _config(tmp_path), runner)
 
     assert sorted(runner.run_calls) == ["Endovier", "Rifthold"]
+
+
+@pytest.mark.parametrize("rule", [
+    "This is a core section for this character.",  # PERSON, one section per call
+    "have already covered ",  # a section written after others
+    "describe what actually happens here",  # PLACE with events
+    "no narrative events are available for this place",  # PLACE without data
+    "Each listed event is a distinct moment.",
+    "recount what happened to the character before ",
+    "Anchor each ",
+    "Omit infobox fields entirely",  # every prompt
+])
+def test_page_prompt_fingerprint_follows_the_rules_build_prompt_writes(tmp_path, monkeypatch, rule):
+    """STU-2242: rewording a writer rule makes the saved pages stale."""
+    before = _gwp._page_prompt_fingerprint(_config(tmp_path))
+
+    source = inspect.getsource(_gwp.build_prompt)
+    assert rule in source
+    namespace = dict(vars(_gwp))
+    exec(source.replace(rule, "REWORDED"), namespace)
+    monkeypatch.setattr(_gwp, "build_prompt", namespace["build_prompt"])
+
+    assert _gwp._page_prompt_fingerprint(_config(tmp_path)) != before
+
+
+def test_page_prompt_fingerprint_follows_the_relation_prompt(tmp_path, monkeypatch):
+    config = _config(tmp_path)
+    config.book_config = {"generation": {"relations": {"per_relation_prose": True}}}
+    before = _gwp._page_prompt_fingerprint(config)
+
+    monkeypatch.setattr(_gwp, "build_relation_prompt", lambda *args, **kwargs: "REWORDED")
+
+    assert _gwp._page_prompt_fingerprint(config) != before
+
+
+def test_page_prompt_fingerprint_is_stable_when_no_prompt_text_changes(tmp_path, monkeypatch):
+    """STU-2242: neither a second call nor a comment edit evicts the saved pages."""
+    before = _gwp._page_prompt_fingerprint(_config(tmp_path))
+    assert _gwp._page_prompt_fingerprint(_config(tmp_path)) == before
+
+    namespace = dict(vars(_gwp))
+    exec(inspect.getsource(_gwp.build_prompt) + "\n    # an edited comment\n", namespace)
+    monkeypatch.setattr(_gwp, "build_prompt", namespace["build_prompt"])
+    assert _gwp._page_prompt_fingerprint(_config(tmp_path)) == before
 
 
 def test_generate_pages_preserves_stale_pages_outside_a_filtered_run(tmp_path):

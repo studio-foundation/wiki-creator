@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import hashlib
+import itertools
 import shutil
 import dataclasses
 import json
@@ -2398,6 +2399,69 @@ class GenerationConfig:
 _AGENTS_DIR = PROJECT_ROOT / ".studio" / "agents"
 
 
+_SAMPLE_TYPES = ("PERSON", "PLACE", "ORG", "EVENT", "FACTION", "OTHER")
+_SAMPLE_TIERS = ("principal", "secondary", "figurant")
+_SAMPLE_INPUTS = {
+    "aliases": ["Alias"],
+    "context_by_chapter": {"C01": ["Excerpt."]},
+    "related_context": [{"related_name": "Neighbour", "support_snippets": ["Snippet."]}],
+    "relationships": [
+        {"entity_a": "Sample", "entity_b": "Ally", "relationship_type": "friend",
+         "direction": "mutual", "evolution": "Grows.", "evidence": "Quote.",
+         "key_moments": ["Moment."]},
+        {"entity_a": "Sample", "entity_b": "Foe", "relationship_type": "enemy",
+         "sample_contexts": ["Context."]},
+        {"entity_a": "Sample", "entity_b": "Kin", "relationship_type": "sibling"},
+    ],
+    "chapter_summary_context": [
+        {"chapter_key": "C01", "summary_bullets": ["Bullet."], "pov_character": "Ally"},
+        {"chapter_key": "C02", "summary_bullets": ["Bullet."], "pov": "first_person"},
+        {"chapter_key": "C03", "summary_bullets": ["Bullet."], "temporal_context": "flashback"},
+    ],
+    "entity_events": [
+        {"chapter": 1, "description": "Event.", "participants": ["Sample"], "places": ["Place"],
+         "outcome": "Outcome.", "salience": salience}
+        for salience in (0.1, 0.5, 0.9)
+    ],
+}
+
+
+def _sample_prompts(config: GenerationConfig) -> list[str]:
+    """The page prompts rendered for fixed sample entities, so the fingerprint follows
+    the text the builders write in Python (STU-2242). Each type and tier is rendered
+    with and without data, since many rules appear only in one of the two."""
+    book_config = config.book_config or {}
+    common = {
+        "forbidden_names": config.forbidden_names,
+        "stance": editorial_stance(book_config),
+        "register": register_clause(book_config),
+        "arc": narrative_arc(book_config),
+        "lang": config.language,
+    }
+    prompts = []
+    for etype, tier, inputs in itertools.product(_SAMPLE_TYPES, _SAMPLE_TIERS, (_SAMPLE_INPUTS, {})):
+        entity = {"canonical_name": "Sample", "type": etype, "importance": tier, **inputs}
+        sections, _ = generation_profile(config.generation_cfg, tier, etype)
+        sections = _adjust_relationship_section(sections, entity)
+        if etype != "PERSON" or single_call_pages_enabled(book_config):
+            prompts.append(build_prompt(entity, "Book", sections, **common))
+            continue
+        page_sections = [s for s in sections if s not in ("infobox", "references")]
+        for section in page_sections:
+            prompts.append(build_prompt(
+                entity, "Book", [section], page_sections=page_sections,
+                covered_prose="Covered." if section in _ANTI_REPEAT_SECTIONS else "",
+                **common,
+            ))
+        if per_relation_prose_enabled(book_config):
+            for rel in entity.get("relationships", []):
+                prompts.append(build_relation_prompt(
+                    entity, rel["entity_b"], rel, "Book",
+                    forbidden_names=config.forbidden_names, lang=config.language,
+                ))
+    return prompts
+
+
 def _page_prompt_fingerprint(config: GenerationConfig) -> str:
     """Fingerprint the prompt + config every page in the artifact was generated under.
 
@@ -2418,6 +2482,7 @@ def _page_prompt_fingerprint(config: GenerationConfig) -> str:
             "model": config.model,
             "forbidden_names": config.forbidden_names,
             "grounding": config.grounding,
+            "prompts": _sample_prompts(config),
         },
     )
 
