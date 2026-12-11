@@ -355,6 +355,18 @@
     "señora",
     "señorita"
   ],
+  "masculine_ranks": [
+    "príncipe",
+    "rey",
+    "duque",
+    "caballero"
+  ],
+  "feminine_ranks": [
+    "princesa",
+    "reina",
+    "duquesa",
+    "dama"
+  ],
   "editorial_stance_markers": {
     "meta_narrative": [
       "novela",

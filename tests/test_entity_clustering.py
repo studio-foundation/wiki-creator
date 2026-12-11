@@ -533,9 +533,40 @@ def test_should_cluster_blocks_opposite_ranks_en(masculine, feminine):
     ("Sir Ev", "Dame Ev"),
     ("Duc de Ev", "Dame de Ev"),
     ("Empereur de Ev", "Impératrice de Ev"),
+    ("M. Dufour", "Mlle Dufour"),
+    ("M. Dufour", "Mademoiselle Dufour"),
 ])
 def test_should_cluster_blocks_opposite_ranks_fr(masculine, feminine):
     assert should_cluster(masculine, feminine, _FR_TITLES, _FR_MASC, _FR_FEM) is False
+
+
+@pytest.mark.parametrize("masculine, feminine", [
+    ("Rey de Ev", "Reina de Ev"),
+    ("Príncipe de Ev", "Princesa de Ev"),
+    ("Duque de Ev", "Duquesa de Ev"),
+    ("Caballero de Ev", "Dama de Ev"),
+])
+def test_should_cluster_blocks_opposite_ranks_es(masculine, feminine):
+    assert should_cluster(
+        masculine, feminine,
+        load_title_prefixes("es"), load_masculine_titles("es"), load_feminine_titles("es"),
+    ) is False
+
+
+def test_should_cluster_still_merges_mlle_with_her_surname():
+    assert should_cluster("Mlle Dufour", "Dufour", _FR_TITLES, _FR_MASC, _FR_FEM) is True
+
+
+def test_build_clusters_m_and_mlle_before_a_surname_are_not_spouses():
+    entities = {
+        "e1": {"type": "PERSON", "raw_mentions": ["Dufour"], "first_seen": "ch01"},
+        "e2": {"type": "PERSON", "raw_mentions": ["Mlle Dufour"], "first_seen": "ch02"},
+    }
+    clusters, unclustered = build_clusters(
+        entities, language="fr", book_text="M. et Mlle Dufour entrèrent.",
+    )
+    assert [set(c["entity_ids"]) for c in clusters] == [{"e1", "e2"}]
+    assert unclustered == {}
 
 
 @pytest.mark.parametrize("name1, name2", [
