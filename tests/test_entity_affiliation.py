@@ -309,3 +309,32 @@ def test_post_accepts_a_quote_from_either_chapter_variant(tmp_path, monkeypatch,
     post.main()
     artifact = json.loads((processing / "entity_affiliation.json").read_text(encoding="utf-8"))
     assert artifact["verdicts"]["Eragon"] == {"affiliation": "Varden", "quote": quote}
+
+
+@pytest.mark.parametrize("value", ["White Rabbit", "white rabbit", "  WHITE RABBIT  "])
+def test_the_characters_own_name_is_not_an_affiliation(value):
+    """STU-2258: a quote naming the character passes rules 2 and 3 for its own name."""
+    text = "The White Rabbit hurried past."
+    verdict = _parse(
+        {"affiliation": value, "quote": "The White Rabbit hurried past."},
+        name="White Rabbit", book_text=text,
+    )
+    assert verdict is None
+
+
+def test_an_alias_is_not_an_affiliation():
+    text = "The Rabbit hurried past."
+    verdict = _parse(
+        {"affiliation": "Rabbit", "quote": "The Rabbit hurried past."},
+        name="White Rabbit", aliases=["Rabbit"], book_text=text,
+    )
+    assert verdict is None
+
+
+def test_an_affiliation_containing_the_name_is_kept():
+    text = "Rabbit joined Rabbit's Guard."
+    verdict = _parse(
+        {"affiliation": "Rabbit's Guard", "quote": "Rabbit joined Rabbit's Guard."},
+        name="Rabbit", book_text=text,
+    )
+    assert verdict["affiliation"] == "Rabbit's Guard"

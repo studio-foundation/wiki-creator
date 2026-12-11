@@ -50,7 +50,7 @@ def parse_affiliation_verdict(
 ) -> dict | None:
     """This entity's verified affiliation, from the agent's reply, or None.
 
-    A reply survives three rules (see `quote_names_value` for rule 3,
+    A reply survives four rules (see `quote_names_value` for rule 3,
     `quote_names_entity` for rule 2):
 
     1. its quote is verbatim somewhere in the book's own text (STU-539: these
@@ -61,6 +61,8 @@ def parse_affiliation_verdict(
        does not need. Its value is an enum member, so verifying the quote verifies
        the verdict; here the value is a name, so the model can quote a real
        sentence and infer the wrong faction from it.
+    4. the affiliation is not the character's own name or alias: rules 2 and 3
+       both pass on any quote naming the character (STU-2258).
     """
     if isinstance(payload, str):
         try:
@@ -73,6 +75,8 @@ def parse_affiliation_verdict(
     affiliation = str(payload.get("affiliation", "") or "").strip()
     quote = str(payload.get("quote", "") or "").strip()
     if not affiliation:
+        return None
+    if affiliation.casefold() in {n.strip().casefold() for n in [name, *aliases]}:
         return None
     if not is_quoted(quote, [{"text": book_text}]):
         return None
