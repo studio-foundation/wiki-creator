@@ -214,6 +214,7 @@ def has_conflicting_gender_title(
 # A bare word or an initial: trailing punctuation or a possessive ends the name.
 _GIVEN_NAME_RE = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*|[^\W\d_]\.")
 _ELISION_RE = re.compile(r"([^\W\d_]+)['’](?=[^\W\d_])")
+_QUOTES = "\"'“”‘’«»"
 
 
 def find_joint_honorific_surnames(
@@ -302,8 +303,9 @@ def find_joint_honorific_surnames(
         else:
             continue
         start, k = name_span(j + 1)
-        if k < len(tokens):
-            name = " ".join(raw for _, raw in tokens[start:k + 1]).rstrip(",.;:!?»)")
+        if k < len(tokens) and opens_name(k):
+            name = " ".join(raw for _, raw in tokens[start:k + 1]).rstrip(",.;:!?)" + _QUOTES)
+            husband, wife = husband.lstrip(_QUOTES), wife.lstrip(_QUOTES)
             found.setdefault(
                 tokens[k][0],
                 (f"{husband[:1].upper()}{husband[1:]} {name}", f"{wife[:1].upper()}{wife[1:]} {name}"),
