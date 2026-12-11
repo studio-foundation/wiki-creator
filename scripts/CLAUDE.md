@@ -1015,7 +1015,8 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   Cross-tome, `Registry.accumulate` ANDs the flag: a character spoken about in tome
   1 who walks on in tome 2 is onstage in the series registry.
 
-- A multi-word name is counted in the chapter text (STU-2277), whatever its case,
+- A multi-word name is counted in the chapter text (STU-2277), whatever its case
+  and outside the sections tagged `frontmatter` (read from `epub_data.json`),
   because the extractor misses a lowercase epithet ("the shaggy man"). A one-word
   name, or an article plus one word, keeps the extracted count, where a chapter
   contributes at most 3 mentions per extracted entry (`entity_extraction`): the two

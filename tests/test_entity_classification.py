@@ -1502,3 +1502,54 @@ def test_multi_word_name_spelled_otherwise_in_the_text_keeps_its_extracted_count
 def test_without_chapter_text_a_multi_word_name_keeps_its_extracted_count():
     e = _classify_one("Shaggy Man", [], "Shaggy Man", {"C01": ["a", "b"]}, None)
     assert (e["total_mentions"], e["chapters_present"]) == (2, 1)
+
+
+def test_multi_word_name_is_not_counted_in_frontmatter():
+    e = _classify_one("Shaggy Man", [], "Shaggy Man", {"C01": ["a", "b"]},
+                      {**_SHAGGY_TEXT, "toc": "The Shaggy Man. " * 5}, frontmatter_ids={"toc"})
+    assert (e["total_mentions"], e["chapters_present"]) == (20, 2)
+
+
+def test_offstage_still_reads_frontmatter():
+    entities, registries = _offstage_entities()
+    enriched = classify_entities(
+        entities, registries, chapter_texts={"C01": _MOCK_TURTLE_CHAPTER}, frontmatter_ids={"C01"}
+    )
+    assert enriched[0]["offstage"] is True
+
+
+def test_run_studio_mode_leaves_tagged_sections_out_of_the_count(monkeypatch, classification_tmp_env):
+    """chapters.json drops the frontmatter flag: the stage reads it from epub_data.json."""
+    import io
+    import json
+    import yaml
+    from scripts.entity_classification import run_studio_mode
+
+    tmp_path, processing_dir = classification_tmp_env
+    (processing_dir / "chapters.json").write_text(
+        json.dumps({"chapters": {"toc": "The Shaggy Man.", "c01": "The shaggy man sat."}})
+    )
+    (processing_dir / "epub_data.json").write_text(
+        json.dumps({"chapters": [{"id": "toc", "frontmatter": True}, {"id": "c01"}]})
+    )
+    entities = [{"canonical_name": "Shaggy Man", "type": "PERSON", "aliases": [],
+                 "source_ids": [], "relevant": True}]
+    payload = {
+        "additional_context": yaml.dump({"file_path": str(tmp_path / "books" / "testbook.epub")}),
+        "previous_outputs": {
+            "alias-resolution": {"entities": entities, "narrator": None},
+            "relationship-extraction": {
+                "entities": entities, "relationships": [], "stats": {}, "narrator": None,
+            },
+        },
+        "all_stage_outputs": {},
+    }
+    monkeypatch.setattr(
+        "sys.stdin", io.TextIOWrapper(io.BytesIO(json.dumps(payload).encode()), encoding="utf-8")
+    )
+    captured = io.StringIO()
+    monkeypatch.setattr("sys.stdout", captured)
+    run_studio_mode()
+
+    entity = json.loads(captured.getvalue())["entities"][0]
+    assert (entity["total_mentions"], entity["chapters_present"]) == (1, 1)

@@ -40,6 +40,7 @@ import yaml
 
 from wiki_creator import studio_io
 from wiki_creator.canonicalize import canonical_tokens
+from wiki_creator.chapters import is_frontmatter_chapter
 from wiki_creator.entity_taxonomy import full_registry_files, resolution_types
 from wiki_creator.lang import load_lang_config, infer_language
 from wiki_creator.quoted_speech import is_offstage, quoted_spans_by_chapter
@@ -311,6 +312,7 @@ def classify_entities(
     geo_suffixes=None,
     chapter_texts: Mapping[str, str] | None = None,
     determiners: Iterable[str] = (),
+    frontmatter_ids: Iterable[str] = (),
 ) -> list[dict]:
     """Enrich entities with total_mentions, chapters_present, importance, offstage.
 
@@ -323,6 +325,7 @@ def classify_entities(
             book text, not the extracted mentions; without it no entity is
             offstage and the counts are the extracted ones.
         determiners: the language's articles, which do not make a name multi-word.
+        frontmatter_ids: chapters extraction skips, so a name is not counted there.
 
     Returns:
         Same list with 4 new fields per entity.
@@ -333,7 +336,10 @@ def classify_entities(
     surface_index = build_surface_index(*registries.values())
     chapter_texts = chapter_texts or {}
     quoted = quoted_spans_by_chapter(chapter_texts)
-    folded_texts = {ch: fold_typography(text) for ch, text in chapter_texts.items()}
+    skipped = set(frontmatter_ids)
+    folded_texts = {
+        ch: fold_typography(text) for ch, text in chapter_texts.items() if ch not in skipped
+    }
     mention_data: list[tuple[str, str, int, int, bool]] = []
     for entity in entities:
         if not entity.get("relevant", True):
@@ -766,6 +772,15 @@ def _load_entity_files(processing_dir: Path) -> dict[str, dict]:
     return registries
 
 
+def _load_frontmatter_ids(processing_dir: Path) -> set[str]:
+    """Ids section-filter tagged in epub_data.json; chapters.json drops the flag."""
+    path = processing_dir / "epub_data.json"
+    if not path.exists():
+        return set()
+    chapters = json.loads(path.read_text(encoding="utf-8")).get("chapters", [])
+    return {ch["id"] for ch in chapters if is_frontmatter_chapter(ch)}
+
+
 def _load_chapter_texts(processing_dir: Path) -> dict[str, str]:
     """{chapter_id: content} from chapters.json, empty when it is missing.
 
@@ -893,6 +908,7 @@ def run_studio_mode() -> None:
         geo_suffixes=geo_suffixes,
         chapter_texts=chapter_texts,
         determiners=determiners,
+        frontmatter_ids=_load_frontmatter_ids(paths.processing),
     )
 
     from collections import Counter
