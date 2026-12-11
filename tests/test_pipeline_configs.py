@@ -344,3 +344,16 @@ def test_map_concurrency_follows_its_agents_provider_tier() -> None:
     for stage in maps:
         tier = _agent_tier(stage["pipeline"])
         assert stage["concurrency"] == f"${{STUDIO_{tier}_CONCURRENCY:-4}}", stage["map"]
+
+
+def test_entity_extraction_stages_allow_an_hour() -> None:
+    """GLiNER on the CPU takes ~18 min on Eragon; 10 min failed the extraction (STU-2256)."""
+    stages = [
+        (pipeline_path.name, stage)
+        for pipeline_path in PIPELINES_DIR.glob("*.pipeline.yaml")
+        for stage in _iter_stages(_load_yaml(pipeline_path).get("stages", []))
+        if stage.get("script") == "scripts/entity_extraction.py"
+    ]
+    assert stages
+    for name, stage in stages:
+        assert stage.get("timeout_ms", 0) >= 3600000, f"{name}:{stage['name']}"
