@@ -77,7 +77,8 @@ among them, a run of the Dormouse's tea-party lines goes to the Hatter.
 ## Pronouns only (STU-2230, 2026-12-11)
 
 Same model and versions, capped run, after the resolver stopped rewriting any
-mention that is not a pronoun (STU-2241).
+mention that is not a pronoun (STU-2241). Rebuilt under transformers 5.22.2 once
+STU-2232 made LingMessCoref load there, `chapters_resolved.json` is byte-identical.
 
 | retrieval | before | after |
 |---|---|---|
