@@ -821,6 +821,26 @@ def test_find_joint_honorific_surnames_given_name(language, text, expected):
     ) == expected
 
 
+@pytest.mark.parametrize("language, text, expected", [
+    ("fr", "le comte et la comtesse parurent", {}),
+    ("fr", "le comte et la comtesse de parurent", {}),
+    ("fr", "le comte et la comtesse d'abord", {}),
+    ("en", 'Mr. and Mrs. Swyne!"', {"swyne": ("Mr. Swyne", "Mrs. Swyne")}),
+    ("en", '"Mr. and Mrs. Swyne!"', {"swyne": ("Mr. Swyne", "Mrs. Swyne")}),
+    ("en", "“Mr. and Mrs. Swyne!”", {"swyne": ("Mr. Swyne", "Mrs. Swyne")}),
+])
+def test_find_joint_honorific_surnames_rejects_verb_and_strips_quotes(language, text, expected):
+    """STU-2270: a lowercase word is no surname, and a quote mark no part of a name."""
+    from scripts.entity_clustering import (
+        _extend_from_lang, find_joint_honorific_surnames, load_feminine_titles,
+        load_masculine_titles, load_name_connectors,
+    )
+    assert find_joint_honorific_surnames(
+        text, _extend_from_lang(frozenset(), "coordination_connectors", language),
+        load_masculine_titles(language), load_feminine_titles(language), load_name_connectors(language),
+    ) == expected
+
+
 def test_build_clusters_noble_joint_intro_splits_untitled_spouse():
     """STU-2024: "le comte et la comtesse de Bréville" gives two entities, the
     untitled `Bréville` split off `Mme de Bréville`."""

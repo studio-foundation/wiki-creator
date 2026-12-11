@@ -274,6 +274,7 @@ def has_conflicting_land_rank(
 # A bare word or an initial: trailing punctuation or a possessive ends the name.
 _GIVEN_NAME_RE = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*|[^\W\d_]\.")
 _ELISION_RE = re.compile(r"([^\W\d_]+)['’](?=[^\W\d_])")
+_QUOTES = "\"'“”‘’«»"
 
 
 def find_joint_honorific_surnames(
@@ -310,7 +311,7 @@ def find_joint_honorific_surnames(
     def opens_name(k: int) -> bool:
         raw = tokens[k][1]
         elided = _ELISION_RE.match(raw)
-        return raw[0].isupper() or bool(elided and elided[1] in particles)
+        return raw[0].isupper() or bool(elided and elided[1] in particles and raw[elided.end()].isupper())
 
     def is_given_name(k: int) -> bool:
         raw = tokens[k][1]
@@ -362,8 +363,9 @@ def find_joint_honorific_surnames(
         else:
             continue
         start, k = name_span(j + 1)
-        if k < len(tokens):
-            name = " ".join(raw for _, raw in tokens[start:k + 1]).rstrip(",.;:!?»)")
+        if k < len(tokens) and opens_name(k):
+            name = " ".join(raw for _, raw in tokens[start:k + 1]).rstrip(",.;:!?)" + _QUOTES)
+            husband, wife = husband.lstrip(_QUOTES), wife.lstrip(_QUOTES)
             found.setdefault(
                 tokens[k][0],
                 (f"{husband[:1].upper()}{husband[1:]} {name}", f"{wife[:1].upper()}{wife[1:]} {name}"),
