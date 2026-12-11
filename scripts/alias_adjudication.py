@@ -195,9 +195,25 @@ def _coordinated(quote: str, sides: dict[str, list[str]], lang_cfg: dict) -> boo
 def _binds(quote: str, sides: dict[str, list[str]], lang_cfg: dict) -> bool:
     """True when the quote says the two names are one, beyond naming them both."""
     side_a, side_b = sides.values()
-    return _self_introduced(quote, sides, lang_cfg) or binding_passage(
-        side_a, side_b, [quote], lang_cfg.get("determiners", []), comma=True
+    return _self_introduced(quote, sides, lang_cfg) or _binding_passage(
+        side_a, side_b, [quote], lang_cfg, comma=True
     ) is not None
+
+
+def _binding_passage(
+    side_a: list[str], side_b: list[str], snippets: list[str], lang_cfg: dict, comma: bool = False
+) -> str | None:
+    return binding_passage(
+        side_a,
+        side_b,
+        snippets,
+        lang_cfg.get("determiners", []),
+        comma=comma,
+        connectors=[
+            *lang_cfg.get("coordination_connectors", []),
+            *lang_cfg.get("place_prepositions", []),
+        ],
+    )
 
 
 def _attributive_only(surfaces: list[str], contexts: list[str], lang_cfg: dict) -> bool:
@@ -254,10 +270,10 @@ def _apply_merges(
 
     def binds(merge: dict) -> bool:
         pair = {name: surfaces[name] for name in (merge["a"], merge["b"])}
-        return _binds(merge["quote"], pair, lang_cfg) or binding_passage(
+        return _binds(merge["quote"], pair, lang_cfg) or _binding_passage(
             *pair.values(),
             [*snippets.get(merge["a"], []), *snippets.get(merge["b"], [])],
-            lang_cfg.get("determiners", []),
+            lang_cfg,
         ) is not None
 
     merged_by_name: dict[str, dict] = {}
@@ -299,11 +315,11 @@ def _apply_merges(
             continue
         unnamed = _unnamed_sides(quote, sides, lang_cfg)
         if unnamed:
-            quote = binding_passage(
+            quote = _binding_passage(
                 sides[name_a],
                 sides[name_b],
                 [*snippets.get(name_a, []), *snippets.get(name_b, [])],
-                lang_cfg.get("determiners", []),
+                lang_cfg,
             )
         if quote is None:
             print(

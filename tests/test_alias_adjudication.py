@@ -96,14 +96,43 @@ def test_a_roster_name_built_on_the_title_is_a_bearer():
 # --- binding_passage ---
 
 ARTICLES = ["the", "a"]
+CONNECTORS = ["and", "to"]
 
 
 def test_a_passage_setting_one_name_against_the_other_binds_them():
     for passage in (
         "my new friends: the shaggy man, and Polly the Rainbow's Daughter, and Toto.",
         "POLLY—THE RAINBOW'S DAUGHTER",
+        "Polly the Rainbow's Daughter danced.",
     ):
-        assert binding_passage(["Polly"], ["The Rainbow's Daughter"], [passage], ARTICLES) == passage
+        assert binding_passage(
+            ["Polly"], ["The Rainbow's Daughter"], [passage], ARTICLES, connectors=CONNECTORS
+        ) == passage
+
+
+def test_a_comma_binds_an_apposition_in_a_chosen_quote():
+    for passage in ("Polly, the Rainbow's Daughter, laughed.", "said Polly, the Rainbow's Daughter."):
+        assert binding_passage(
+            ["Polly"], ["The Rainbow's Daughter"], [passage], ARTICLES, comma=True
+        ) == passage
+
+
+def test_a_list_quote_does_not_bind_its_last_two_names():
+    quote = "Dorothy, Polly, the Rainbow's Daughter"
+    assert binding_passage(
+        ["Polly"], ["The Rainbow's Daughter"], [quote], ARTICLES, comma=True, connectors=CONNECTORS
+    ) is None
+
+
+def test_a_double_object_does_not_bind_two_people():
+    assert binding_passage(
+        ["Polly"], ["The Emperor"], ["He gave Polly the Emperor's crown."], ARTICLES,
+        comma=True, connectors=CONNECTORS,
+    ) is None
+    assert binding_passage(
+        ["Dorothy"], ["The Scarecrow"], ["Ozma showed Dorothy the Scarecrow."], ARTICLES,
+        comma=True, connectors=CONNECTORS,
+    ) is None
 
 
 def test_two_characters_who_share_a_passage_are_not_bound():

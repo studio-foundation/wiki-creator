@@ -151,6 +151,7 @@ def binding_passage(
     determiners: Iterable[str],
     *,
     comma: bool = False,
+    connectors: Iterable[str] = (),
 ) -> str | None:
     """The shown passage that sets one side's name right against the other's.
 
@@ -158,7 +159,11 @@ def binding_passage(
     is too weak here: two characters who meet always share one, so it would revive
     exactly the false merges STU-2009 refuses. Only "Polly the Rainbow's Daughter" or
     "Polychrome — the Rainbow's Daughter" counts. A comma is also how lists
-    and vocatives read, so it counts (``comma``) only in a quote the judge chose.
+    and vocatives read, so it counts (``comma``) only in a quote the judge chose,
+    and never after another list item ("Dorothy, Polly, the Rainbow's Daughter").
+    A bare space also reads a double object ("showed Dorothy the Scarecrow"), so it
+    counts only after punctuation or one of ``connectors`` (STU-2286). No form binds
+    a name followed by a possessive ("gave Polly the Emperor's crown").
     """
     articles = "|".join(map(re.escape, sorted(determiners, key=len, reverse=True)))
     if not articles:
@@ -172,12 +177,33 @@ def binding_passage(
     a, b = alternation(side_a), alternation(side_b)
     if not a or not b:
         return None
-    between = rf"\s*(?:—|–|--|\s{'|,' if comma else ''})\s*(?:{articles})\s+"
-    apposition = re.compile(
-        rf"(?<!\w)(?:(?:{a}){between}(?:{b})|(?:{b}){between}(?:{a}))(?!\w)",
-        re.IGNORECASE,
-    )
-    return next((s for s in snippets if apposition.search(s)), None)
+    allowed = {c.casefold() for c in connectors}
+    word_before = re.compile(r"([^\W\d_]+)\s+$")
+    joins = {"dash": r"\s*(?:—|–|--)\s*", "space": r"\s+"}
+    if comma:
+        joins["comma"] = r"\s*,\s*"
+    pairs = {
+        form: re.compile(
+            rf"(?<!\w)(?:(?:{a}){join}(?:{articles})\s+(?:{b})"
+            rf"|(?:{b}){join}(?:{articles})\s+(?:{a}))(?!\w)(?!['’]s(?!\w))",
+            re.IGNORECASE,
+        )
+        for form, join in joins.items()
+    }
+
+    def binds(snippet: str) -> bool:
+        for form, pair in pairs.items():
+            for match in pair.finditer(snippet):
+                before = snippet[: match.start()]
+                if form == "comma" and before.rstrip().endswith(","):
+                    continue
+                word = word_before.search(before)
+                if form == "space" and word and word[1].casefold() not in allowed:
+                    continue
+                return True
+        return False
+
+    return next((s for s in snippets if binds(s)), None)
 
 
 def roster_rows(
