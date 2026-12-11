@@ -37,7 +37,7 @@ REPLY = {
 
 def _parse(**claims):
     empty = {"type": {}, "country": {}, "ruler": [], "residents": []}
-    return parse_place_verdict({**empty, **claims}, "Teirm", [], BOOK_TEXT, ROSTER, RULER_WORDS)
+    return parse_place_verdict({**empty, **claims}, "Teirm", [], BOOK_TEXT, ROSTER, RULER_WORDS, [])
 
 
 # --- parse_place_verdict ------------------------------------------------------
@@ -67,14 +67,14 @@ def test_a_value_the_quote_does_not_name_is_rejected():
 
 def test_a_person_off_the_roster_is_rejected():
     roster = {**ROSTER, "PERSON": {}}
-    facts = parse_place_verdict(REPLY, "Teirm", [], BOOK_TEXT, roster, RULER_WORDS)
+    facts = parse_place_verdict(REPLY, "Teirm", [], BOOK_TEXT, roster, RULER_WORDS, [])
     assert set(facts) == {"type", "country"}
 
 
 def test_a_place_is_not_its_own_country():
     text = "The kingdom of Surda held."
     reply = {"country": {"value": "Surda", "quote": text}}
-    assert parse_place_verdict(reply, "Surda", [], text, ROSTER, RULER_WORDS) == {}
+    assert parse_place_verdict(reply, "Surda", [], text, ROSTER, RULER_WORDS, []) == {}
 
 
 OZ_LIVES = "Oz himself is the Great Wizard. He lives in the City of Emeralds."
@@ -89,23 +89,42 @@ SCARECROW_RULES = "The Scarecrow was now the ruler of the Emerald City."
 def test_a_quote_that_only_mentions_the_value_is_rejected(place, claims):
     roster = {"PERSON": {"oz": "Wizard", "glinda": "Glinda"}, "PLACE": {"land of oz": "Land of Oz"}}
     words = load_lang_config("en")["ruler_words"]
-    assert parse_place_verdict(claims, place, [], f"{OZ_LIVES} {ASK_GLINDA}", roster, words) == {}
+    assert parse_place_verdict(claims, place, [], f"{OZ_LIVES} {ASK_GLINDA}", roster, words, []) == {}
 
 
 def test_a_ruler_the_quote_says_rules_is_kept():
     roster = {"PERSON": {"scarecrow": "Scarecrow"}, "PLACE": {}}
     claims = {"ruler": [{"value": "Scarecrow", "quote": SCARECROW_RULES}]}
     words = load_lang_config("en")["ruler_words"]
-    facts = parse_place_verdict(claims, "Emerald City", [], SCARECROW_RULES, roster, words)
+    facts = parse_place_verdict(claims, "Emerald City", [], SCARECROW_RULES, roster, words, [])
     assert [c["value"] for c in facts["ruler"]] == ["Scarecrow"]
 
 
-def test_a_french_ruler_is_kept_in_the_passe_simple():
-    quote = "Galbatorix régna sur Teirm."
-    roster = {"PERSON": {"galbatorix": "Galbatorix"}, "PLACE": {}}
-    claims = {"ruler": [{"value": "Galbatorix", "quote": quote}]}
-    words = load_lang_config("fr")["ruler_words"]
-    assert "ruler" in parse_place_verdict(claims, "Teirm", [], quote, roster, words)
+def _french_facts(person, quote):
+    fr = load_lang_config("fr")
+    roster = {"PERSON": {person.casefold(): person}, "PLACE": {}}
+    claims = {"ruler": [{"value": person, "quote": quote}]}
+    return parse_place_verdict(
+        claims, "Teirm", [], quote, roster, fr["ruler_words"], fr["reflexive_pronouns"]
+    )
+
+
+@pytest.mark.parametrize("person, quote", [
+    ("Galbatorix", "Galbatorix régna sur Teirm."),
+    ("Galbatorix", "Galbatorix dirigeait Teirm."),
+    ("Orrin", "Le roi Orrin se dirigea vers Teirm."),
+    ("Galbatorix", "Galbatorix dirigeait Teirm et se dirigeait vers Surda."),
+])
+def test_a_french_ruler_is_kept(person, quote):
+    assert "ruler" in _french_facts(person, quote)
+
+
+@pytest.mark.parametrize("quote", [
+    "Eragon se dirigeait vers Teirm.",
+    "Eragon vit Teirm et s’y dirigea.",
+])
+def test_heading_toward_a_place_is_not_ruling_it(quote):
+    assert _french_facts("Eragon", quote) == {}
 
 
 def test_one_ungrounded_fact_does_not_cost_the_others():
@@ -122,7 +141,7 @@ def test_a_resident_named_twice_is_listed_once():
     "not json", None, 42, {}, {"type": "city", "country": None, "ruler": "Risthart", "residents": ["Jeod"]},
 ])
 def test_a_malformed_reply_states_nothing(payload):
-    assert parse_place_verdict(payload, "Teirm", [], BOOK_TEXT, ROSTER, RULER_WORDS) == {}
+    assert parse_place_verdict(payload, "Teirm", [], BOOK_TEXT, ROSTER, RULER_WORDS, []) == {}
 
 
 # --- resolve_verdicts ---------------------------------------------------------

@@ -71,7 +71,8 @@ def resolve_verdicts(
         if result.get("status") != "success":
             continue
         facts = parse_place_verdict(
-            result.get("output"), row["name"], row["aliases"], book_text, roster, lang.get("ruler_words", [])
+            result.get("output"), row["name"], row["aliases"], book_text, roster,
+            lang.get("ruler_words", []), lang.get("reflexive_pronouns", []),
         )
         if facts:
             verdicts[row["name"]] = facts
