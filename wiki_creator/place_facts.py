@@ -63,7 +63,8 @@ def parse_place_verdict(
 
     def book_quote(claim: object, key: str) -> str | None:
         quote = str(claim.get(key) or "").strip() if isinstance(claim, dict) else ""
-        return quote if is_quoted(quote, [{"text": book_text}]) else None
+        # The model sometimes wraps a narrated sentence in quotation marks of its own.
+        return quote if is_quoted(quote.strip("\"“”«» "), [{"text": book_text}]) else None
 
     def grounded_quote(claim: object) -> str | None:
         quote = book_quote(claim, "quote")

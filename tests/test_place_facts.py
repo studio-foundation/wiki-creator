@@ -217,6 +217,10 @@ def test_another_persons_title_does_not_say_the_place_is_ruled(quote):
     assert _two_quotes("Spine", "Galbatorix", quote, NAMES_KING, names=["Orrin"]) == {}
 
 
+def test_a_quotation_mark_the_model_added_does_not_lose_the_claim():
+    assert _two_quotes("Narnia", "Lucy", f"“{GOVERNED}", LONG_LIVE, text=f"{GOVERNED}\n{LONG_LIVE}")
+
+
 @pytest.mark.parametrize("text", [GOVERNED, LONG_LIVE])
 def test_both_quotes_must_be_in_the_book(text):
     assert _two_quotes("Narnia", "Lucy", GOVERNED, LONG_LIVE, text=text) == {}
