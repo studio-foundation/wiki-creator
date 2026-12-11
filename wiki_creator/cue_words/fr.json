@@ -450,6 +450,19 @@
     "marquise",
     "duchesse"
   ],
+  "masculine_ranks": [
+    "roi",
+    "prince",
+    "seigneur",
+    "sir",
+    "empereur"
+  ],
+  "feminine_ranks": [
+    "reine",
+    "princesse",
+    "dame",
+    "impératrice"
+  ],
   "geographic_keywords": [
     "rue",
     "avenue",

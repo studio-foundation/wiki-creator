@@ -384,6 +384,20 @@
     "mrs",
     "miss"
   ],
+  "masculine_ranks": [
+    "king",
+    "prince",
+    "duke",
+    "lord",
+    "sir",
+    "emperor"
+  ],
+  "feminine_ranks": [
+    "queen",
+    "princess",
+    "lady",
+    "empress"
+  ],
   "geographic_keywords": [
     "street",
     "avenue",

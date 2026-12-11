@@ -130,20 +130,24 @@ JW_THRESHOLD = 0.92  # Jaro-Winkler threshold for orthographic variant matching
 TYPE_PRECEDENCE = resolution_types()
 
 # Gender-discriminating title sets, loaded from cue_words/<lang>.json
-# `masculine_titles` / `feminine_titles` (STU-452, STU-518) — no hardcoded
+# `{masculine,feminine}_titles` and `_ranks` (STU-452, STU-518) — no hardcoded
 # vocabulary here. Unknown language → empty sets (gender rule simply never fires).
 MASCULINE_TITLES: frozenset[str] = frozenset()
 FEMININE_TITLES: frozenset[str] = frozenset()
 
 
 def load_masculine_titles(language: str | None = None) -> frozenset[str]:
-    """Return MASCULINE_TITLES extended with `masculine_titles` from cue_words/{lang}.json."""
-    return _extend_from_lang(MASCULINE_TITLES, "masculine_titles", language)
+    """Return MASCULINE_TITLES extended with `masculine_titles` and `masculine_ranks`
+    from cue_words/{lang}.json."""
+    titles = _extend_from_lang(MASCULINE_TITLES, "masculine_titles", language)
+    return _extend_from_lang(titles, "masculine_ranks", language)
 
 
 def load_feminine_titles(language: str | None = None) -> frozenset[str]:
-    """Return FEMININE_TITLES extended with `feminine_titles` from cue_words/{lang}.json."""
-    return _extend_from_lang(FEMININE_TITLES, "feminine_titles", language)
+    """Return FEMININE_TITLES extended with `feminine_titles` and `feminine_ranks`
+    from cue_words/{lang}.json."""
+    titles = _extend_from_lang(FEMININE_TITLES, "feminine_titles", language)
+    return _extend_from_lang(titles, "feminine_ranks", language)
 
 
 def _extend_from_lang(base: frozenset[str], key: str, language: str | None) -> frozenset[str]:
@@ -311,9 +315,12 @@ def find_joint_honorific_surnames(
     return found
 
 
+SHORT_WORD_MAX = 8
+
+
 def is_single_given_name(tokens: list[str]) -> bool:
     """True if it's just a first name (1 short token). These are ambiguous."""
-    return len(tokens) == 1 and len(tokens[0]) <= 8
+    return len(tokens) == 1 and len(tokens[0]) <= SHORT_WORD_MAX
 
 
 def extract_surname_and_firstname(name: str, title_prefixes: frozenset[str] = TITLE_PREFIXES) -> tuple[str, list[str]]:
@@ -418,12 +425,24 @@ def should_cluster_tokens(name1: str, name2: str, title_prefixes: frozenset[str]
     return False
 
 
+def _differ_by_short_word(t1: list[str], t2: list[str]) -> bool:
+    """True when two multi-word names hold, at the same place, two short words that
+    are not spellings of each other: the shared words alone carry the full-name
+    score ("Land of Ev" / "Land of Oz" is 0.92)."""
+    return len(t1) == len(t2) > 1 and any(
+        max(len(a), len(b)) <= SHORT_WORD_MAX and jaro_winkler(a, b) < JW_THRESHOLD
+        for a, b in zip(t1, t2)
+    )
+
+
 def should_cluster_jw(name1: str, name2: str, title_prefixes: frozenset[str] = TITLE_PREFIXES) -> bool:
     """Jaro-Winkler on normalized full names (orthographic variants)."""
     t1 = tokenize_name(name1, title_prefixes)
     t2 = tokenize_name(name2, title_prefixes)
     # Same safety as token path: single given names don't match each other
     if is_single_given_name(t1) and is_single_given_name(t2):
+        return False
+    if _differ_by_short_word(t1, t2):
         return False
     n1, n2 = " ".join(t1), " ".join(t2)
     if not n1 or not n2:
@@ -637,9 +656,12 @@ def build_clusters(
             })
 
     # Rule 2 post-processing: split clusters with conflicting first names
+    # Without the ranks: "the King and Queen Lucy" introduces no couple named Lucy.
     couples = find_joint_honorific_surnames(
         book_text, _extend_from_lang(frozenset(), "coordination_connectors", language),
-        masculine_titles, feminine_titles, name_connectors,
+        _extend_from_lang(MASCULINE_TITLES, "masculine_titles", language),
+        _extend_from_lang(FEMININE_TITLES, "feminine_titles", language),
+        name_connectors,
     ) if book_text else {}
     clusters_list, unclustered = split_conflicting_first_names(
         clusters_list, unclustered, entities, title_prefixes, masculine_titles, feminine_titles,
