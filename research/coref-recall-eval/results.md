@@ -107,3 +107,32 @@ occurs fewer times in the resolved text than in the book's own paragraph.
 Every wrong passage left is a pronoun resolved to the wrong cluster head. The
 quote gate still accepts it ("Those whom the Duchess sentenced"), since the
 pronoun is rewritten, just to the wrong name.
+
+## Duplicates by paragraph index (STU-2231, 2026-12-11)
+
+Same `chapters_resolved.json` as the section above. `_chapter_hits` no longer
+drops a resolved paragraph whose words overlap any original mention paragraph;
+it drops it only when the original paragraph at the same index already names
+the character. Coref kept the paragraph count on every chapter; a chapter whose
+count differs adds no resolved paragraph.
+
+| retrieval | before | after |
+|---|---|---|
+| `select_passages`, status | 13/35 | 18/35 |
+| `select_passages`, affiliation and species | 13/35 | 18/35 |
+| `select_gap_passages` (relation reconciliation) | 8/35 | 13/35 |
+
+| step (status slot) | before | after |
+|---|---|---|
+| past the 8000 characters coref reads in a chapter | 8 | 8 |
+| dropped as a duplicate of another paragraph | 7 | 0 |
+| not linked by coref | 5 | 5 |
+| over the token budget (all Alice) | 2 | 4 |
+
+Two of the seven facts the duplicate rule lost now land over Alice's budget
+instead: she gives up 29 original passages for 21 rewritten ones (was 18 for
+14). The other characters gain 35 passages over the section above, none of
+them displacing an original one. They were not judged by hand; a skim finds
+the same wrong-cluster pronouns as above (the Dodo's lines going to the Mouse
+in chapter III) beside right ones ("How fond the Duchess is of finding
+morals in things!").
