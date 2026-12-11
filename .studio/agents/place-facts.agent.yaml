@@ -48,7 +48,7 @@ system_prompt: |
   place is ruled ("The two sisters reigned over Orsk for many years") and
   "person_quote" gives the person their title ("Queen Maren sat down"). A sentence
   that gives a title without naming this place is never a "quote", only a
-  "person_quote". List each such ruler, each with both quotes. Only when the passages show that this person
+  "person_quote", and only the few words that hold the title and the name. List each such ruler, each with both quotes. Only when the passages show that this person
   is one of the rulers "quote" speaks of: a king or queen of another place is not.
 
   "residents": the NAME of each PERSON whose home is this place. A traveller, a

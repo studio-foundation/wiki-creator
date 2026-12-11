@@ -61,10 +61,11 @@ def parse_place_verdict(
     if not isinstance(payload, dict):
         return {}
 
+    unmarked_book = _unmarked(book_text)
+
     def book_quote(claim: object, key: str) -> str | None:
         quote = str(claim.get(key) or "").strip() if isinstance(claim, dict) else ""
-        # The model sometimes wraps a narrated sentence in quotation marks of its own.
-        return quote if is_quoted(quote.strip("\"“”«» "), [{"text": book_text}]) else None
+        return quote if is_quoted(_unmarked(quote), [{"text": unmarked_book}]) else None
 
     def grounded_quote(claim: object) -> str | None:
         quote = book_quote(claim, "quote")
@@ -126,6 +127,11 @@ def parse_place_verdict(
         if people:
             facts[fact] = list(people.values())
     return facts
+
+
+def _unmarked(text: str) -> str:
+    """``text`` less its quotation marks, which the model adds and drops freely."""
+    return re.sub('["“”«»]', "", text)
 
 
 def _surfaces(roster: dict[str, dict[str, str]], person: str) -> list[str]:
