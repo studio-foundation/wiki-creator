@@ -73,7 +73,6 @@ entity_types:
       # STU-784: read off the book by the place-facts stage.
       - {token: type,        group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
       - {token: country,     group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
-      - {token: location,    group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
       - {token: ruler,       group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
       - {token: residents,   group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
     sections:
@@ -95,7 +94,6 @@ entity_types:
     infobox:
       - {token: nom,     group: infobox, provenance: batch-bound,    obligation: MIN, tiers: [figurant, secondary, principal]}
       - {token: apparition, group: infobox, provenance: batch-bound, obligation: OPT, tiers: [figurant, secondary, principal]}
-      - {token: leaders, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
       # STU-2192: read off the book by the org-facts stage.
       - {token: headquarters, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
       - {token: founder, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
@@ -148,7 +146,6 @@ entity_types:
     infobox:
       - {token: nom,     group: infobox, provenance: batch-bound,    obligation: MIN, tiers: [figurant, secondary, principal]}
       - {token: apparition, group: infobox, provenance: batch-bound, obligation: OPT, tiers: [figurant, secondary, principal]}
-      - {token: leaders, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
       # STU-2193: same `members` slot and section as ORG (STU-785).
       - {token: members, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
     sections:

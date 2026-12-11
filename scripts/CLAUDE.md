@@ -408,9 +408,10 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   almost every character. `status` is immune only by accident of being
   `MIN`/`fallback: unknown`, so `status_label` always returns a string. A
   pipeline-owned fact with no value is now **cleared**
-  (`_PIPELINE_OWNED_FACTS`); `species`/`location`/`leaders` are declared
-  extracted-fact with nothing computing them, and `titles` has the same hole —
-  STU-572. Shared roster plumbing lives in
+  (`_bind_batch_fields`, STU-572). A declared extracted-fact slot nothing
+  computes is a row that never fills: `test_every_extracted_fact_infobox_token_is_computed`
+  fails on one, and STU-2235 dropped PLACE `location` and ORG/FACTION `leaders`
+  for that reason. Shared roster plumbing lives in
   `wiki_creator/roster.py` (`normalize`, `fold_typography`, `is_quoted`,
   `quote_names_entity`, `quote_names_value`), extracted from `entity_status`
   rather than copied — `normalize`'s typographic folding is the `99a6a71` fix

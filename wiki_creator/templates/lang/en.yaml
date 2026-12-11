@@ -41,13 +41,11 @@ labels:
   romance:        Romance
   friends_allies: "Friends & Allies"
   enemies:        Enemies
-  location:       Location
   country:        Country
   ruler:          Ruler
   residents:      Residents
   headquarters:   Headquarters
   founder:        Founder
-  leaders:        Leaders
   members:        Members
   participants:   Participants
   lieu:           Place
