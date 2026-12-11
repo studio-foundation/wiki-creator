@@ -1,0 +1,26 @@
+# The example novella of docs/quickstart.md: four short original chapters, free of
+# rights. Every key is explained in docs/book-yaml.md.
+
+file_path: public_domain/wiki_creator/salt_guild_ledger/books/01-salt_guild_ledger.epub
+language: en
+# The small English model is enough here, and avoids a 1 GB download.
+spacy_model: en_core_web_sm
+aliases: [novella]
+workers: 1
+
+# The text is tiny, so two mentions are already worth a page (default: 3).
+min_mentions_absolute: 2
+
+# The default importance cuts expect a full-length novel.
+notability:
+  strategy: absolute
+  fallback_absolute: { principal: 5, secondary: 3, figurant: 2 }
+
+# The Heron is a ship. Its name gets read as a person's, so leave it out.
+entity_overrides:
+  Heron:
+    exclude: true
+
+generation:
+  chapter_summary:
+    mode: llm
