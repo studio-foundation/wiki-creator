@@ -9,6 +9,7 @@ stages:
     contract: entity-affiliation-item
     ralph:
       max_attempts: 3
+    # Studio already renders every input field under "## Task"; including `input`
+    # sends the whole item a second time (STU-2214).
     context:
-      include:
-        - input
+      include: []
