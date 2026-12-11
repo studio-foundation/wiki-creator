@@ -585,8 +585,14 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   into the item (so per-item resume keys on them), the agents have no `tools`,
   the item pipelines no `max_tool_calls`, the item contracts no `tool_calls`
   floor. Anti-theatre rests on the post stage's gates, unchanged: the quote is
-  verbatim in `quote_surface` (original or resolved text, STU-2008) and names
-  the entity (`quote_names_entity`). The `book-search` tool plugin stays for
+  verbatim in `quote_surface` and names the entity (`quote_names_entity`).
+  **The trio reads the original text only (STU-2249)**: its pre stages pass
+  `coref=False` to `with_passages`, its post stages to `quote_surface`. A
+  pronoun coref links to the wrong character credits one with another's acts,
+  and the quote gate accepts the rewritten sentence since it names the
+  character; on Alice it added no fact and one wrong `deceased`
+  (`research/coref-recall-eval/results.md`). The place/person/org facts and
+  relation reconciliation still read both variants. The `book-search` tool plugin stays for
   future agents; relation-reconciliation left it too (STU-2019, below).
 
 

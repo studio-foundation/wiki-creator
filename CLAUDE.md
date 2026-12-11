@@ -395,8 +395,8 @@ map shape too, but as a **point-query fan-out**, not a roster sweep: one call pe
 PERSON entity. STU-753 made that call an agentic search loop; STU-2018 replaced
 the loop with **code-picked evidence and one single-shot call, no tools**: the
 model never decides when to stop searching. `book_search.select_passages` picks
-the paragraphs naming the entity or an alias, from `chapters.json` plus the
-coref-only ones from `chapters_resolved.json`, in rounds across chapters (latest
+the paragraphs naming the entity or an alias, from `chapters.json` only (not
+the coref-resolved text, STU-2249), in rounds across chapters (latest
 first), slot-keyword paragraphs (`<slot>_markers` in `cue_words/<lang>.json`)
 before the rest, until a fixed budget (`PASSAGE_TOKEN_BUDGET`, a quarter of the
 32768-token local window, chars/4 estimate). Anti-theatre rests on the

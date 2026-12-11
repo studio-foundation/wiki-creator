@@ -136,3 +136,25 @@ them displacing an original one. They were not judged by hand; a skim finds
 the same wrong-cluster pronouns as above (the Dodo's lines going to the Mouse
 in chapter III) beside right ones ("How fond the Duchess is of finding
 morals in things!").
+
+## The entity trio stops reading the resolved text (STU-2249, 2026-12-11)
+
+Decision: the status, affiliation and species verdicts take their passages
+from `chapters.json` only, and check their quotes against it only.
+`chapters_resolved.json` is still written; relation reconciliation still reads
+it, and the place, person and organization facts keep both variants (not
+measured).
+
+Measured on Alice with a model, before STU-2231 (STU-2202 item 13):
+
+| verdicts | with the resolved text | without it |
+|---|---|---|
+| verdicts returned | 38 | 42 |
+| facts found only through the resolved text | 0 | — |
+| wrong verdicts traced to a resolved passage | Cheshire Cat `deceased` | — |
+
+The resolved text added no fact and one wrong one. Its wrong passages are the
+wrong-cluster pronouns above (the Queen's acts going to the Duchess, the
+Dodo's to the Mouse), and the quote gate cannot catch them, since the rewritten
+sentence names the character. One book, so this is a removal on the evidence
+there is, not a measured recall loss elsewhere.
