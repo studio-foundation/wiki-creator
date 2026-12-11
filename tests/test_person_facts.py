@@ -208,7 +208,7 @@ VERDICT = {fact: {"value": value, "quote": "x"} for fact, value in {
 def _bundle(verdict, etype="PLACE"):
     return build_entity_bundle(
         entity={"canonical_name": "Maren", "type": "PERSON", "importance": "principal"},
-        relationships=[], persons={}, places={}, orgs={}, events={},
+        relationships=[], registries={},
         entities_by_name={"Oldford Town": {"canonical_name": "Oldford Town", "type": etype}},
         person_facts={"Maren": verdict},
     )

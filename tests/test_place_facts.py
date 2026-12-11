@@ -351,7 +351,7 @@ ENTITIES = {
 def _bundle(verdict):
     return build_entity_bundle(
         entity={"canonical_name": "Teirm", "type": "PLACE", "importance": "principal"},
-        relationships=[], persons={}, places={}, orgs={}, events={},
+        relationships=[], registries={},
         entities_by_name=ENTITIES, place_facts={"Teirm": verdict},
     )
 

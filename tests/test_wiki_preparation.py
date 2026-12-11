@@ -96,11 +96,11 @@ def _registries():
             },
         },
     }
-    return _pf(persons), {}, {}, {}
+    return {"PERSON": _pf(persons)}
 
 
 def test_build_entity_bundle_builds_sorted_limited_related_context():
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entities_by_name = {
         "Dorian Havilliard": {
             "canonical_name": "Dorian Havilliard",
@@ -158,10 +158,7 @@ def test_build_entity_bundle_builds_sorted_limited_related_context():
     bundle = build_entity_bundle(
         entities_by_name["Dorian Havilliard"],
         relationships,
-        persons,
-        places,
-        orgs,
-        events,
+        registries,
         entities_by_name,
     )
 
@@ -197,7 +194,7 @@ def test_filter_relationships_matches_aliases():
 
 def test_build_entity_bundle_matches_relationships_via_alias():
     """Regression: STU-315 – entity bundle should include relationships matched by alias."""
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {
         "canonical_name": "Chaol",
         "type": "PERSON",
@@ -210,7 +207,7 @@ def test_build_entity_bundle_matches_relationships_via_alias():
     ]
     entities_by_name = {"Chaol": entity, "Celaena": {"canonical_name": "Celaena", "type": "PERSON", "importance": "principal"}}
 
-    bundle = build_entity_bundle(entity, relationships, persons, places, orgs, events, entities_by_name)
+    bundle = build_entity_bundle(entity, relationships, registries, entities_by_name)
     assert len(bundle["relationships"]) == 1
     assert len(bundle["related_context"]) == 1
     assert bundle["related_context"][0]["related_name"] == "Celaena"
@@ -218,7 +215,7 @@ def test_build_entity_bundle_matches_relationships_via_alias():
 
 def test_build_entity_bundle_tags_confidence():
     """STU-428: signals sent to the writer carry an explicit/inferred/interpretation tag."""
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {
         "canonical_name": "Chaol",
         "type": "PERSON",
@@ -236,7 +233,7 @@ def test_build_entity_bundle_tags_confidence():
         "Dorian": {"canonical_name": "Dorian", "type": "PERSON", "importance": "principal"},
     }
 
-    bundle = build_entity_bundle(entity, relationships, persons, places, orgs, events, entities_by_name)
+    bundle = build_entity_bundle(entity, relationships, registries, entities_by_name)
     by_pair = {
         (r.get("entity_a"), r.get("entity_b")): r["confidence"]
         for r in bundle["relationships"]
@@ -247,7 +244,7 @@ def test_build_entity_bundle_tags_confidence():
 
 def test_build_entity_bundle_tags_revealed_at_chapter():
     """STU-491: each bundle sub-unit carries a normalized reveal chapter."""
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {
         "canonical_name": "Dorian Havilliard",
         "type": "PERSON",
@@ -267,10 +264,7 @@ def test_build_entity_bundle_tags_revealed_at_chapter():
     bundle = build_entity_bundle(
         entity,
         relationships,
-        persons,
-        places,
-        orgs,
-        events,
+        registries,
         entities_by_name,
         chapter_summaries=chapter_summaries,
         chapter_numbers=chapter_numbers,
@@ -285,7 +279,7 @@ def test_build_entity_bundle_tags_revealed_at_chapter():
 def test_build_entity_bundle_stamps_other_deceased():
     """STU-664: each relation carries whether the *other* party is deceased, so the
     infobox bucket can mark it with a † without generation re-reading statuses."""
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {"canonical_name": "Celaena", "type": "PERSON", "importance": "principal"}
     entities_by_name = {"Celaena": entity}
     relationships = [
@@ -295,7 +289,7 @@ def test_build_entity_bundle_stamps_other_deceased():
     status_verdicts = {"Nehemia": {"status": "deceased"}, "Chaol": {"status": "alive"}}
 
     bundle = build_entity_bundle(
-        entity, relationships, persons, places, orgs, events, entities_by_name,
+        entity, relationships, registries, entities_by_name,
         status_verdicts=status_verdicts,
     )
     by_other = {
@@ -306,7 +300,7 @@ def test_build_entity_bundle_stamps_other_deceased():
 
 
 def test_build_entity_bundle_related_context_empty_without_relationships():
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {
         "canonical_name": "Dorian Havilliard",
         "type": "PERSON",
@@ -320,10 +314,7 @@ def test_build_entity_bundle_related_context_empty_without_relationships():
     bundle = build_entity_bundle(
         entity,
         [],
-        persons,
-        places,
-        orgs,
-        events,
+        registries,
         entities_by_name,
     )
 
@@ -342,7 +333,7 @@ def test_extract_context_spreads_budget_across_chapters_by_number():
     entity = {"canonical_name": "Alice", "type": "PERSON", "source_ids": ["p1"]}
     chapter_numbers = {f"item{n}": n for n in range(4, 16)}
 
-    ctx = extract_context(entity, persons, {}, {}, {}, chapter_numbers)
+    ctx = extract_context(entity, {"PERSON": persons}, chapter_numbers)
 
     kept = sorted(int(k.removeprefix("item")) for k in ctx)
     # Every chapter is represented (breadth-first spread), not a mid-book window.
@@ -352,14 +343,14 @@ def test_extract_context_spreads_budget_across_chapters_by_number():
 
 
 def test_extract_context_falls_back_across_registries_for_retyped_entity():
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     # Source id exists in persons registry, but entity type was retagged to PLACE.
     entity = {
         "canonical_name": "Adarlan",
         "type": "PLACE",
         "source_ids": ["p1"],
     }
-    ctx = extract_context(entity, persons, places, orgs, events)
+    ctx = extract_context(entity, registries)
     assert "ch01" in ctx
     assert ctx["ch01"][0] == "Dorian parle avec Chaol."
 
@@ -421,7 +412,7 @@ def test_write_batches_includes_secondary_importance_entities(tmp_path: Path):
 
 
 def test_build_entity_bundle_adds_chapter_summary_context_for_person():
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {
         "canonical_name": "Dorian Havilliard",
         "type": "PERSON",
@@ -450,10 +441,7 @@ def test_build_entity_bundle_adds_chapter_summary_context_for_person():
     bundle = build_entity_bundle(
         entity,
         [],
-        persons,
-        places,
-        orgs,
-        events,
+        registries,
         entities_by_name,
         chapter_summaries=chapter_summaries,
         chapter_summary_max=8,
@@ -463,7 +451,7 @@ def test_build_entity_bundle_adds_chapter_summary_context_for_person():
 
 
 def test_build_entity_bundle_adds_chapter_summary_context_when_summaries_are_keyed_by_title():
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {
         "canonical_name": "Dorian Havilliard",
         "type": "PERSON",
@@ -487,10 +475,7 @@ def test_build_entity_bundle_adds_chapter_summary_context_when_summaries_are_key
     bundle = build_entity_bundle(
         entity,
         [],
-        persons,
-        places,
-        orgs,
-        events,
+        registries,
         entities_by_name,
         chapter_summaries=chapter_summaries,
         chapter_summary_max=8,
@@ -501,7 +486,7 @@ def test_build_entity_bundle_adds_chapter_summary_context_when_summaries_are_key
 
 def test_build_chapter_summary_context_matches_xhtml_keys_to_chapter_title_keys():
     """context_by_chapter uses 'C{N}.xhtml' keys; chapter_summaries uses 'Chapter N' — must match."""
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {
         "canonical_name": "Celaena",
         "type": "PERSON",
@@ -561,7 +546,7 @@ def test_build_chapter_summary_context_defaults_unknown_when_missing():
 
 
 def test_build_entity_bundle_skips_chapter_summary_context_for_non_person():
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {
         "canonical_name": "Adarlan",
         "type": "PLACE",
@@ -580,10 +565,7 @@ def test_build_entity_bundle_skips_chapter_summary_context_for_non_person():
     bundle = build_entity_bundle(
         entity,
         [],
-        persons,
-        places,
-        orgs,
-        events,
+        registries,
         entities_by_name,
         chapter_summaries=chapter_summaries,
         chapter_summary_max=8,
@@ -593,8 +575,8 @@ def test_build_entity_bundle_skips_chapter_summary_context_for_non_person():
 
 
 def test_build_entity_bundle_limits_chapter_summary_context_size():
-    persons, places, orgs, events = _registries()
-    persons["p1"].mentions_by_chapter = {
+    registries = _registries()
+    registries["PERSON"]["p1"].mentions_by_chapter = {
         f"ch{i:02d}": [f"Dorian mention {i}."] for i in range(1, 13)
     }
     entity = {
@@ -616,10 +598,7 @@ def test_build_entity_bundle_limits_chapter_summary_context_size():
     bundle = build_entity_bundle(
         entity,
         [],
-        persons,
-        places,
-        orgs,
-        events,
+        registries,
         entities_by_name,
         chapter_summaries=chapter_summaries,
         chapter_summary_max=4,
@@ -795,6 +774,52 @@ def test_main_injects_chapter_id_to_title_from_epub_data(tmp_path: Path, monkeyp
     assert ctx[0]["temporal_context"] == "present"
 
 
+def test_main_reads_faction_mentions_from_factions_full(tmp_path: Path, monkeypatch, capsys):
+    """STU-2272: a FACTION whose mentions live only in factions_full.json gets a context."""
+    import scripts.wiki_preparation as wp
+
+    class _FakePaths:
+        processing = tmp_path / "processing"
+        wiki_inputs = tmp_path / "wiki_inputs"
+        series_character_graph = processing / "series_character_graph.json"
+
+    _FakePaths.processing.mkdir()
+    _FakePaths.wiki_inputs.mkdir()
+    (_FakePaths.processing / "factions_full.json").write_text(
+        json.dumps({
+            "factions_full": {
+                "f1": {
+                    "type": "FACTION",
+                    "raw_mentions": ["Wheelers"],
+                    "first_seen": "ch01",
+                    "mention_count": 1,
+                    "mentions_by_chapter": {"ch01": ["The Wheelers rolled closer."]},
+                }
+            }
+        }),
+        encoding="utf-8",
+    )
+    _write_classified(_FakePaths, [{
+        "canonical_name": "Wheelers",
+        "type": "FACTION",
+        "importance": "principal",
+        "source_ids": ["f1"],
+        "relevant": True,
+        "total_mentions": 1,
+        "chapters_present": 1,
+        "aliases": [],
+    }])
+    monkeypatch.setattr(wp.studio_io, "paths_from_payload", lambda _payload: _FakePaths())
+    monkeypatch.setattr(wp, "load_book_config_from_payload", lambda _payload: {})
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"additional_context": "file_path: fake.epub"})))
+
+    wp.main()
+
+    batch = json.loads(next(_FakePaths.wiki_inputs.glob("batch_*.json")).read_text(encoding="utf-8"))
+    assert batch["entities"][0]["context_by_chapter"] == {"ch01": ["The Wheelers rolled closer."]}
+    assert batch["entities"][0]["first_seen"] == "ch01"
+
+
 def test_main_falls_back_to_disk_when_chapter_summary_stage_output_is_empty(tmp_path: Path, monkeypatch):
     """When chapter-summary stage output is missing, main() reads chapter_summaries.json from disk."""
     import scripts.wiki_preparation as wp
@@ -903,7 +928,7 @@ def test_batch_chapter_entry_carries_pov():
 
 
 def test_build_entity_bundle_extracts_titles_from_aliases():
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {
         "canonical_name": "Chaol",
         "type": "PERSON",
@@ -914,28 +939,28 @@ def test_build_entity_bundle_extracts_titles_from_aliases():
     role_words = ["captain", "duke", "king", "prince", "assassin"]
 
     bundle = build_entity_bundle(
-        entity, [], persons, places, orgs, events, entities_by_name,
+        entity, [], registries, entities_by_name,
         role_words=role_words,
     )
     assert bundle["titles"] == ["Captain"]
 
 
 def test_build_entity_bundle_titles_empty_without_role_words():
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {"canonical_name": "Chaol", "type": "PERSON", "importance": "secondary",
               "aliases": ["Captain Westfall"]}
     bundle = build_entity_bundle(
-        entity, [], persons, places, orgs, events, {"Chaol": entity},
+        entity, [], registries, {"Chaol": entity},
     )
     assert bundle["titles"] == []
 
 
 def test_build_entity_bundle_stamps_status():
     """STU-488: the entity_status.py verdict must reach the batch entity."""
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {"canonical_name": "Brom", "type": "PERSON", "importance": "principal"}
     bundle = build_entity_bundle(
-        entity, [], persons, places, orgs, events, {"Brom": entity},
+        entity, [], registries, {"Brom": entity},
         status_verdicts={"Brom": {"status": "deceased"}},
     )
     assert bundle["status"] == "deceased"
@@ -943,10 +968,10 @@ def test_build_entity_bundle_stamps_status():
 
 def test_build_entity_bundle_defaults_status_without_a_verdict():
     """A book that never ran entity_status.py renders every entity unknown."""
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {"canonical_name": "Brom", "type": "PERSON", "importance": "principal"}
     bundle = build_entity_bundle(
-        entity, [], persons, places, orgs, events, {"Brom": entity},
+        entity, [], registries, {"Brom": entity},
     )
     assert bundle["status"] == DEFAULT_STATUS
 
@@ -1197,7 +1222,7 @@ def test_build_chapter_summary_context_follows_narrative_order_not_id_spelling()
 
 def test_build_entity_bundle_hands_chapter_numbers_out_not_section_ids():
     """STU-550: the bundle is the boundary — `x101.xhtml` is chapter 1, not 101."""
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {
         "canonical_name": "Dorian Havilliard",
         "type": "PERSON",
@@ -1210,7 +1235,7 @@ def test_build_entity_bundle_hands_chapter_numbers_out_not_section_ids():
     ]
 
     bundle = build_entity_bundle(
-        entity, relationships, persons, places, orgs, events, entities_by_name,
+        entity, relationships, registries, entities_by_name,
         chapter_numbers={"x101.xhtml": 1, "x102.xhtml": 2, "ch01": 1, "ch02": 2},
     )
 
@@ -1241,7 +1266,7 @@ def test_build_entity_bundle_maps_context_ids_to_chapter_positions():
     }
 
     bundle = build_entity_bundle(
-        entity, [], persons, {}, {}, {}, {"Lucy Pevensie": entity},
+        entity, [], {"PERSON": persons}, {"Lucy Pevensie": entity},
         chapter_numbers={"bookcontent2_0": 1, "bookcontent3_0": 2},
     )
 
@@ -1251,7 +1276,7 @@ def test_build_entity_bundle_maps_context_ids_to_chapter_positions():
 
 def test_build_entity_bundle_drops_a_chapter_reference_it_cannot_resolve(capsys):
     """STU-550: an unresolvable reference warns; it is never numbered by its digits."""
-    persons, places, orgs, events = _registries()
+    registries = _registries()
     entity = {
         "canonical_name": "Dorian Havilliard",
         "type": "PERSON",
@@ -1263,7 +1288,7 @@ def test_build_entity_bundle_drops_a_chapter_reference_it_cannot_resolve(capsys)
     ]
 
     bundle = build_entity_bundle(
-        entity, relationships, persons, places, orgs, events,
+        entity, relationships, registries,
         {"Dorian Havilliard": entity}, chapter_numbers={"ch01": 1, "ch02": 2},
     )
 

@@ -30,7 +30,7 @@ def test_indirect_relationships_enriched_in_bundle():
     bundle = build_entity_bundle(
         entity=entity,
         relationships=relationships,
-        persons={}, places={}, orgs={}, events={},
+        registries={},
         entities_by_name={"Nehemia": entity},
         graph=graph,
     )
@@ -57,7 +57,7 @@ def test_indirect_relationships_absent_for_minor_character():
     bundle = build_entity_bundle(
         entity=entity,
         relationships=[],
-        persons={}, places={}, orgs={}, events={},
+        registries={},
         entities_by_name={"Cain": entity},
         graph=graph,
     )
@@ -81,7 +81,7 @@ def test_bundle_graceful_when_no_graph():
     bundle = build_entity_bundle(
         entity=entity,
         relationships=[],
-        persons={}, places={}, orgs={}, events={},
+        registries={},
         entities_by_name={"Nehemia": entity},
         graph=None,
     )

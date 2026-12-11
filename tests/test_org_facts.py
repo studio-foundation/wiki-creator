@@ -158,7 +158,7 @@ ENTITIES = {
 def _bundle(verdict, etype="ORG"):
     return build_entity_bundle(
         entity={"canonical_name": "Salt Guild", "type": etype, "importance": "principal"},
-        relationships=[], persons={}, places={}, orgs={}, events={},
+        relationships=[], registries={},
         entities_by_name=ENTITIES, org_facts={"Salt Guild": verdict},
     )
 

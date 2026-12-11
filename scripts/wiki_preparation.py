@@ -7,7 +7,7 @@ for child wiki-page pipeline runs.
 
 Input (files on disk): entities_classified.json (written by the
   entity-classification stage of wiki-resolution, a different `studio run`),
-  persons_full.json, places_full.json, orgs_full.json, events_full.json
+  one *_full.json per NER type declared in base.yaml (persons/places/orgs/...)
 
 Output (stdout):
   {
@@ -41,6 +41,7 @@ from wiki_creator.collation import (
     partition_by_collation,
 )
 from wiki_creator.entity_status import DEFAULT_STATUS
+from wiki_creator.entity_taxonomy import full_registry_files
 from wiki_creator.facts import extract_titles
 from wiki_creator.lang import book_language, load_lang_config
 from wiki_creator.page_templates import output_language
@@ -75,25 +76,19 @@ def load_registry(path: str, key: str) -> dict:
     return {}
 
 
-def _registry_chain_for_entity(entity: dict, persons: dict, places: dict, orgs: dict, events: dict) -> list[dict]:
+def _registry_chain_for_entity(entity: dict, registries: dict[str, dict]) -> list[dict]:
     """Return registries in lookup order: preferred by current type, then fallbacks."""
-    by_type = {
-        "PERSON": persons,
-        "PLACE": places,
-        "ORG": orgs,
-        "EVENT": events,
-    }
-    primary = by_type.get(entity.get("type", ""), {})
+    primary = registries.get(entity.get("type", ""), {})
     ordered = [primary] if primary else []
-    for reg in (persons, places, orgs, events):
+    for reg in registries.values():
         if reg and reg is not primary:
             ordered.append(reg)
     return ordered
 
 
-def _find_entry_for_source_id(entity: dict, source_id: str, persons: dict, places: dict, orgs: dict, events: dict):
+def _find_entry_for_source_id(entity: dict, source_id: str, registries: dict[str, dict]):
     """Find source_id EntityFull, preferring the entity's current type registry."""
-    for registry in _registry_chain_for_entity(entity, persons, places, orgs, events):
+    for registry in _registry_chain_for_entity(entity, registries):
         entry = registry.get(source_id)
         if entry is not None:
             return entry
@@ -102,16 +97,13 @@ def _find_entry_for_source_id(entity: dict, source_id: str, persons: dict, place
 
 def extract_context(
     entity: dict,
-    persons: dict,
-    places: dict,
-    orgs: dict,
-    events: dict,
+    registries: dict[str, dict],
     chapter_numbers: dict[str, int] | None = None,
 ) -> dict:
     """Extract context_by_chapter, with cross-registry fallback for retagged entities."""
     combined: dict[str, list[str]] = {}
     for sid in entity.get("source_ids", []):
-        entry = _find_entry_for_source_id(entity, sid, persons, places, orgs, events)
+        entry = _find_entry_for_source_id(entity, sid, registries)
         if entry is None:
             continue
         for chapter, mentions in entry.mentions_by_chapter.items():
@@ -169,11 +161,11 @@ def extract_context(
     return result
 
 
-def get_first_seen(entity: dict, persons: dict, places: dict, orgs: dict, events: dict) -> str:
+def get_first_seen(entity: dict, registries: dict[str, dict]) -> str:
     """Return the first chapter where this entity appears, with registry fallback."""
     first_seen = ""
     for sid in entity.get("source_ids", []):
-        entry = _find_entry_for_source_id(entity, sid, persons, places, orgs, events)
+        entry = _find_entry_for_source_id(entity, sid, registries)
         if entry is None:
             continue
         fs = entry.first_seen
@@ -262,12 +254,9 @@ def chapter_summary_output_from_payload(payload: dict) -> dict:
 
 def _support_snippets_for_entity(
     entity: dict,
-    persons: dict,
-    places: dict,
-    orgs: dict,
-    events: dict,
+    registries: dict[str, dict],
 ) -> list[str]:
-    ctx = extract_context(entity, persons, places, orgs, events)
+    ctx = extract_context(entity, registries)
     snippets: list[str] = []
     for chapter in sorted(ctx.keys()):
         for mention in ctx[chapter]:
@@ -281,10 +270,7 @@ def build_related_context(
     canonical_name: str,
     relationships: list[dict],
     entities_by_name: dict[str, dict],
-    persons: dict,
-    places: dict,
-    orgs: dict,
-    events: dict,
+    registries: dict[str, dict],
     aliases: list[str] | None = None,
 ) -> list[dict]:
     names = {canonical_name}
@@ -304,7 +290,7 @@ def build_related_context(
         related_entity = entities_by_name.get(related_name, {})
         support_snippets = []
         if related_entity:
-            support_snippets = _support_snippets_for_entity(related_entity, persons, places, orgs, events)
+            support_snippets = _support_snippets_for_entity(related_entity, registries)
 
         related_rows.append({
             "related_name": related_name,
@@ -579,10 +565,7 @@ def org_members(
 def build_entity_bundle(
     entity: dict,
     relationships: list[dict],
-    persons: dict,
-    places: dict,
-    orgs: dict,
-    events: dict,
+    registries: dict[str, dict],
     entities_by_name: dict[str, dict],
     chapter_summaries: dict[str, dict] | None = None,
     chapter_summary_max: int = DEFAULT_CHAPTER_SUMMARY_MAX,
@@ -601,7 +584,7 @@ def build_entity_bundle(
 ) -> dict:
     canonical_name = entity["canonical_name"]
     chapter_numbers = chapter_numbers or {}
-    context_by_chapter = extract_context(entity, persons, places, orgs, events, chapter_numbers)
+    context_by_chapter = extract_context(entity, registries, chapter_numbers)
     # Resolve each context section id to its chapter *position* once, so every
     # consumer of the bundle reads a number instead of counting digits out of the
     # id (STU-580, same class as STU-550). generate_wiki_pages labels excerpts
@@ -651,7 +634,7 @@ def build_entity_bundle(
         "death_place": (status_verdicts or {}).get(canonical_name, {}).get("place"),
         "total_mentions": entity.get("total_mentions", 0),
         "chapters_present": entity.get("chapters_present", 0),
-        "first_seen": get_first_seen(entity, persons, places, orgs, events),
+        "first_seen": get_first_seen(entity, registries),
         "context_by_chapter": context_by_chapter,
         "context_chapters": sorted(context_chapter_numbers.values()),
         "context_chapter_numbers": context_chapter_numbers,
@@ -676,10 +659,7 @@ def build_entity_bundle(
             canonical_name,
             relationships,
             entities_by_name,
-            persons,
-            places,
-            orgs,
-            events,
+            registries,
             aliases=entity.get("aliases"),
         ),
         "chapter_summary_context": build_chapter_summary_context(
@@ -839,10 +819,10 @@ def main() -> None:
 
     book_cfg = load_book_config_from_payload(payload)
     chapter_summary_max = chapter_summary_limit_from_config(book_cfg)
-    persons = load_registry(str(paths.processing / "persons_full.json"), "persons_full")
-    places = load_registry(str(paths.processing / "places_full.json"), "places_full")
-    orgs = load_registry(str(paths.processing / "orgs_full.json"), "orgs_full")
-    events = load_registry(str(paths.processing / "events_full.json"), "events_full")
+    registries = {
+        etype: load_registry(str(paths.processing / filename), json_key)
+        for etype, filename, json_key in full_registry_files()
+    }
 
     # Only process entities that will have a wiki page
     relevant_entities = [
@@ -967,10 +947,7 @@ def main() -> None:
         build_entity_bundle(
             e,
             relationships,
-            persons,
-            places,
-            orgs,
-            events,
+            registries,
             entities_by_name,
             chapter_summaries=chapter_summaries,
             chapter_summary_max=chapter_summary_max,
