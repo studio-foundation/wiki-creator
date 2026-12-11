@@ -71,8 +71,16 @@ def parse_person_verdict(
 
     fact_words = lang_cfg.get("person_fact_words", {})
     gender_words = {
-        "male": [*fact_words.get("male", []), *lang_cfg.get("masculine_titles", [])],
-        "female": [*fact_words.get("female", []), *lang_cfg.get("feminine_titles", [])],
+        "male": [
+            *fact_words.get("male", []),
+            *lang_cfg.get("masculine_titles", []),
+            *lang_cfg.get("masculine_ranks", []),
+        ],
+        "female": [
+            *fact_words.get("female", []),
+            *lang_cfg.get("feminine_titles", []),
+            *lang_cfg.get("feminine_ranks", []),
+        ],
     }
 
     def holds_one_of(quote: str, words: list[str]) -> bool:
