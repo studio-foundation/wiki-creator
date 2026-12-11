@@ -737,7 +737,7 @@ def _resolve_coref_device(explicit: str | None = None) -> str:
     return "cpu"
 
 
-def _coref_worker(args: tuple) -> tuple[list[tuple[str, str, str]], str, str | None]:
+def _coref_worker(args: tuple) -> tuple[list[tuple[str, str, str]], str, str | None, str | None]:
     """Worker function for ProcessPoolExecutor: load model + process one chapter.
 
     Each worker process loads its own LingMessCoref instance (~590 MB RAM).
@@ -751,11 +751,11 @@ def _coref_worker(args: tuple) -> tuple[list[tuple[str, str, str]], str, str | N
             device: torch device for LingMessCoref ("cpu" or "cuda")
 
     Returns:
-        (pairs, chapter_id, resolved_chunk) — pairs is a list of
+        (pairs, chapter_id, resolved_chunk, error) — pairs is a list of
         (canonical_name, chapter_id, sentence) tuples to be merged by the
         parent process, resolved_chunk is the coref-resolved text of the
         processed prefix with any untouched remainder past max_chars spliced
-        back on (STU-763/775), or None on any error (graceful degradation).
+        back on (STU-763/775), or None on any error, which `error` then names.
     """
     # Tolerate the legacy 6-tuple (no device) for backward compatibility;
     # default to "cpu" as the old hardcoded behavior did.
@@ -765,7 +765,7 @@ def _coref_worker(args: tuple) -> tuple[list[tuple[str, str, str]], str, str | N
         chapter_id, text, name_to_canonical, spacy_model, max_chars, pronouns = args
         device = "cpu"
     if not text or not text.strip():
-        return [], chapter_id, None
+        return [], chapter_id, None, None
 
     chunk = text[:max_chars] if max_chars > 0 else text
 
@@ -803,16 +803,16 @@ def _coref_worker(args: tuple) -> tuple[list[tuple[str, str, str]], str, str | N
     except MemoryError:
         import sys as _sys
         print(f"[coref/worker] MemoryError on {chapter_id} — skipping", file=_sys.stderr)
-        return [], chapter_id, None
+        return [], chapter_id, None, "MemoryError"
     except Exception as e:
         import sys as _sys
         print(f"[coref/worker] Error on {chapter_id}: {e}", file=_sys.stderr)
-        return [], chapter_id, None
+        return [], chapter_id, None, f"{type(e).__name__}: {e}"
 
     raw_clusters = doc._.coref_clusters or []
     pairs = _process_chapter_clusters(raw_clusters, chunk, chapter_id, name_to_canonical, pronouns)
     resolved_chunk = _with_untruncated_remainder(doc._.resolved_text or chunk, text, max_chars)
-    return pairs, chapter_id, resolved_chunk
+    return pairs, chapter_id, resolved_chunk, None
 
 
 def enrich_mentions_with_fastcoref(
@@ -831,7 +831,9 @@ def enrich_mentions_with_fastcoref(
     pronoun mentions in the same cluster and attribute their sentences to that
     entity.
 
-    Falls back silently to the naive heuristic if fastcoref is not installed.
+    Raises RuntimeError naming the underlying error when fastcoref fails to
+    load or no non-empty chapter comes back resolved (STU-2243); a single
+    chapter failing is only warned about.
 
     Args:
         chapters: {chapter_id: full_text} from chapters.json
@@ -853,8 +855,7 @@ def enrich_mentions_with_fastcoref(
         actually processed — the coref-resolved first max_chars characters
         (pronouns replaced by canonical names) with any remainder past
         max_chars appended unresolved rather than dropped (STU-775) — empty
-        when nothing was processed (no chapters, no PERSON roster, or
-        fastcoref unavailable).
+        when nothing was processed (no chapters or no PERSON roster).
     """
     if not chapters:
         return mentions_by_entity, {}
@@ -872,8 +873,12 @@ def enrich_mentions_with_fastcoref(
     if not name_to_canonical:
         return mentions_by_entity, {}
 
+    if not any(text and text.strip() for text in chapters.values()):
+        return mentions_by_entity, {}
+
     total_added = 0
     resolved_chapters: dict[str, str] = {}
+    last_error: str | None = None
     pronouns = _pronouns_for_model(spacy_model)
 
     device = _resolve_coref_device(device)
@@ -909,11 +914,7 @@ def enrich_mentions_with_fastcoref(
                 },
             )
         except Exception as e:
-            print(
-                f"[WARN] fastcoref unavailable ({e}) — falling back to heuristic",
-                file=sys.stderr,
-            )
-            return enrich_mentions_with_coref(chapters, entities, mentions_by_entity), {}
+            raise RuntimeError(f"fastcoref failed to load: {type(e).__name__}: {e}") from e
 
         for chapter_id, text in chapters.items():
             if not text or not text.strip():
@@ -923,6 +924,7 @@ def enrich_mentions_with_fastcoref(
                 doc = nlp(chunk, component_cfg={"fastcoref": {"resolve_text": True}})
             except Exception as e:
                 print(f"[WARN] fastcoref inference failed on {chapter_id}: {e}", file=sys.stderr)
+                last_error = f"{type(e).__name__}: {e}"
                 continue
 
             resolved_chapters[chapter_id] = _with_untruncated_remainder(doc._.resolved_text or chunk, text, max_chars)
@@ -965,7 +967,8 @@ def enrich_mentions_with_fastcoref(
             return enrich_mentions_with_fastcoref(chapters, entities, mentions_by_entity, workers=1, spacy_model=spacy_model, max_chars=max_chars, device=device)
 
         # Merge results from all workers
-        for pairs, resolved_chapter_id, resolved_chunk in all_results:
+        for pairs, resolved_chapter_id, resolved_chunk, error in all_results:
+            last_error = error or last_error
             if resolved_chunk is not None:
                 resolved_chapters[resolved_chapter_id] = resolved_chunk
             for canonical, chapter_id, sentence in pairs:
@@ -978,6 +981,8 @@ def enrich_mentions_with_fastcoref(
                     existing.append(sentence)
                     total_added += 1
 
+    if not resolved_chapters:
+        raise RuntimeError(f"fastcoref resolved no chapter: {last_error}")
     print(f"[coref/fastcoref] Pronoun sentences added: {total_added}", file=sys.stderr)
     return mentions_by_entity, resolved_chapters
 

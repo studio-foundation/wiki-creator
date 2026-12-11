@@ -161,10 +161,10 @@ def test_narrator_passthrough_null_when_absent():
 
 
 def test_coref_worker_returns_list():
-    """_coref_worker returns (pairs, chapter_id, resolved_chunk); resolved_chunk
-    is None when fastcoref isn't installed (graceful degradation), a str otherwise."""
+    """_coref_worker returns (pairs, chapter_id, resolved_chunk, error); resolved_chunk
+    is None when fastcoref isn't installed (error then names why), a str otherwise."""
     from scripts.relationship_extraction import _coref_worker
-    pairs, chapter_id, resolved_chunk = _coref_worker(("ch01", "Il travaillait.", {"david martín": "David Martín"}, "fr_core_news_lg", 8000, frozenset({"il"})))
+    pairs, chapter_id, resolved_chunk, error = _coref_worker(("ch01", "Il travaillait.", {"david martín": "David Martín"}, "fr_core_news_lg", 8000, frozenset({"il"})))
     assert isinstance(pairs, list)
     for item in pairs:
         assert len(item) == 3
@@ -172,7 +172,7 @@ def test_coref_worker_returns_list():
         assert isinstance(item[1], str)
         assert isinstance(item[2], str)
     assert chapter_id == "ch01"
-    assert resolved_chunk is None or isinstance(resolved_chunk, str)
+    assert (resolved_chunk is None) == (error is not None)
 
 
 def test_enrich_fastcoref_accepts_workers_param():
@@ -276,14 +276,14 @@ def test_coref_forces_single_worker_on_gpu(monkeypatch, capsys):
     import scripts.relationship_extraction as rel
     monkeypatch.setattr(rel, "_resolve_coref_device", lambda explicit=None: "cuda")
     # Sequential path loads fastcoref for real wherever it is installed; hide it
-    # so the forced-to-1 run falls back to the stubbed heuristic instead of the
-    # 590M model on a GPU (STU-530).
+    # so the forced-to-1 run fails to load instead of running the 590M model on
+    # a GPU (STU-530).
     monkeypatch.setitem(sys.modules, "fastcoref", None)
-    monkeypatch.setattr(rel, "enrich_mentions_with_coref", lambda chapters, entities, m: m)
     entities = [{"canonical_name": "Alice", "type": "PERSON", "aliases": [], "relevant": True}]
     chapters = {"ch01": "Alice walked. She smiled."}
     mentions = {"Alice": {"ch01": ["Alice walked."]}}
-    rel.enrich_mentions_with_fastcoref(chapters, entities, mentions, workers=8, device="cuda")
+    with pytest.raises(RuntimeError, match="fastcoref failed to load"):
+        rel.enrich_mentions_with_fastcoref(chapters, entities, mentions, workers=8, device="cuda")
     err = capsys.readouterr().err
     assert "forcing workers=1" in err
 
@@ -472,11 +472,13 @@ def test_parallel_merge_matches_direct_process_chapters():
             ],
             "ch01",
             "David Martín entra dans la pièce. David Martín ferma la porte derrière lui.",
+            None,
         ),
         "ch02": (
             [("Pedro Vidal", "ch02", "Il signa le contrat au matin.")],
             "ch02",
             "Pedro Vidal écrivit toute la nuit. Pedro Vidal signa le contrat au matin.",
+            None,
         ),
     }
 
@@ -485,7 +487,7 @@ def test_parallel_merge_matches_direct_process_chapters():
         def __enter__(self): return self
         def __exit__(self, *a): pass
         def map(self, fn, items):
-            return [simulated_worker_results.get(item[0], ([], item[0], None)) for item in items]
+            return [simulated_worker_results.get(item[0], ([], item[0], None, None)) for item in items]
 
     mentions = {"David Martín": {}, "Pedro Vidal": {}}
     # device="cpu" is load-bearing: auto-detect picks CUDA on a GPU host, which
@@ -565,7 +567,142 @@ def test_coref_worker_accepts_6_tuple():
     """_coref_worker must unpack (chapter_id, text, name_to_canonical, spacy_model, max_chars, pronouns)."""
     from scripts.relationship_extraction import _coref_worker
     result = _coref_worker(("ch01", "", {}, "en_core_web_sm", 8000, frozenset({"she"})))
-    assert result == ([], "ch01", None)
+    assert result == ([], "ch01", None, None)
+
+
+# ---------------------------------------------------------------------------
+# STU-2243: a coref: true book that gets no coref fails the stage
+# ---------------------------------------------------------------------------
+
+_ALICE = [{"canonical_name": "Alice", "type": "PERSON", "aliases": [], "source_ids": [], "relevant": True}]
+
+
+class _FakeDoc:
+    def __init__(self, text):
+        self._ = MagicMock(resolved_text=text.replace("She", "Alice"), coref_clusters=[])
+
+
+def _stub_fastcoref(monkeypatch, spacy_load):
+    """Replace the fastcoref import, its patches and spacy.load, so no model loads."""
+    import scripts.relationship_extraction as rel
+
+    monkeypatch.setitem(sys.modules, "fastcoref", MagicMock())
+    monkeypatch.setitem(sys.modules, "fastcoref.spacy_component", MagicMock())
+    for patch_fn in [name for name in dir(rel) if name.startswith("_patch_")]:
+        monkeypatch.setattr(rel, patch_fn, lambda: None)
+    monkeypatch.setattr("spacy.load", spacy_load)
+
+
+def _broken_load(*a, **k):
+    raise OSError("lingmess weights missing")
+
+
+def _run_main(monkeypatch, tmp_path, chapters, coref):
+    import io
+    from types import SimpleNamespace
+    import scripts.relationship_extraction as rel
+
+    (tmp_path / "chapters.json").write_text(json.dumps({"chapters": chapters}), encoding="utf-8")
+    monkeypatch.setattr(rel.studio_io, "paths_from_payload", lambda payload, strict=False: SimpleNamespace(processing=tmp_path))
+    payload = {
+        "previous_outputs": {"entity-resolution": {"entities": _ALICE}},
+        "additional_context": f"coref: {'true' if coref else 'false'}\ncoref_device: cpu\n",
+    }
+    monkeypatch.setattr(sys, "argv", ["rel.py"])
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
+    rel.main()
+
+
+def test_main_fails_when_fastcoref_fails_to_load_sequential(monkeypatch, tmp_path):
+    _stub_fastcoref(monkeypatch, _broken_load)
+
+    with pytest.raises(RuntimeError, match="lingmess weights missing"):
+        _run_main(monkeypatch, tmp_path, {"ch01": "Alice walked. She smiled."}, coref=True)
+    assert not (tmp_path / "chapters_resolved.json").exists()
+
+
+def test_main_fails_when_every_chapter_inference_fails_sequential(monkeypatch, tmp_path):
+    def nlp(text, **kwargs):
+        raise ValueError("tensor shape mismatch")
+
+    _stub_fastcoref(monkeypatch, lambda *a, **k: MagicMock(side_effect=nlp))
+
+    with pytest.raises(RuntimeError, match="tensor shape mismatch"):
+        _run_main(monkeypatch, tmp_path, {"ch01": "Alice walked.", "ch02": "She smiled."}, coref=True)
+
+
+def test_main_succeeds_when_one_chapter_inference_fails_sequential(monkeypatch, tmp_path, capsys):
+    def nlp(text, **kwargs):
+        if "broken" in text:
+            raise ValueError("tensor shape mismatch")
+        return _FakeDoc(text)
+
+    _stub_fastcoref(monkeypatch, lambda *a, **k: MagicMock(side_effect=nlp))
+
+    _run_main(monkeypatch, tmp_path, {"ch01": "Alice walked. She smiled.", "ch02": "A broken chapter."}, coref=True)
+
+    assert "fastcoref inference failed on ch02" in capsys.readouterr().err
+    resolved = json.loads((tmp_path / "chapters_resolved.json").read_text(encoding="utf-8"))["chapters"]
+    assert resolved == {"ch01": "Alice walked. Alice smiled.", "ch02": "A broken chapter."}
+
+
+class _InlineExecutor:
+    """ProcessPoolExecutor stand-in running the real _coref_worker in-process."""
+
+    def __init__(self, *a, **k):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        pass
+
+    def map(self, fn, items):
+        return [fn(item) for item in items]
+
+
+def test_main_fails_when_every_worker_fails_parallel(monkeypatch, tmp_path):
+    import scripts.relationship_extraction as rel
+
+    _stub_fastcoref(monkeypatch, _broken_load)
+    monkeypatch.setattr("concurrent.futures.ProcessPoolExecutor", _InlineExecutor)
+    monkeypatch.setattr("multiprocessing.cpu_count", lambda: 4)
+    real_enrich = rel.enrich_mentions_with_fastcoref
+    monkeypatch.setattr(rel, "enrich_mentions_with_fastcoref", lambda *a, **k: real_enrich(*a, **{**k, "workers": 2}))
+
+    with pytest.raises(RuntimeError, match="fastcoref resolved no chapter: OSError: lingmess weights missing"):
+        _run_main(monkeypatch, tmp_path, {"ch01": "Alice walked.", "ch02": "She smiled."}, coref=True)
+
+
+def test_parallel_one_failed_worker_is_only_warned(monkeypatch):
+    import scripts.relationship_extraction as rel
+
+    results = {
+        "ch01": ([], "ch01", "Alice walked. Alice smiled.", None),
+        "ch02": ([], "ch02", None, "ValueError: tensor shape mismatch"),
+    }
+
+    class FakeExecutor(_InlineExecutor):
+        def map(self, fn, items):
+            return [results[item[0]] for item in items]
+
+    monkeypatch.setattr("concurrent.futures.ProcessPoolExecutor", FakeExecutor)
+    _mentions, resolved = rel.enrich_mentions_with_fastcoref(
+        {"ch01": "Alice walked. She smiled.", "ch02": "Another."}, _ALICE, {}, workers=2, device="cpu"
+    )
+    assert resolved == {"ch01": "Alice walked. Alice smiled."}
+
+
+def test_main_ignores_coref_for_a_coref_false_book(monkeypatch, tmp_path):
+    import scripts.relationship_extraction as rel
+
+    def must_not_run(*a, **k):
+        raise AssertionError("coref ran on a coref: false book")
+
+    monkeypatch.setattr(rel, "enrich_mentions_with_fastcoref", must_not_run)
+    _run_main(monkeypatch, tmp_path, {"ch01": "Alice walked. She smiled."}, coref=False)
+    assert not (tmp_path / "chapters_resolved.json").exists()
 
 
 def test_enrich_heuristic_accepts_pronouns_param():
