@@ -664,6 +664,27 @@
       "earned her living"
     ]
   },
+  "eye_colours": [
+    "black",
+    "brown",
+    "blue",
+    "green",
+    "gray",
+    "grey",
+    "hazel",
+    "amber",
+    "violet",
+    "purple",
+    "red",
+    "pink",
+    "yellow",
+    "golden",
+    "gold",
+    "silver",
+    "white",
+    "dark",
+    "pale"
+  ],
   "org_headquarters_words": [
     "headquarters",
     "headquartered",
