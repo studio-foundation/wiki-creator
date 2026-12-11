@@ -1728,3 +1728,10 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   widening the *matching* key is a separate decision from widening *ownership*.
   **Not swept**, same as STU-724: proving it does not over-merge needs the STU-543
   sweep over `library/` on real accumulated registries.
+
+- The series seed skips two kinds of alias (STU-2276): a bare title
+  (`is_bare_role`, article included), and an alias whose only source book is the
+  tome being run, read off the record's mentions. A mention without a `book_id`
+  supports nothing. `Registry.seed_table()` takes both filters as arguments and
+  `accumulate` passes neither, so an existing record still matches. A PERSON
+  cluster holding a proper name and a bare title is named by the proper one.

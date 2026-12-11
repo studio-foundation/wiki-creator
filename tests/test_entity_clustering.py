@@ -1028,3 +1028,103 @@ def test_main_seeds_from_series_registry(tmp_path):
     seeded = [c for c in output["clusters"] if c["entity_count"] > 1]
     assert len(seeded) == 1
     assert set(seeded[0]["entity_ids"]) == {"e001", "e002"}
+
+
+# --- STU-2276: what the series seed must not replay ---
+
+def _person(*mentions: str) -> dict:
+    return {"type": "PERSON", "raw_mentions": list(mentions), "first_seen": "ch01"}
+
+
+def _one_record_registry(canonical: str, aliases: list[str], mentions: list[tuple[str, str]], books: list[str]):
+    from wiki_creator.registry import EntityRecord, Mention, MergeDecision, Registry, entity_slug
+
+    owner = entity_slug(canonical)
+    decisions = {
+        f"d_{alias}": MergeDecision(f"d_{alias}", "llm", (owner, entity_slug(alias)), "e", "high")
+        for alias in aliases if alias != canonical
+    }
+    return Registry(
+        entities=[
+            EntityRecord(
+                entity_id=owner,
+                canonical_name=canonical,
+                entity_type="PERSON",
+                aliases=aliases,
+                mentions=[Mention(surface=s, chapter_id="ch01", book_id=b) for s, b in mentions],
+                decisions=list(decisions),
+                books=books,
+                first_book=books[0],
+            )
+        ],
+        decisions=decisions,
+        articles=["the"],
+    )
+
+
+def test_seeded_bare_title_does_not_join_the_queen_to_the_queen_of_ev():
+    seed = _one_record_registry(
+        "Queen of Ev", ["Queen", "Queen of Ev"],
+        [("Queen", "03-ozma"), ("Queen of Ev", "03-ozma")], ["03-ozma"],
+    ).seed_table(book_id="05-road", roles=["queen"])
+    entities = {"e1": _person("The Queen"), "e2": _person("Queen of Ev")}
+    assert build_clusters(entities, language="en", seed=seed)[0] == []
+
+
+def test_rerunning_a_tome_does_not_reproduce_its_own_wrong_merge():
+    registry = _one_record_registry(
+        "Nanda", ["Evring", "Nanda"],
+        [("Nanda", "03-ozma"), ("Evring", "03-ozma")], ["03-ozma"],
+    )
+    entities = {"e1": _person("Nanda"), "e2": _person("Evring")}
+    assert build_clusters(entities, seed=registry.seed_table(book_id="03-ozma"))[0] == []
+    assert len(build_clusters(entities, seed=registry.seed_table(book_id="04-dorothy"))[0]) == 1
+
+
+def test_a_full_name_learned_in_an_earlier_tome_still_merges_on_a_rerun():
+    seed = _one_record_registry(
+        "Tin Woodman", ["Nick Chopper", "Tin Woodman"],
+        [("Tin Woodman", "01-wizard"), ("Nick Chopper", "01-wizard"), ("Tin Woodman", "02-land")],
+        ["01-wizard", "02-land"],
+    ).seed_table(book_id="02-land", roles=["queen"])
+    entities = {"e1": _person("Nick Chopper"), "e2": _person("Tin Woodman")}
+    assert len(build_clusters(entities, language="en", seed=seed)[0]) == 1
+
+
+def test_a_seeded_cluster_takes_the_proper_name_over_an_undeclared_title():
+    seed = _one_record_registry("Gwig", ["Gwig", "Sorcerer"], [], ["04-dorothy"]).seed_table()
+    entities = {"e1": _person("Gwig"), "e2": _person("Sorcerer")}
+    clusters, _ = build_clusters(
+        entities, language="en", seed=seed,
+        book_text="The Sorcerer rose. They feared the Sorcerer. Gwig spoke, and Gwig fell.",
+    )
+    assert clusters[0]["canonical_candidate"] == "Gwig"
+
+
+def test_a_cluster_takes_the_proper_name_over_a_declared_title():
+    seed = _one_record_registry("Dorian", ["Crown Prince", "Dorian"], [], ["01-tog"]).seed_table()
+    entities = {"e1": _person("Dorian"), "e2": _person("Crown Prince")}
+    clusters, _ = build_clusters(entities, language="en", seed=seed, role_words=frozenset({"prince"}))
+    assert clusters[0]["canonical_candidate"] == "Dorian"
+
+
+def test_a_cluster_of_bare_nouns_keeps_its_fullest_name():
+    entities = {"e1": _person("Rabbit"), "e2": _person("White Rabbit")}
+    clusters, _ = build_clusters(
+        entities, language="en",
+        book_text="The White Rabbit ran. The Rabbit hid. The White Rabbit called the Rabbit.",
+    )
+    assert clusters[0]["canonical_candidate"] == "White Rabbit"
+
+
+def test_book_inputs_leave_this_tome_and_the_bare_titles_out_of_the_seed(tmp_path):
+    from scripts.entity_clustering import _book_inputs
+
+    series = tmp_path / "library" / "author" / "series"
+    series.mkdir(parents=True)
+    _one_record_registry(
+        "Ozma", ["Ozma", "Queen", "Tip"],
+        [("Ozma", "01-land"), ("Queen", "01-land"), ("Tip", "02-ozma")], ["01-land", "02-ozma"],
+    ).save(series / "registry.json")
+    inputs = _book_inputs({"file_path": str(series / "books" / "02-ozma.epub"), "language": "en"})
+    assert set(inputs["seed"]) == {"ozma"}

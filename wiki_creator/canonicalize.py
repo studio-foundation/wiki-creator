@@ -160,6 +160,23 @@ def is_bare_role(name: object, roles: Iterable[str], articles: Iterable[str] = (
     return len(tokens) > 1 and tokens[-1] in role_set
 
 
+def takes_definite_article(name: str, contexts: str) -> bool:
+    """True when ``name``'s surface mostly appears preceded by "the" in context.
+
+    A common-noun role reads "the Sorcerer"; a proper name almost never takes a
+    definite article. This is the structural counterpart to ``is_bare_role`` —
+    it needs no ``role_words`` entry, so a title absent from the vocabulary
+    (``sorcerer``, ``keeper of the wicket``) is still demoted (STU-739).
+    Requires at least 2 occurrences so a single incidental "The X said" cannot
+    flip a real proper name.
+    """
+    low = name.lower()
+    total = contexts.count(low)
+    if total < 2:
+        return False
+    return contexts.count(f"the {low}") * 2 >= total
+
+
 def is_generic_role_name(
     name: str,
     role_words: Iterable[str],

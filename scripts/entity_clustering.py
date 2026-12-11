@@ -54,6 +54,8 @@ from wiki_creator.canonicalize import (
     canonical_tokens,
     fold_tokens,
     fold_vocabulary,
+    is_bare_role,
+    takes_definite_article,
 )
 from wiki_creator.book_search import full_text, load_chapters
 from wiki_creator.entity_taxonomy import resolution_types
@@ -123,6 +125,13 @@ def load_determiners(language: str | None = None) -> tuple[str, ...]:
         import logging
         logging.warning("load_determiners: could not load cue_words for language %r: %s", language, exc)
         return ()
+
+
+def load_role_words(ctx: dict, language: str | None = None) -> frozenset[str]:
+    """Return the book's titles: its declared `classification.role_words` plus
+    the language's `person_cue_words`, the list alias-resolution reads."""
+    declared = (ctx.get("classification") or {}).get("role_words") or []
+    return frozenset(declared) | _extend_from_lang(frozenset(), "person_cue_words", language)
 
 
 JW_THRESHOLD = 0.92  # Jaro-Winkler threshold for orthographic variant matching
@@ -546,6 +555,7 @@ def build_clusters(
     language: str | None = None,
     seed: dict | None = None,
     book_text: str = "",
+    role_words: frozenset[str] = frozenset(),
 ) -> tuple[list[dict], dict]:
     """
     Cluster entities by name similarity using Union-Find.
@@ -558,6 +568,7 @@ def build_clusters(
 
     book_text (STU-781): the book's prose, read for couples introduced jointly
     ("M. et Mme Loiseau"), whose untitled spouse must not fold into the titled one.
+    Read too for the titles ``role_words`` does not list (STU-2276).
 
     Returns: (clusters_list, unclustered_entities)
     """
@@ -667,8 +678,40 @@ def build_clusters(
         clusters_list, unclustered, entities, title_prefixes, masculine_titles, feminine_titles,
         couples,
     )
+    _prefer_proper_names(
+        clusters_list, role_words, load_determiners(language), book_text, title_prefixes
+    )
     clusters_list.sort(key=lambda c: c["total_mentions"], reverse=True)
     return clusters_list, unclustered
+
+
+def _prefer_proper_names(
+    clusters: list[dict],
+    role_words: frozenset[str],
+    determiners: tuple[str, ...],
+    book_text: str,
+    title_prefixes: frozenset[str],
+) -> None:
+    """Rename a PERSON cluster that took a bare title over a proper name it holds
+    (STU-739's rule, STU-2276)."""
+    text = book_text.lower()
+
+    def is_title(name: str) -> bool:
+        if is_bare_role(name, role_words, determiners):
+            return True
+        # One word only: "Dodger" inside "the Artful Dodger" follows no "the", so
+        # testing both would demote the fuller name and keep the bare noun.
+        tokens = canonical_tokens(name, determiners)
+        return len(tokens) == 1 and takes_definite_article(tokens[0], text)
+
+    for cluster in clusters:
+        if cluster["type"] != "PERSON" or not is_title(cluster["canonical_candidate"]):
+            continue
+        proper = [m for m in cluster["all_mentions"] if not is_title(m)]
+        if proper:
+            cluster["canonical_candidate"] = max(
+                proper, key=lambda m: (_canonical_score(m, title_prefixes), m)
+            )
 
 
 def _apply_seed_unions(
@@ -1007,17 +1050,21 @@ def _book_inputs(ctx: dict) -> dict:
     # unit tests, pre-multi-tome pipelines).
     seed = {}
     book_text = ""
+    role_words = load_role_words(ctx, language)
     file_path = ctx.get("file_path")
     if file_path:
         paths = book_paths_from_epub(file_path)
         book_text = full_text(load_chapters(paths.processing))
-        seed = Registry.load_seed_table(paths.series_registry, load_determiners(language))
+        seed = Registry.load_seed_table(
+            paths.series_registry, load_determiners(language),
+            book_id=paths.processing.name, roles=role_words,
+        )
         if seed:
             print(
                 f"[entity-clustering] series seeding active: {len(seed)} known surfaces",
                 file=sys.stderr,
             )
-    return {"language": language, "seed": seed, "book_text": book_text}
+    return {"language": language, "seed": seed, "book_text": book_text, "role_words": role_words}
 
 
 def run_live_mode(*, book_yaml: str | None = None) -> None:

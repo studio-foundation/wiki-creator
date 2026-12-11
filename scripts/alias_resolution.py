@@ -17,7 +17,12 @@ import yaml
 from collections.abc import Callable
 
 from wiki_creator import studio_io
-from wiki_creator.canonicalize import canonical_key, fold_tokens, is_bare_role
+from wiki_creator.canonicalize import (
+    canonical_key,
+    fold_tokens,
+    is_bare_role,
+    takes_definite_article,
+)
 from wiki_creator.lang import load_lang_config, infer_language
 from wiki_creator.llm import ollama
 from wiki_creator.registry import EntityRecord, Registry
@@ -127,23 +132,6 @@ def _pick_snippets(entity: dict, persons_full: dict, n: int = 3) -> list[str]:
     return ordered[:n]
 
 
-def _takes_definite_article(name: str, contexts: str) -> bool:
-    """True when ``name``'s surface mostly appears preceded by "the" in context.
-
-    A common-noun role reads "the Sorcerer"; a proper name almost never takes a
-    definite article. This is the structural counterpart to ``is_bare_role`` —
-    it needs no ``role_words`` entry, so a title absent from the vocabulary
-    (``sorcerer``, ``keeper of the wicket``) is still demoted (STU-739).
-    Requires at least 2 occurrences so a single incidental "The X said" cannot
-    flip a real proper name.
-    """
-    low = name.lower()
-    total = contexts.count(low)
-    if total < 2:
-        return False
-    return contexts.count(f"the {low}") * 2 >= total
-
-
 def _pick_canonical_name(
     entity_a: dict,
     entity_b: dict,
@@ -166,7 +154,7 @@ def _pick_canonical_name(
         counts,
         key=lambda name: (
             # False (0) sorts before True (1) — proper names first
-            is_bare_role(name, role_words) or _takes_definite_article(name, combined_contexts),
+            is_bare_role(name, role_words) or takes_definite_article(name, combined_contexts),
             -counts[name],
             -len(name.split()),
             -len(name),
@@ -844,7 +832,10 @@ def main() -> None:
         persons_full = _load_persons_full(paths.processing)
         # Series seeding (STU-485): tome N starts from the identities
         # accumulated over tomes 1..N-1.
-        seed_lookup = Registry.load_seed_table(paths.series_registry, determiners)
+        seed_lookup = Registry.load_seed_table(
+            paths.series_registry, determiners,
+            book_id=paths.processing.name, roles=role_words,
+        )
         if seed_lookup:
             print(
                 f"[alias-resolution] series seeding active: "
