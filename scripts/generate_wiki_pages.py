@@ -793,7 +793,7 @@ def build_prompt(
         personality_rule = (
             f'\n- Write a "## {personality_title}" section whenever the excerpts ground '
             "character traits — how the character thinks, feels, reacts, or treats others. "
-            "This is a core section for a principal character. Biography and Personality "
+            "This is a core section for this character. Biography and Personality "
             "answer different questions: biography recounts what happens, personality names "
             "the disposition those actions reveal. Name each trait (e.g. curious, bold, "
             "indignant) and ground it in the character's behaviour, WITHOUT re-narrating the "
