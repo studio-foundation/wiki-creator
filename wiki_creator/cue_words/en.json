@@ -833,5 +833,14 @@
     "bloodline",
     "half-elf",
     "half-dwarf"
+  ],
+  "non_group_person_nouns": [
+    "people",
+    "persons",
+    "folk",
+    "folks",
+    "twins",
+    "pair",
+    "couple"
   ]
 }
