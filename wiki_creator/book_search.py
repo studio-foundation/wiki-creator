@@ -33,6 +33,7 @@ CONTEXT_CHARS = 300
 CONTEXT_WINDOW_TOKENS = 32768
 PASSAGE_TOKEN_BUDGET = CONTEXT_WINDOW_TOKENS // 4
 MAX_PASSAGE_CHARS = 800
+EXTRA_BUDGET_SHARE = 4  # `extra` passages take a quarter of the budget at most
 
 _PARAGRAPH_RE = re.compile(r"\n\s*\n")
 
@@ -213,7 +214,8 @@ def select_passages(
     pronoun (STU-763). Picked in rounds across chapters, latest chapter first in
     each round, paragraphs holding a slot ``keyword`` before the rest, until the
     next one would pass ``budget_tokens``. ``extra`` passages (`covering_passages`)
-    come between the keyword ones and the rest. Returned in book order. Deterministic:
+    come between the keyword ones and the rest, up to a quarter of the budget, unless
+    the character's own passage comes from the same paragraph. Returned in book order. Deterministic:
     the engine's per-item resume keys on this list.
     """
     pattern = _surface_pattern([name, *aliases])
@@ -230,7 +232,12 @@ def select_passages(
             ]
             for rank, (index, text) in enumerate(tiered):
                 candidates.append(((0 if tier else 2, rank, -order), (order, index), chapter_id, text))
-    candidates += [((1, rank, 0), *hit) for rank, hit in enumerate(extra)]
+    own, room = {position for _, position, _, _ in candidates}, budget_tokens // EXTRA_BUDGET_SHARE
+    for rank, (position, chapter_id, text) in enumerate(extra):
+        cost = estimate_tokens(text)
+        if position not in own and cost <= room:
+            room -= cost
+            candidates.append(((1, rank, 0), position, chapter_id, text))
     return _fill_budget(candidates, budget_tokens)
 
 
