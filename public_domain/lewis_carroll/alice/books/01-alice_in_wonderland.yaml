@@ -33,7 +33,6 @@ ner:
     - Pigeon
 
 coref: true
-workers: 1
 
 min_mentions_absolute: 3
 

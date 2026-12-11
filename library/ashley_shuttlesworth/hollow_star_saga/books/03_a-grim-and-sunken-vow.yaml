@@ -7,7 +7,6 @@ description: |
 file_path: library/ashley_shuttlesworth/hollow_star_saga/books/03_a-grim-and-sunken-vow.epub
 spacy_model: en_core_web_lg
 coref: false
-workers: 8
 novel_summary: |
   Reeling from betrayal and loss, the allies are scattered and the balance of the Courts has
   shifted for the worse. Arlo Jarsdel grapples with the true scope of her power and the vows that

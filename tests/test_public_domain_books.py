@@ -7,19 +7,14 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_coref_books_use_one_worker() -> None:
-    coref_books = []
-    for path in sorted(ROOT.glob("public_domain/*/*/books/*.yaml")):
-        book = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        if book.get("coref") is True:
-            coref_books.append((path.relative_to(ROOT), book.get("workers")))
+def test_no_book_yaml_carries_workers() -> None:
+    paths = [
+        *ROOT.glob("public_domain/*/*/books/*.yaml"),
+        *ROOT.glob("library/*/*/books/*.yaml"),
+        ROOT / ".studio" / "inputs" / "book.input.yaml",
+    ]
+    books = {p: yaml.safe_load(p.read_text(encoding="utf-8")) or {} for p in paths}
 
-    assert len(coref_books) >= 2, coref_books
-    # Each coref worker loads its own model, about 3 GB apiece (STU-2255).
-    assert [b for b in coref_books if b[1] != 1] == []
-
-
-def test_input_template_uses_one_worker() -> None:
-    template = ROOT / ".studio" / "inputs" / "book.input.yaml"
-    book = yaml.safe_load(template.read_text(encoding="utf-8"))
-    assert book["workers"] == 1
+    assert any(b.get("coref") is True for b in books.values())
+    # The worker count is a property of the machine, not the novel (STU-2260).
+    assert [p.relative_to(ROOT) for p, b in books.items() if "workers" in b] == []

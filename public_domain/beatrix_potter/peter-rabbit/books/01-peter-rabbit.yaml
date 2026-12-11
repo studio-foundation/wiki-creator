@@ -26,7 +26,6 @@ ner:
 # Cheap either way token-wise (local model, no LLM calls); text is 5370
 # chars so even the CPU-hardcoded device bug (nlp/CLAUDE.md) costs nothing.
 coref: true
-workers: 1
 
 # Default 3 drops "Mrs. Rabbit" (2 literal mentions: gives the garden warning,
 # tends Peter after his ordeal) — she is load-bearing despite the low count in

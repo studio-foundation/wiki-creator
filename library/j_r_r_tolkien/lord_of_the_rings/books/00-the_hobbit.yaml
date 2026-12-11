@@ -7,7 +7,6 @@ description: |
 file_path: library/j_r_r_tolkien/lord_of_the_rings/books/00-the_hobbit.epub
 spacy_model: en_core_web_lg
 coref: false
-workers: 8
 
 # Absolute pre-filter applied before clustering/classification:
 # entities with total mentions below this value are dropped early.

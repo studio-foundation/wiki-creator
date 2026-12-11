@@ -7,7 +7,6 @@ file_path: public_domain/victor_hugo/notre_dame_de_paris/books/01-notre_dame_de_
 spacy_model: fr_core_news_lg
 
 coref: false
-workers: 8
 
 min_mentions_absolute: 3
 

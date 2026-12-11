@@ -7,7 +7,6 @@ description: |
 file_path: library/ashley_shuttlesworth/hollow_star_saga/books/01_a-dark-and-hollow-star.epub
 spacy_model: en_core_web_lg
 coref: false
-workers: 8
 novel_summary: |
   In modern-day Toronto, a series of ironborn — half-fae, half-human outcasts — are turning up
   dead, their bodies drained by a killer harvesting the raw material for a philosopher's stone.

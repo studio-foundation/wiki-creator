@@ -6,7 +6,6 @@ language: en
 # The small English model is enough here, and avoids a 1 GB download.
 spacy_model: en_core_web_sm
 aliases: [novella]
-workers: 1
 
 # The text is tiny, so two mentions are already worth a page (default: 3).
 min_mentions_absolute: 2

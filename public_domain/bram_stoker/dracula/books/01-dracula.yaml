@@ -7,7 +7,6 @@ file_path: public_domain/bram_stoker/dracula/books/01-dracula.epub
 spacy_model: en_core_web_lg
 
 coref: false
-workers: 8
 
 min_mentions_absolute: 3
 

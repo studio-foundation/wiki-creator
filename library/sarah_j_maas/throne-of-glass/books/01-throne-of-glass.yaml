@@ -28,7 +28,6 @@ novel_summary: |
   but it's the gruff Captain Westfall who seems to understand her best. Then one of the other contestants turns up dead… quickly followed by another. Can 
   Celaena figure out who the killer is before she becomes a victim? As the young assassin investigates, her search leads her to discover a greater destiny than 
   she could possibly have imagined.
-workers: 8
 
 # Absolute pre-filter applied before clustering/classification:
 # entities with total mentions below this value are dropped early.

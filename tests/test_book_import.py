@@ -40,6 +40,7 @@ def test_render_yaml_minimal_no_summary():
     assert "file_path: library/a/b/books/01-b.epub" in out
     assert "novel_summary" not in out
     assert "spacy_model: en_core_web_lg" in out
+    assert "workers" not in out
 
 
 def test_render_yaml_with_summary_indents():
