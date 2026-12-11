@@ -8,7 +8,8 @@ call judges them, and every claim must be grounded in a verbatim quote.
 `ruler` and `residents` are asked here and not read off the relation graph, which
 only types PERSON pairs and has no residence or rule type.
 
-Every helper fails toward an omitted slot: all four are OPT.
+Every helper fails toward an omitted slot: all four are OPT. One exception: a lang
+pack without ``ruler_words`` or ``country_words`` turns that gate off.
 """
 
 from __future__ import annotations
