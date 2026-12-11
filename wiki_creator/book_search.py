@@ -75,6 +75,16 @@ def quote_surface(processing_dir: Path | str) -> str:
     )
 
 
+def quote_paragraphs(processing_dir: Path | str) -> list[str]:
+    """``quote_surface``'s text by paragraph, for a gate that reads a quote in context."""
+    return [
+        paragraph
+        for chapters in chapter_variants(processing_dir)
+        for text in chapters.values()
+        for paragraph in _PARAGRAPH_RE.split(str(text or ""))
+    ]
+
+
 def _read_chapters(path: Path) -> dict[str, str] | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
