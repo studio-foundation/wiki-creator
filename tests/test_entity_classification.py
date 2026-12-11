@@ -451,6 +451,65 @@ def test_normalize_entity_type_keeps_person_when_context_has_generic_geo_words()
     assert new_type == "PERSON"
 
 
+_EVENT_KEYWORDS = frozenset({"festival", "feast", "ceremony", "celebration", "eve"})
+_GEO_KEYWORDS = frozenset({"kingdom", "country", "land", "sea"})
+
+
+def _retype(name, entity_type, sentences, **kwargs):
+    registry = _pf({"entity_x": {"mentions_by_chapter": {"ch01": sentences}}})
+    entity = {"canonical_name": name, "type": entity_type, "source_ids": ["entity_x"], "aliases": []}
+    return _normalize_entity_type(entity, {entity_type: registry}, **kwargs)
+
+
+@pytest.mark.parametrize("sentence", [
+    "Every evening there was a celebration in Foxville.",
+    "The feast in Foxville followed the ceremony and the celebration.",
+])
+def test_normalize_place_is_not_retyped_event_from_its_context(sentence):
+    """STU-2273: a place where a party happens is still a place."""
+    assert _retype("Foxville", "PLACE", [sentence], event_keywords=_EVENT_KEYWORDS) == "PLACE"
+
+
+def test_normalize_place_named_after_an_event_word_becomes_event():
+    new_type = _retype(
+        "Lantern Festival", "PLACE",
+        ["The Lantern Festival ended with a feast."],
+        event_keywords=_EVENT_KEYWORDS,
+    )
+    assert new_type == "EVENT"
+
+
+def test_normalize_org_is_retyped_event_from_whole_words_in_its_context():
+    new_type = _retype(
+        "Lanternmas", "ORG",
+        ["The feast of Lanternmas followed the ceremony."],
+        event_keywords=_EVENT_KEYWORDS,
+    )
+    assert new_type == "EVENT"
+
+
+@pytest.mark.parametrize("sentence", [
+    "Several came to the celebration of Quox every evening.",
+    "Quox was seated on an island.",
+])
+def test_normalize_keywords_do_not_match_inside_other_words(sentence):
+    """STU-2273: `eve` is not in "every", `sea` is not in "seated"."""
+    new_type = _retype(
+        "Quox", "OTHER", [sentence],
+        geo_keywords=_GEO_KEYWORDS, event_keywords=_EVENT_KEYWORDS,
+    )
+    assert new_type == "OTHER"
+
+
+def test_normalize_concept_keywords_do_not_match_inside_other_words():
+    """STU-2273: one "wyrdmarks" is one concept hit, not one per keyword it contains."""
+    new_type = _retype(
+        "Quox", "PLACE", ["The wyrdmarks at Quox glowed."],
+        concept_keywords=frozenset({"wyrd", "wyrdmark", "wyrdmarks"}),
+    )
+    assert new_type == "PLACE"
+
+
 def test_canonicalize_role_entities_never_merges_a_role_into_its_co_occurrence_partner():
     """Co-occurrence is not identity (STU-549).
 
