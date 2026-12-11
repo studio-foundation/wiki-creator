@@ -111,7 +111,7 @@ mechanical fields; the load-bearing reader-authored ones (`ner.invented_names`,
 directly (pure aggregation, no `studio` shell-out) and accepts multiple run-ids
 so a failed run plus its completing resume merge into one report.
 `cache clean <book>` (STU-641) clears a book's caches so a
-re-run regenerates instead of replaying: `--llm` (default) removes the six
+re-run regenerates instead of replaying: `--llm` (default) removes the seven
 verdict JSONs plus the global `studio cache clean` map-cache, keeping extraction
 — the provider-comparison path (STU-622); `--all` wipes the book's whole
 `processing_output`/`wiki_inputs`/`output` too. A full destructive `wiki clean
@@ -157,7 +157,7 @@ studio run wiki-full --input-file <book.yaml> --live    # = make run
 the book yaml as each child's input:
 1. `wiki-extraction` — epub-parse, section-filter (pre/call/post), entity-extraction, entity-clustering, split-clusters
 2. `wiki-resolution` — chapter-summary, resolve-clusters, relationship-extraction, alias-resolution, alias-adjudication (pre/call/post), entity-classification, write-registry
-3. `wiki-preparation` — entity-status/affiliation/species and place-facts (each pre/call/post), discover-relationships, relation-reconciliation (pre/call/post, STU-754), classify-relationships, build-character-graph, build-event-layer, wiki-preparation
+3. `wiki-preparation` — entity-status/affiliation/species, place-facts and org-facts (each pre/call/post), discover-relationships, relation-reconciliation (pre/call/post, STU-754), classify-relationships, build-character-graph, build-event-layer, wiki-preparation
 4. `pages-export` — generate-wiki-pages, generate-book-synopsis, generate-event-pages, consolidate-editorial-stance, assemble, copyright-check, wiki-export
 
 A multi-tome series runs a fifth pipeline **once, after the tome loop** (STU-709):
