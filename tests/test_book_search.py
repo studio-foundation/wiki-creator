@@ -173,6 +173,20 @@ def test_selector_includes_a_coref_only_passage_once():
     assert [p["text"] for p in picked] == ["Brom rode north.", "Then Brom fell, and Brom was dead."]
 
 
+def test_selector_keeps_a_short_coref_passage_sharing_words_with_another_mention():
+    original = {"c1": "How fond the Duchess is of morals, said Alice.\n\nHow fond she is of morals!"}
+    resolved = {"c1": "How fond the Duchess is of morals, said Alice.\n\nHow fond the Duchess is of morals!"}
+    picked = select_passages(original, resolved, "the Duchess", [], STATUS_KEYWORDS)
+    assert [p["text"] for p in picked][1] == "How fond the Duchess is of morals!"
+
+
+def test_selector_ignores_a_resolved_chapter_with_another_paragraph_count():
+    original = {"c1": "Brom rode north.\n\nThen he fell."}
+    resolved = {"c1": "Brom rode north. Then Brom fell."}
+    picked = select_passages(original, resolved, "Brom", [], STATUS_KEYWORDS)
+    assert [p["text"] for p in picked] == ["Brom rode north."]
+
+
 def test_selector_prefers_keyword_passages_under_a_tight_budget():
     chapters = {"c1": "Brom rode north.\n\nBrom talked.\n\nBrom was buried at dawn."}
     [picked] = select_passages(

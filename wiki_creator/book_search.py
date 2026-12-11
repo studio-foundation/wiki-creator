@@ -32,12 +32,8 @@ CONTEXT_CHARS = 300
 CONTEXT_WINDOW_TOKENS = 32768
 PASSAGE_TOKEN_BUDGET = CONTEXT_WINDOW_TOKENS // 4
 MAX_PASSAGE_CHARS = 800
-# A resolved paragraph whose words are mostly an original mention paragraph's
-# is that paragraph with its pronouns rewritten, not new evidence.
-_DUPLICATE_OVERLAP = 0.5
 
 _PARAGRAPH_RE = re.compile(r"\n\s*\n")
-_WORD_RE = re.compile(r"\w+")
 
 
 def load_chapters(processing_dir: Path | str) -> dict[str, str]:
@@ -162,24 +158,23 @@ def _mentions(text: str, pattern: re.Pattern) -> list[tuple[int, str]]:
     return found
 
 
-def _words(text: str) -> set[str]:
-    return set(_WORD_RE.findall(fold_typography(text)))
-
-
 def _chapter_hits(
     original: dict[str, str], resolved: dict[str, str], pattern: re.Pattern
 ) -> list[tuple[int, str, list[tuple[int, str]]]]:
     """Per chapter, ``(order, chapter_id, [(paragraph_index, passage)])``: every
     paragraph matching ``pattern`` in the original text, plus each coref-resolved
-    paragraph matching it where the original only had a pronoun (STU-763)."""
+    paragraph matching it where the original only had a pronoun (STU-763).
+
+    Coref rewrites pronouns in place, so resolved paragraph ``i`` is original
+    paragraph ``i``. A chapter whose paragraph count differs is not that
+    rewrite (a stale ``chapters_resolved.json``), so it adds nothing."""
     chapters = []
     for order, chapter_id in enumerate(dict.fromkeys([*original, *resolved])):
-        found = _mentions(original.get(chapter_id, ""), pattern)
-        seen = [_words(text) for _, text in found]
-        for index, text in _mentions(resolved.get(chapter_id, ""), pattern):
-            words = _words(text)
-            if not any(len(words & other) >= _DUPLICATE_OVERLAP * len(words) for other in seen):
-                found.append((index, text))
+        text, rewritten = original.get(chapter_id, ""), resolved.get(chapter_id, "")
+        found = _mentions(text, pattern)
+        if len(_PARAGRAPH_RE.split(text)) == len(_PARAGRAPH_RE.split(rewritten)):
+            named = {index for index, _ in found}
+            found += [hit for hit in _mentions(rewritten, pattern) if hit[0] not in named]
         found.sort(key=lambda hit: hit[0])
         chapters.append((order, chapter_id, found))
     return chapters
