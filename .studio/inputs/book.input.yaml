@@ -7,7 +7,7 @@ description: |
 file_path: books/carlos-ruiz-zafon/le-jeu-de-lange.epub
 spacy_model: fr_core_news_lg
 coref: true
-workers: 8
+workers: 1
 
 # Absolute pre-filter applied before clustering/classification:
 # entities with total mentions below this value are dropped early.
