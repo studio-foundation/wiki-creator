@@ -91,12 +91,13 @@ def parse_place_verdict(
         person = grounded_name(claim.get("value"), person_quote, roster["PERSON"])
         if not person:
             return None
-        # Every person's title is out, "of" this place or not: "King Orrin of Surda"
-        # says who rules Surda, and it is not the person of the other quote.
+        # "Orrin ruled Surda" says who rules Surda, and it is not the other quote's person.
+        others = _untitled([s for s, owner in roster["PERSON"].items() if owner != person], titles)
         if (
-            quote_names_entity(person_quote, "", titled_surfaces(_surfaces(roster, person), titles))
+            not quote_names_entity(quote, "", sorted(others))
+            and quote_names_entity(person_quote, "", titled_surfaces(_surfaces(roster, person), titles))
             and quote_names_entity(quote, name, aliases)
-            and _states_rule(quote, list(roster["PERSON"]), [], lang)
+            and _states_rule(quote, _surfaces(roster, person), [name, *aliases], lang)
         ):
             return {"value": person, "quote": quote, "person_quote": person_quote}
         return None
@@ -180,8 +181,6 @@ def _without_titles(
     names = _untitled(person, titles)
     if not names:
         return text
-    if not place:
-        return re.sub(rf"\b{title_run}{_any(names)}(?!\w)", " ", text)
     of_place = rf"(?: {_any(connectors)})+ ?{_any(place)}(?!\w)"
     return re.sub(
         rf"\b{title_run}{_any(names)}(?!\w)(?:{of_place})?",

@@ -194,6 +194,11 @@ def test_a_ruler_is_kept_on_a_quote_for_the_place_and_one_for_the_person(person)
     assert facts["ruler"] == [{"value": person, "quote": GOVERNED, "person_quote": LONG_LIVE}]
 
 
+def test_another_persons_bare_title_alias_is_not_a_name():
+    quote = "Once a king or queen in Narnia, always a king or queen"
+    assert _two_quotes("Narnia", "Lucy", quote, LONG_LIVE, names=["Queen"])
+
+
 def test_two_quotes_the_model_swapped_still_prove_the_ruler():
     facts = _two_quotes("Narnia", "Lucy", LONG_LIVE, GOVERNED)
     assert facts["ruler"] == [{"value": "Lucy", "quote": GOVERNED, "person_quote": LONG_LIVE}]
@@ -217,8 +222,9 @@ def test_two_quotes_that_do_not_prove_the_ruler_are_rejected(place, person, quot
 
 @pytest.mark.parametrize("quote", [
     "The Spine was no home to King Orrin", "Men bowed to King Orrin of the Spine",
+    "Orrin ruled the Spine",
 ])
-def test_another_persons_title_does_not_say_the_place_is_ruled(quote):
+def test_a_place_another_person_rules_proves_nothing(quote):
     assert _two_quotes("Spine", "Galbatorix", quote, NAMES_KING, names=["Orrin"]) == {}
 
 
