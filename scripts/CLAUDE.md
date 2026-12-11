@@ -73,7 +73,7 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   too (STU-2279); "M. de X" is no rank, since M. de X can be the count of X.
   An unmarried woman's title (`mlle`, `miss`, `señorita`) is a rank too
   (STU-2278/2283): "Mr. and Miss Dufour" are no couple. `person_facts` reads
-  both rank lists as gender words, so a moved title still states a gender.
+  `feminine_ranks` as female gender words, so a moved title still states a gender.
 
 
 - A species is not a role (STU-559): `pure_title` merged **the Shade into a sword
