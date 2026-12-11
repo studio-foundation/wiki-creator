@@ -8,7 +8,8 @@ call judges them, and every claim must be grounded in a verbatim quote.
 `ruler` and `residents` are asked here and not read off the relation graph, which
 only types PERSON pairs and has no residence or rule type.
 
-Every helper fails toward an omitted slot: all four are OPT.
+Every helper fails toward an omitted slot: all four are OPT. One exception: a lang
+pack without ``ruler_words`` or ``country_words`` turns that gate off.
 """
 
 from __future__ import annotations
@@ -82,9 +83,10 @@ def parse_place_verdict(
             if not quote:
                 continue
             person = grounded_name(claim.get("value"), quote, roster["PERSON"])
-            if fact == "ruler" and person and not any(quote_names_value(quote, w) for w in ruler_words):
-                continue
-            if person:
+            unstated = fact == "ruler" and ruler_words and not any(
+                quote_names_value(quote, w) for w in ruler_words
+            )
+            if person and not unstated:
                 people.setdefault(person, {"value": person, "quote": quote})
         if people:
             facts[fact] = list(people.values())

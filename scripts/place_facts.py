@@ -81,6 +81,8 @@ def resolve_verdicts(
 def _without_false_countries(verdicts: dict[str, dict], country_words: list[str]) -> dict[str, dict]:
     """Drop a ``country`` this book calls something else: a city is not a country,
     however truly the place lies in it (STU-2240)."""
+    if not country_words:
+        return verdicts
     kept: dict[str, dict] = {}
     for place, facts in verdicts.items():
         kind = verdicts.get(facts.get("country", {}).get("value"), {}).get("type")

@@ -600,6 +600,7 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   pack's `ruler_words` (STU-2240: a quote that only names both was the whole error
   on the first live run). A `country` whose own `type` verdict is not one of
   `country_words` is dropped too: the Palace lies in the Emerald City, a city.
+  A lang pack without either list (Spanish today) turns that list's gate off.
 
 
 - **PERSON facts share the PLACE facts' shape (STU-783).** `person-facts` fills

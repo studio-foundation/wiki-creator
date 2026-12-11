@@ -596,6 +596,8 @@
     "baron", "baronne", "comte", "comtesse", "empereur", "impératrice",
     "souverain", "souveraine", "monarque", "chef", "cheffe", "maire",
     "gouverneur", "gouverneure", "président", "présidente", "dirige", "dirigeait",
+    "dirigent", "dirigeaient", "diriger", "dirigea", "dirigèrent",
+    "régna", "régnèrent", "gouverna", "gouvernèrent",
     "règne", "règnent", "régnait", "régnaient", "régner", "gouverne",
     "gouvernent", "gouvernait", "gouvernaient", "gouverner", "trône",
     "couronné", "couronnée"
