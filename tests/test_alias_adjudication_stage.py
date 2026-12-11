@@ -363,6 +363,9 @@ ROAD_PROSE = {
     "friends": "my new friends: the shaggy man, and Polly the Rainbow's Daughter, and Toto.",
     "bound": "Nick Chopper, the Emperor of the Winkies, was certainly a remarkable person.",
     "waltz": "a waltz in honor of Nick Chopper by King Dox.",
+    "fight": "Nick Chopper and King Dox stopped fighting immediately.",
+    "promise": "I promised Nick Chopper of the Winkies and King Dox of Foxville a party.",
+    "callme": "\"Call me Polly,\" said Polychrome.",
     "castle": "The Emperor was proud of his new tin castle.",
     "fox": "\"We ought to be going,\" for he did not know what the King might do to Polychrome.",
     "donkey": "This polite speech pleased the King very much, and Nick Chopper laughed.",
@@ -377,10 +380,10 @@ ROAD = [
 ]
 ROAD_MENTIONS = {
     "persons": {
-        "r1": ("Polychrome", {"C1": ["dance", "caption", "laugh"]}),
+        "r1": ("Polychrome", {"C1": ["dance", "caption", "laugh", "callme"]}),
         "r2": ("Polly", {"C2": ["friends", "court"]}),
         "r3": ("The Rainbow's Daughter", {"C1": ["dance", "caption"], "C2": ["friends"]}),
-        "r4": ("Nick Chopper", {"C2": ["bound", "waltz"]}),
+        "r4": ("Nick Chopper", {"C2": ["bound", "waltz", "fight", "promise"]}),
         "r6": ("King", {"C1": ["fox"], "C2": ["donkey"]}),
     },
     "orgs": {"r5": ("Emperor", {"C2": ["bound", "castle"]})},
@@ -482,6 +485,28 @@ def test_a_second_merge_of_a_name_needs_a_quote_that_binds(monkeypatch, road_boo
     merged = next(e for e in result["entities"] if "Nick Chopper" in e["aliases"])
     assert "Emperor" in merged["aliases"] and "King Dox" not in merged["aliases"]
     assert "already merged" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("key", ["fight", "promise"])
+def test_a_quote_that_lists_the_two_names_merges_nothing(monkeypatch, road_book, capsys, key):
+    """Both shapes merged on a live run (STU-2275): they name both sides, as STU-2009 asks."""
+    result = _run(monkeypatch, _payload(road_book[0], ROAD, verdict={"merge": [
+        _merge("Nick Chopper", "King Dox", ROAD_PROSE[key]),
+    ]}))
+    assert {"Nick Chopper", "King Dox"} <= set(_names(result))
+    assert "lists them as two people" in capsys.readouterr().err
+
+
+def test_a_second_merge_holds_on_a_shown_passage_that_binds_the_pair(monkeypatch, road_book):
+    """The judge's quote names Polychrome alone; the caption it was shown binds the two."""
+    result = _run(monkeypatch, _payload(road_book[0], ROAD, verdict={"merge": [
+        _merge("Polly", "The Rainbow's Daughter", ROAD_PROSE["friends"]),
+        _merge("Polychrome", "Polly", ROAD_PROSE["callme"]),
+        _merge("Polychrome", "The Rainbow's Daughter", ROAD_PROSE["laugh"]),
+    ]}))
+    merged = [e for e in result["entities"] if "Polly" in e["aliases"]]
+    assert len(merged) == 1
+    assert {"Polychrome", "The Rainbow's Daughter"} <= set(merged[0]["aliases"])
 
 
 def test_a_title_merges_with_one_character_only(monkeypatch, road_book, capsys):

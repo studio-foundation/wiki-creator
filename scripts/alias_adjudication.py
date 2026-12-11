@@ -169,6 +169,29 @@ def _self_introduced(quote: str, sides: dict[str, list[str]], lang_cfg: dict) ->
     )
 
 
+def _coordinated(quote: str, sides: dict[str, list[str]], lang_cfg: dict) -> bool:
+    """True when the quote joins the two names with "and": it lists two people.
+
+    "Bert and Bill stopped fighting" and "King Dox of Foxville and King Kik-a-bray"
+    both name the two sides, so the STU-2009 gate let them merge (STU-2275).
+    """
+    connectors = {c.casefold() for c in lang_cfg.get("coordination_connectors", [])}
+    side_a, side_b = (
+        "|".join(re.escape(s) for s in sorted(set(names), key=len, reverse=True))
+        for names in sides.values()
+    )
+    pair = re.compile(
+        rf"(?<!\w)(?:{side_a})(?!\w)(.{{0,60}}?)(?<!\w)(?:{side_b})(?!\w)"
+        rf"|(?<!\w)(?:{side_b})(?!\w)(.{{0,60}}?)(?<!\w)(?:{side_a})(?!\w)",
+        re.IGNORECASE | re.DOTALL,
+    )
+    return any(
+        "&" in between or connectors.intersection(re.findall(r"\w+", between.casefold()))
+        for match in pair.finditer(quote)
+        for between in match.groups() if between is not None
+    )
+
+
 def _binds(quote: str, sides: dict[str, list[str]], lang_cfg: dict) -> bool:
     """True when the quote says the two names are one, beyond naming them both."""
     side_a, side_b = sides.values()
@@ -214,8 +237,9 @@ def _apply_merges(
 ) -> list[dict]:
     """Fold each merge pair into one entity, keeping roster order.
 
-    A name merges a second time (Polychrome, Polly and the Rainbow's Daughter are one
-    character) only on a quote that binds the pair, and never when it is a bare title:
+    A quote that joins the two names with "and" lists two people. A name merges a
+    second time (Polychrome, Polly and the Rainbow's Daughter are one character) only
+    on a quote or a shown passage that binds the pair, and never when it is a bare title:
     a title that names two others names two people. A merge whose quote does not name both sides is
     skipped (STU-2009): a sentence naming one of them cannot bind the two. Another
     shown passage that does bind them stands in for it (STU-2275).
@@ -229,9 +253,12 @@ def _apply_merges(
     surfaces = {name: [name, *e.get("aliases", [])] for name, e in by_name.items()}
 
     def binds(merge: dict) -> bool:
-        return _binds(
-            merge["quote"], {name: surfaces[name] for name in (merge["a"], merge["b"])}, lang_cfg
-        )
+        pair = {name: surfaces[name] for name in (merge["a"], merge["b"])}
+        return _binds(merge["quote"], pair, lang_cfg) or binding_passage(
+            *pair.values(),
+            [*snippets.get(merge["a"], []), *snippets.get(merge["b"], [])],
+            lang_cfg.get("determiners", []),
+        ) is not None
 
     merged_by_name: dict[str, dict] = {}
     for merge in sorted(merges, key=lambda m: not binds(m)):
@@ -263,6 +290,13 @@ def _apply_merges(
             continue
         sides = {name: surfaces[name] for name in (name_a, name_b)}
         quote = merge["quote"]
+        if not _binds(quote, sides, lang_cfg) and _coordinated(quote, sides, lang_cfg):
+            print(
+                f"[alias-adjudication] skipping {name_a} = {name_b}: "
+                "the quote lists them as two people",
+                file=sys.stderr,
+            )
+            continue
         unnamed = _unnamed_sides(quote, sides, lang_cfg)
         if unnamed:
             quote = binding_passage(

@@ -304,6 +304,10 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   share a passage. One character may hold three names, so a name merges twice, but the
   second time only on a quote that binds the pair; without that the first live run merged
   the Wogglebug's degree (`T. E.`) into Nick Chopper.
+  Repeated live runs (three on Claude, three on the local model, per book) found one
+  more hole the STU-2009 gate leaves open: a quote that lists the two names ("Bert and
+  Bill stopped fighting", "King Dox of Foxville and King Kik-a-bray") names both sides,
+  so it merged. A quote that joins them with a coordination connector now merges nothing.
 
 
 - Entity status (STU-488, retrieval mechanism replaced by STU-753 then STU-2018,
