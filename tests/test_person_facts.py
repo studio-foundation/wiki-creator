@@ -140,6 +140,7 @@ def test_both_packs_supply_every_gated_word_list(lang):
     cfg = load_lang_config(lang)
     assert all(cfg["person_fact_words"][f] for f in ("male", "female", "age", "hair", "eyes", "residence"))
     assert cfg["eye_colours"]
+    assert cfg["animal_kinds"]
     # A gender word is in nearly every passage: as a keyword it would rank none.
     assert not set(cfg["person_fact_words"]["male"]) & set(passage_keywords(cfg))
 
@@ -154,6 +155,36 @@ ROWS = [{"name": "Maren", "aliases": []}, {"name": "Tobin", "aliases": []}]
 ])
 def test_no_usable_result_states_nothing(map_output):
     assert resolve_verdicts(ROWS, map_output, BOOK_TEXT, PLACES, EN) == {}
+
+
+HENRY = "Dorothy lived with Uncle Henry, who was a farmer, and Aunt Em, who was the farmer's wife."
+TOTO_FACTS = "\n".join([TOTO, HENRY])
+
+
+def test_an_occupation_that_is_the_characters_kind_is_dropped():
+    # STU-2252: Toto's "dog" is what he is, not his work.
+    rows = [{"name": "Toto", "aliases": []}, {"name": "Uncle Henry", "aliases": []}]
+    map_output = {"results": [
+        {"index": 0, "status": "success", "output": {"occupation": {"value": "dog", "quote": TOTO}}},
+        {"index": 1, "status": "success", "output": {"occupation": {"value": "farmer", "quote": HENRY}}},
+    ]}
+    verdicts = resolve_verdicts(rows, map_output, TOTO_FACTS, {}, EN)
+    assert "Toto" not in verdicts
+    assert verdicts["Uncle Henry"]["occupation"]["value"] == "farmer"
+
+
+def test_an_occupation_that_is_the_species_verdict_is_dropped():
+    quote = "Garzhvog was an Urgal, and a war chief among them."
+    reply = {"occupation": {"value": "Urgal", "quote": quote}}
+    assert parse_person_verdict(reply, "Garzhvog", [], quote, {}, EN, species="Urgal") == {}
+    assert parse_person_verdict(reply, "Garzhvog", [], quote, {}, EN)["occupation"]["value"] == "Urgal"
+
+
+def test_a_french_occupation_is_kept():
+    quote = "M. Carré-Lamadon, propriétaire de trois filatures, était un homme considérable."
+    reply = {"occupation": {"value": "propriétaire de trois filatures", "quote": quote}}
+    facts = parse_person_verdict(reply, "M. Carré-Lamadon", [], quote, {}, load_lang_config("fr"))
+    assert facts["occupation"]["value"] == "propriétaire de trois filatures"
 
 
 def test_results_fold_by_index():

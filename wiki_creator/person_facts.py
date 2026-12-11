@@ -49,6 +49,7 @@ def parse_person_verdict(
     book_text: str,
     places: dict[str, str],
     lang_cfg: dict,
+    species: str = "",
 ) -> dict:
     """This character's verified facts, from the agent's reply; ``{}`` when none holds.
 
@@ -56,7 +57,9 @@ def parse_person_verdict(
     quote must be verbatim in the book and name this character. A text fact must be
     named by its quote; a residence must be on the PLACE roster (``places``, folded
     surface -> canonical name), which is what makes it a live link. A gender's quote
-    must hold a word of that gender, and an eye value a colour word.
+    must hold a word of that gender, and an eye value a colour word. An occupation
+    is not the character's kind: its ``species`` verdict, a species marker or an
+    animal (STU-2252: Toto's "dog").
     """
     if isinstance(payload, str):
         try:
@@ -74,6 +77,12 @@ def parse_person_verdict(
 
     def holds_one_of(quote: str, words: list[str]) -> bool:
         return any(_holds_word(quote, word) for word in words)
+
+    kinds = {
+        normalize(word)
+        for word in [species, *lang_cfg.get("species_markers", []), *lang_cfg.get("animal_kinds", [])]
+        if word
+    }
 
     facts: dict = {}
     for fact in PERSON_FACTS:
@@ -93,6 +102,8 @@ def parse_person_verdict(
             grounded = holds_one_of(quote, gender_words.get(value, []))
         elif fact == "eyes":
             grounded = quote_names_value(quote, value) and holds_one_of(value, lang_cfg.get("eye_colours", []))
+        elif fact == "occupation":
+            grounded = quote_names_value(quote, value) and normalize(value) not in kinds
         elif fact == "residence":
             value = grounded_name(value, quote, places) or ""
             grounded = bool(value)
