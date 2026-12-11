@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from pathlib import Path
 
 from wiki_creator.chapters import chapter_number
@@ -202,7 +203,7 @@ def select_passages(
     aliases: list[str],
     keywords: list[str],
     *,
-    extra: list[tuple] = (),
+    extra: Sequence[tuple] = (),
     budget_tokens: int = PASSAGE_TOKEN_BUDGET,
 ) -> list[dict]:
     """The passages one verdict call reads about one character (STU-2018).
