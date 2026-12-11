@@ -1,0 +1,13 @@
+name: person-facts-item
+version: 1
+schema:
+  required_fields:
+    - gender
+    - age
+    - occupation
+    - residence
+    - hair
+    - eyes
+# Each is {value, quote}. An ungrounded claim is discarded by the caller
+# (scripts/person_facts.py), not rejected here: a hallucinated fact must not fail a
+# run, it must render nothing.

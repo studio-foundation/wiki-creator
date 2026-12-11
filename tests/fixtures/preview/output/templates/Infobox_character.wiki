@@ -11,6 +11,18 @@
 |-
 | '''Death''' || {{{death|}}}
 |-
+| '''Gender''' || {{{gender|}}}
+|-
+| '''Age''' || {{{age|}}}
+|-
+| '''Hair''' || {{{hair|}}}
+|-
+| '''Eyes''' || {{{eyes|}}}
+|-
+| '''Occupation''' || {{{occupation|}}}
+|-
+| '''Residence''' || {{{residence|}}}
+|-
 | '''Species''' || {{{species|}}}
 |-
 | '''Affiliation''' || {{{affiliation|}}}

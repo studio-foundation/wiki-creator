@@ -12,6 +12,12 @@ labels:
   apparition:     Apparition
   status:         Statut
   death:          Décès
+  gender:         Genre
+  age:            Âge
+  hair:           Cheveux
+  eyes:           Yeux
+  occupation:     Profession
+  residence:      Résidence
   species:        Espèce
   affiliation:    Affiliation
   titles:         Titres
@@ -56,6 +62,8 @@ chrome:
   status_missing:  Disparu
   status_unknown:  Inconnu
   status_undead:   Mort-vivant
+  gender_male:     Masculin
+  gender_female:   Féminin
   death_by_at:     "Tué par {agent} à {place}"
   death_by:        "Tué par {agent}"
   death_at:        "Mort à {place}"

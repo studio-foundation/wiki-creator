@@ -28,6 +28,12 @@ labels:
   apparition:     Appearance
   status:         Status
   death:          Death
+  gender:         Gender
+  age:            Age
+  hair:           Hair
+  eyes:           Eyes
+  occupation:     Occupation
+  residence:      Residence
   species:        Species
   affiliation:    Affiliation
   titles:         Titles
@@ -82,6 +88,9 @@ chrome:
   status_missing:  Missing
   status_unknown:  Unknown
   status_undead:   Undead
+  # STU-783: the `gender` infobox slot's enum (wiki_creator/person_facts.py).
+  gender_male:     Male
+  gender_female:   Female
   death_by_at:     "Killed by {agent} at {place}"
   death_by:        "Killed by {agent}"
   death_at:        "Died at {place}"
