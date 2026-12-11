@@ -1295,3 +1295,59 @@ def test_load_seed_table_forwards_the_book_and_the_roles(tmp_path):
     _oz_registry().save(path)
     table = Registry.load_seed_table(path, ["the"], book_id="05-road", roles=["queen"])
     assert set(table) == {"queen of ev"}
+
+
+# --- A re-run tome undoes its own merge (STU-2281) ---------------------------
+
+
+def test_accumulate_rerun_tome_splits_its_own_wrong_merge():
+    series = Registry()
+    series.accumulate(_book_registry("03-ozma", [
+        {"canonical": "King of Ev", "aliases": ["Queen of Ev"]},
+    ]))
+    delta = series.accumulate(_book_registry("03-ozma", [
+        {"canonical": "King of Ev"},
+        {"canonical": "Queen of Ev"},
+    ]))
+    series.validate()
+    assert delta["aliases_removed"] == {"king_of_ev": ["Queen of Ev"]}
+    assert [(r.entity_id, r.aliases) for r in series.entities] == [
+        ("king_of_ev", ["King of Ev"]),
+        ("queen_of_ev", ["Queen of Ev"]),
+    ]
+    king = series.lookup("King of Ev")
+    assert all(series.decisions[d].inputs[1] != "queen_of_ev" for d in king.decisions)
+    referenced = {d for r in series.entities for d in r.decisions}
+    assert set(series.decisions) == referenced
+
+
+def test_accumulate_rerun_keeps_an_alias_another_tome_supports():
+    series = Registry()
+    series.accumulate(_book_registry("03-ozma", [
+        {"canonical": "King of Ev", "aliases": ["Queen of Ev"]},
+    ]))
+    series.accumulate(_book_registry("04-dorothy", [
+        {"canonical": "Queen of Ev", "aliases": ["King of Ev"]},
+    ]))
+    delta = series.accumulate(_book_registry("03-ozma", [
+        {"canonical": "King of Ev"},
+        {"canonical": "Queen of Ev"},
+    ]))
+    series.validate()
+    assert delta["aliases_removed"] == {}
+    assert len(series.entities) == 1
+    assert series.entities[0].entity_id == "king_of_ev"
+    assert series.entities[0].aliases == ["King of Ev", "Queen of Ev"]
+
+
+def test_accumulate_rerun_of_a_merge_is_idempotent():
+    series = Registry()
+    book = _book_registry("03-ozma", [
+        {"canonical": "King of Ev", "aliases": ["Queen of Ev"]},
+    ])
+    series.accumulate(book)
+    once = series.to_dict()
+    delta = series.accumulate(book)
+    series.validate()
+    assert series.to_dict() == once
+    assert delta["aliases_removed"] == {}
