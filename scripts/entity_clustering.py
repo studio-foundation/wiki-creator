@@ -251,7 +251,7 @@ def find_joint_honorific_surnames(
     def opens_name(k: int) -> bool:
         raw = tokens[k][1]
         elided = _ELISION_RE.match(raw)
-        return raw[0].isupper() or bool(elided and elided[1] in particles)
+        return raw[0].isupper() or bool(elided and elided[1] in particles and raw[elided.end()].isupper())
 
     def is_given_name(k: int) -> bool:
         raw = tokens[k][1]

@@ -702,6 +702,7 @@ def test_find_joint_honorific_surnames_given_name(language, text, expected):
 @pytest.mark.parametrize("language, text, expected", [
     ("fr", "le comte et la comtesse parurent", {}),
     ("fr", "le comte et la comtesse de parurent", {}),
+    ("fr", "le comte et la comtesse d'abord", {}),
     ("en", 'Mr. and Mrs. Swyne!"', {"swyne": ("Mr. Swyne", "Mrs. Swyne")}),
     ("en", '"Mr. and Mrs. Swyne!"', {"swyne": ("Mr. Swyne", "Mrs. Swyne")}),
     ("en", "“Mr. and Mrs. Swyne!”", {"swyne": ("Mr. Swyne", "Mrs. Swyne")}),
