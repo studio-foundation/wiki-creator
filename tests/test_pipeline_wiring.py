@@ -134,6 +134,7 @@ def test_wiki_preparation_wires_the_entity_trio_as_pre_call_post() -> None:
         ("entity-affiliation-verdict", "entity-affiliation-verdicts"),
         ("entity-species-verdict", "entity-species-verdicts"),
         ("place-facts-verdict", "place-facts-verdicts"),
+        ("org-facts-verdict", "org-facts-verdicts"),
     ]:
         call = by_call[verdict]
         assert call["pipeline"] == item_pipeline
@@ -141,7 +142,7 @@ def test_wiki_preparation_wires_the_entity_trio_as_pre_call_post() -> None:
         assert "needs_verdict" in call["condition"]
 
 
-@pytest.mark.parametrize("stage", ["entity-status", "entity-affiliation", "entity-species", "place-facts"])
+@pytest.mark.parametrize("stage", ["entity-status", "entity-affiliation", "entity-species", "place-facts", "org-facts"])
 def test_entity_trio_items_are_single_shot_over_passages(stage: str) -> None:
     """STU-2018: the passages ride in the map item (so per-item resume keys on
     them), and the item call has no tool loop to bound or prove."""
