@@ -43,6 +43,7 @@ FALLBACK_LANG = "en"
 _PACK_DOCS = "docs/adding-a-language.md"
 
 
+@lru_cache(maxsize=None)
 def load_base_template(path: str | Path | None = None) -> dict:
     p = Path(path) if path else DEFAULT_BASE_PATH
     with open(p, encoding="utf-8") as f:
