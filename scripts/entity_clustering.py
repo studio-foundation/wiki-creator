@@ -216,35 +216,44 @@ def find_joint_honorific_surnames(
     masculine_titles: frozenset[str] = MASCULINE_TITLES,
     feminine_titles: frozenset[str] = FEMININE_TITLES,
     name_connectors: frozenset[str] = frozenset(),
-) -> frozenset[str]:
+) -> dict[str, tuple[str, str]]:
     """Folded surnames the text introduces as a couple ("M. et Mme Loiseau",
-    "Mr. and Mrs. Beaver"): two opposite-gender titles joined by a connector.
-    A name connector may precede the second title and the surname ("le comte et
-    la comtesse de Bréville")."""
+    "Mr. and Mrs. Beaver"): two opposite-gender titles joined by a connector,
+    each mapped to the (husband, wife) names the introduction gives them
+    ("M. Loiseau", "Mme Loiseau"). A name connector may precede the second
+    title and the surname ("le comte et la comtesse de Bréville")."""
     masculine, feminine = fold_vocabulary(masculine_titles), fold_vocabulary(feminine_titles)
     connectors, particles = fold_vocabulary(connectors), fold_vocabulary(name_connectors)
-    tokens = fold_tokens(text)
+    tokens = [(folded[0], raw) for raw in text.split() if (folded := fold_tokens(raw))]
 
     def skip_particles(j: int) -> int:
-        while j < len(tokens) and tokens[j] in particles:
+        while j < len(tokens) and tokens[j][0] in particles:
             j += 1
         return j
 
-    found = set()
+    found: dict[str, tuple[str, str]] = {}
     for i in range(len(tokens) - 1):
-        a, conj = tokens[i], tokens[i + 1]
+        a, conj = tokens[i][0], tokens[i + 1][0]
         if conj not in connectors:
             continue
         j = skip_particles(i + 2)
         if j >= len(tokens):
             continue
-        b = tokens[j]
-        if not ((a in masculine and b in feminine) or (a in feminine and b in masculine)):
+        b = tokens[j][0]
+        if a in masculine and b in feminine:
+            husband, wife = tokens[i][1], tokens[j][1]
+        elif a in feminine and b in masculine:
+            husband, wife = tokens[j][1], tokens[i][1]
+        else:
             continue
-        j = skip_particles(j + 1)
-        if j < len(tokens):
-            found.add(tokens[j])
-    return frozenset(found)
+        k = skip_particles(j + 1)
+        if k < len(tokens):
+            name = " ".join(raw for _, raw in tokens[j + 1:k + 1]).rstrip(",.;:!?»)")
+            found.setdefault(
+                tokens[k][0],
+                (f"{husband[:1].upper()}{husband[1:]} {name}", f"{wife[:1].upper()}{wife[1:]} {name}"),
+            )
+    return found
 
 
 def is_single_given_name(tokens: list[str]) -> bool:
@@ -576,7 +585,7 @@ def build_clusters(
     couples = find_joint_honorific_surnames(
         book_text, _extend_from_lang(frozenset(), "coordination_connectors", language),
         masculine_titles, feminine_titles, name_connectors,
-    ) if book_text else frozenset()
+    ) if book_text else {}
     clusters_list, unclustered = split_conflicting_first_names(
         clusters_list, unclustered, entities, title_prefixes, masculine_titles, feminine_titles,
         couples,
@@ -667,7 +676,7 @@ def split_conflicting_first_names(
     title_prefixes: frozenset[str] = TITLE_PREFIXES,
     masculine_titles: frozenset[str] = MASCULINE_TITLES,
     feminine_titles: frozenset[str] = FEMININE_TITLES,
-    couples: frozenset[str] = frozenset(),
+    couples: dict[str, tuple[str, str]] | None = None,
 ) -> tuple[list[dict], dict]:
     """
     Rule 2 post-processing: split clusters where multiple full-name entities
@@ -686,10 +695,15 @@ def split_conflicting_first_names(
     - A surname in `couples` (introduced jointly, "M. et Mme Loiseau") whose
       cluster has bare-surname entities titled for one gender only splits the
       untitled ones off as the other spouse (STU-781).
+    - An untitled single PERSON with a `couples` surname (nothing clustered
+      with it, so no titled spouse exists) becomes both spouses, named as the joint introduction names
+      them (STU-2253: spaCy yields only bare "Bréville" for "le comte et la
+      comtesse de Bréville"). Both keep its source id.
     - If it's a tie, log a warning to stderr.
     - New sub-clusters get reassigned cluster_ids.
     """
     masculine_titles, feminine_titles = fold_vocabulary(masculine_titles), fold_vocabulary(feminine_titles)
+    couples = couples or {}
     new_clusters = []
     cluster_counter = [0]
 
@@ -792,13 +806,26 @@ def split_conflicting_first_names(
                 new_clusters.append(_make_cluster(next_cluster_id(), fem_group, entities, title_prefixes))
             elif (
                 neutral_eids and not full_name_eids and bool(masc_eids) != bool(fem_eids)
-                and bare_surnames & couples
+                and bare_surnames & couples.keys()
             ):
                 new_clusters.append(_make_cluster(next_cluster_id(), masc_eids + fem_eids, entities, title_prefixes))
                 new_clusters.append(_make_cluster(next_cluster_id(), neutral_eids, entities, title_prefixes))
             else:
                 # No conflict found — re-assign a fresh cluster_id for consistency
                 new_clusters.append(_make_cluster(next_cluster_id(), cluster["entity_ids"], entities, title_prefixes))
+
+    for eid, entity in list(unclustered.items()):
+        mention = entity["raw_mentions"][0] if entity.get("raw_mentions") else ""
+        surname, firsts = extract_surname_and_firstname(mention, title_prefixes)
+        if (
+            entity.get("type") != "PERSON" or firsts or surname not in couples
+            or extract_leading_titles(mention, title_prefixes)
+        ):
+            continue
+        del unclustered[eid]
+        for name in couples[surname]:
+            spouse = _make_cluster(next_cluster_id(), [eid], entities, title_prefixes)
+            new_clusters.append({**spouse, "canonical_candidate": name, "all_mentions": [name]})
 
     return new_clusters, unclustered
 

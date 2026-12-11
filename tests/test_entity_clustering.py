@@ -648,7 +648,10 @@ def test_find_joint_honorific_surnames():
     )
     masc, fem = load_masculine_titles("fr"), load_feminine_titles("fr")
     text = "M. et Mme Loiseau, Madame et Monsieur Follenvie, M. Cornudet et Boule de Suif."
-    assert find_joint_honorific_surnames(text, frozenset({"et"}), masc, fem) == {"loiseau", "follenvie"}
+    assert find_joint_honorific_surnames(text, frozenset({"et"}), masc, fem) == {
+        "loiseau": ("M. Loiseau", "Mme Loiseau"),
+        "follenvie": ("Monsieur Follenvie", "Madame Follenvie"),
+    }
 
 
 def test_find_joint_honorific_surnames_noble_titles_and_particle():
@@ -660,7 +663,10 @@ def test_find_joint_honorific_surnames_noble_titles_and_particle():
     )
     masc, fem, particles = load_masculine_titles("fr"), load_feminine_titles("fr"), load_name_connectors("fr")
     text = "le comte et la comtesse de Bréville, M. et Mme de Bréville, le baron et la baronne d'Avray."
-    assert find_joint_honorific_surnames(text, frozenset({"et"}), masc, fem, particles) == {"breville", "davray"}
+    assert find_joint_honorific_surnames(text, frozenset({"et"}), masc, fem, particles) == {
+        "breville": ("Comte de Bréville", "Comtesse de Bréville"),
+        "davray": ("Baron d'Avray", "Baronne d'Avray"),
+    }
 
 
 def test_build_clusters_noble_joint_intro_splits_untitled_spouse():
@@ -676,6 +682,24 @@ def test_build_clusters_noble_joint_intro_splits_untitled_spouse():
     )
     clusters, unclustered = build_clusters(entities, language="fr", book_text=text)
     assert _cluster_of(clusters, unclustered, "e_mme") != _cluster_of(clusters, unclustered, "e_bare")
+
+
+def test_build_clusters_joint_intro_splits_lone_untitled_single():
+    """STU-2253: on the real book spaCy yields only bare `Bréville`, a single
+    no titled spouse conflicts with; the joint intro makes it both spouses."""
+    entities = {
+        "e_bare": {"type": "PERSON", "raw_mentions": ["Bréville"], "first_seen": "ch01", "mention_count": 4},
+        "e_bds":  {"type": "PERSON", "raw_mentions": ["Boule de Suif"], "first_seen": "ch01", "mention_count": 30},
+    }
+    text = (
+        "Le comte et la comtesse Hubert de Bréville sommeillaient. Alors le comte et "
+        "la comtesse de Bréville souffrirent. Mme de Bréville proposa sa chaufferette."
+    )
+    clusters, unclustered = build_clusters(entities, language="fr", book_text=text)
+    breville = [c for c in clusters if c["entity_ids"] == ["e_bare"]]
+    assert sorted(c["canonical_candidate"] for c in breville) == ["Comte de Bréville", "Comtesse de Bréville"]
+    assert all(c["entity_count"] == 1 and c["total_mentions"] == 4 for c in breville)
+    assert "e_bare" not in unclustered and "e_bds" in unclustered
 
 
 def test_main_warns_when_no_reduction_and_many_entities():
