@@ -8,17 +8,23 @@ ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 SLUG=$(git -C "$ROOT" branch --show-current | tr '/' '-')
 DIR=wiki-test/runs/${SLUG:-detached}
 
-ssh -n athena "mkdir -p $DIR"
-# git's own file list, not rsync's .gitignore filter: some fixtures are tracked under an ignored path.
-git -C "$ROOT" ls-files -co --exclude-standard | sed 's|^|/|' |
-  rsync -az --delete-excluded --prune-empty-dirs --include-from=- --include='*/' --exclude='*' \
-    "$ROOT/" "athena:$DIR/"
-
 [ $# -gt 0 ] || set -- -q
-# ssh joins its arguments into one string for the remote shell, so each one is quoted first.
-ssh athena "bash -s -- $(printf '%q ' "$DIR" "$@")" <<'EOF'
+if [ "$(hostname -s)" = athena ]; then
+  # Already on athena, where ssh to itself has no key: run the worktree in place.
+  run=(bash -s -- "$ROOT" "$@")
+else
+  ssh -n athena "mkdir -p $DIR"
+  # git's own file list, not rsync's .gitignore filter: some fixtures are tracked under an ignored path.
+  git -C "$ROOT" ls-files -co --exclude-standard | sed 's|^|/|' |
+    rsync -az --delete-excluded --prune-empty-dirs --include-from=- --include='*/' --exclude='*' \
+      "$ROOT/" "athena:$DIR/"
+  # ssh joins its arguments into one string for the remote shell, so each one is quoted first.
+  run=(ssh athena "bash -s -- $(printf '%q ' "$DIR" "$@")")
+fi
+
+"${run[@]}" <<'EOF'
 set -euo pipefail
-dir=$HOME/$1; shift
+dir=$(cd && cd "$1" && pwd); shift
 cd ~/wiki-test
 # One run at a time on athena, install included, in the same queue as `athena-run`:
 # two jobs loading models side by side is the same memory problem moved to another host.
