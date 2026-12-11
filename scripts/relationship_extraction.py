@@ -541,23 +541,28 @@ def _with_untruncated_remainder(resolved_chunk: str, text: str, max_chars: int) 
     return resolved_chunk
 
 
-def _patch_fastcoref_possessive_dedup() -> None:
-    """Stop fastcoref's resolved_text from doubling an already-possessive antecedent.
+def _patch_fastcoref_resolved_text() -> None:
+    """Make fastcoref's resolved_text rewrite pronouns only, without doubling "'s".
 
-    FastCorefResolver._core_logic_part appends "'s" to the antecedent
-    mention's text whenever the pronoun being replaced is possessive
-    (PRP$/POS/BEZ tag), with no check for whether the antecedent text is
-    itself already possessive (its cluster head can be a possessive noun
-    phrase, e.g. "Alice's"). Produces "Alice's's", "Queen's's", "King's's" in
-    resolved_text — confirmed 17 occurrences in Alice run 5 (STU-775).
+    FastCorefResolver._core_logic_part replaces every mention of a cluster with
+    its head, names included: a wrong link turns "the Queen" into "the
+    Duchess", and that sentence then passes the quote gate for the Duchess
+    (STU-2230, 20 of 57 added passages on Alice). Only a pronoun is
+    rewritten; a mention that already names someone keeps the book's name.
+
+    It also appends "'s" to the antecedent whenever the pronoun being replaced
+    is possessive (PRP$/POS/BEZ tag), even when the cluster head is already
+    possessive ("Alice's"), producing "Alice's's" (STU-775).
     """
     from fastcoref.spacy_component.spacy_component import FastCorefResolver
 
-    if getattr(FastCorefResolver._core_logic_part, "_patched_possessive_dedup", False):
+    if getattr(FastCorefResolver._core_logic_part, "_patched_resolved_text", False):
         return
 
     def _patched(self, document, coref, resolved, mention_span):  # type: ignore[no-untyped-def]
         char_span = document.char_span(coref[0], coref[1])
+        if any(token.pos_ != "PRON" for token in char_span):
+            return resolved
         final_token = char_span[-1]
         final_token_tag = str(final_token.tag_).lower()
         is_possessive_pronoun = any(
@@ -572,7 +577,7 @@ def _patch_fastcoref_possessive_dedup() -> None:
             resolved[i] = ""
         return resolved
 
-    _patched._patched_possessive_dedup = True  # type: ignore[attr-defined]
+    _patched._patched_resolved_text = True  # type: ignore[attr-defined]
     FastCorefResolver._core_logic_part = _patched
 
 
@@ -771,7 +776,7 @@ def _coref_worker(args: tuple) -> tuple[list[tuple[str, str, str]], str, str | N
         _patch_attn_eager()
         _patch_lingmess_post_init()
         _patch_datasets_pickler_py314()
-        _patch_fastcoref_possessive_dedup()
+        _patch_fastcoref_resolved_text()
         if device == "cpu":
             # Parallel CPU path: pin each worker to a single torch thread so N
             # worker processes don't each spawn all-core thread pools and
@@ -890,7 +895,7 @@ def enrich_mentions_with_fastcoref(
             _patch_attn_eager()
             _patch_lingmess_post_init()
             _patch_datasets_pickler_py314()
-            _patch_fastcoref_possessive_dedup()
+            _patch_fastcoref_resolved_text()
             nlp = spacy.load(
                 spacy_model,
                 exclude=["parser", "lemmatizer", "ner", "textcat"],
