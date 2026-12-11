@@ -2,8 +2,8 @@
 
 This takes you from a fresh clone to a wiki open in your browser, using a
 four-chapter novella that ships with the repository. You need no API key and no
-book of your own. The goal is 30 minutes, most of it downloads, but
-nobody has timed it with a real model yet.
+book of your own. Installing takes a few minutes. The run itself depends on your
+machine: on a processor alone, with no graphics card, it took over two hours.
 
 ## 1. Install
 
@@ -38,9 +38,9 @@ wiki ls            # lists the books; one is marked (novella)
 The pipeline asks a language model to read and write. Pick one.
 
 **A. Ollama: free, on your own machine, no account.** Install
-[Ollama](https://ollama.com/download), then download a model. This one needs
-about 10 GB of disk, and a graphics card to run at a usable speed. This path has
-not been tried on the novella yet.
+[Ollama](https://ollama.com/download), then download a model. This one is a 7 GB
+download and needs about 10 GB of free memory. It runs without a graphics card,
+but slowly: the novella took 2 h 13 min on a 6-core processor.
 
 ```bash
 ollama pull gemma4
@@ -80,11 +80,12 @@ wiki book run novella
 ```
 
 You will see four pipelines go by: extraction, resolution, preparation and
-export. The run makes about 30 model calls and everything else takes seconds.
+export. The run makes about 30 model calls, plus retries, and everything else
+takes seconds. The pages are the long part: on a slow machine, some calls run past
+five minutes, get cut off and are sent again.
 
 A failed or interrupted run costs little: run the same command again, and the
-fan-out calls that already succeeded are reused. For now, one failed call in
-`relation-reconciliation` stops the whole run.
+fan-out calls that already succeeded are reused.
 
 ## 4. Read it
 
@@ -102,6 +103,7 @@ public_domain/wiki_creator/salt_guild_ledger/output/01-salt_guild_ledger/
 ├── categories.wiki
 ├── characters/         # one page per character: Mira Vale, Captain Elias Thorn
 ├── locations/          # Port Saffron
+├── events/             # one page per major event
 └── templates/          # the infobox templates to install on your wiki
 ```
 
