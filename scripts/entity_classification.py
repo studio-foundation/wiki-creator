@@ -85,10 +85,15 @@ def build_surface_index(*registries: dict) -> dict[str, list[dict]]:
 
 
 def _count_entry(entry, chapters: set[str]) -> int:
+    """Every extracted mention: the spans are uncapped, the stored passages are
+    at most 3 per chapter (STU-2282). An artifact without spans counts passages.
+    """
     total = 0
-    for ch, mentions in entry.mentions_by_chapter.items():
-        total += len(mentions)
-        if mentions:
+    spans = entry.mention_spans_by_chapter or {}
+    for ch in entry.mentions_by_chapter.keys() | spans.keys():
+        n = len(spans.get(ch) or entry.mentions_by_chapter.get(ch) or [])
+        total += n
+        if n:
             chapters.add(ch)
     return total
 

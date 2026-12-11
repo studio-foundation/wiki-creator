@@ -1035,11 +1035,12 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
 - A multi-word name is counted in the chapter text (STU-2277), whatever its case
   and outside the sections tagged `frontmatter` (read from `epub_data.json`),
   because the extractor misses a lowercase epithet ("the shaggy man"). A one-word
-  name, or an article plus one word, keeps the extracted count, where a chapter
-  contributes at most 3 mentions per extracted entry (`entity_extraction`): the two
-  counts are not on the same scale, so a multi-word name outranks a one-word one
-  mentioned as often. The extracted count is the floor for a name the text spells
-  another way.
+  name, or an article plus one word, keeps the extracted count, read off the
+  uncapped `mention_spans_by_chapter` (STU-2282), not the stored passages
+  (`mentions_by_chapter`, at most 3 per chapter): counting passages put the two
+  on different scales, so a multi-word name outranked a one-word one mentioned
+  as often. An artifact without spans counts passages. The extracted count is the
+  floor for a name the text spells another way.
 
 - Notability tiers (STU-509): the book YAML `notability` block is the single source
   for importance thresholds — it replaced `thresholds: auto`, whose explicit form
