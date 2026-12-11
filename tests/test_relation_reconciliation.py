@@ -341,6 +341,30 @@ def test_evidence_quoting_the_coref_resolved_text_is_folded(tmp_path):
     assert summary["gaps_recovered"] == 1
 
 
+def test_evidence_about_two_other_characters_is_dropped(tmp_path, capsys):
+    prep = _carol_gap(tmp_path, "Carol met Alice.\n\nBob hugged Dave at the gate.")
+    summary = collect_and_save(prep, _carol_alice("Bob hugged Dave at the gate."))
+    assert summary == {"gaps_found": 1, "gaps_recovered": 0}
+    assert "dropped 1 relation(s)" in capsys.readouterr().err
+
+
+def test_evidence_whose_paragraph_names_one_endpoint_is_dropped(tmp_path):
+    prep = _carol_gap(tmp_path, "Carol met Alice.\n\nCarol wept at the gate.")
+    assert collect_and_save(prep, _carol_alice("Carol wept at the gate."))["gaps_recovered"] == 0
+
+
+def test_evidence_naming_one_endpoint_is_folded_when_its_paragraph_names_both(tmp_path):
+    prep = _carol_gap(tmp_path, 'Carol turned to Alice. "You dear old thing!" said Carol.')
+    summary = collect_and_save(prep, _carol_alice('"You dear old thing!" said Carol.'))
+    assert summary["gaps_recovered"] == 1
+
+
+def test_an_endpoint_named_by_an_alias_is_folded(tmp_path):
+    prep = _carol_gap(tmp_path, "Caz hugged Alice.")
+    prep["alias_to_canonical"]["Caz"] = "Carol"
+    assert collect_and_save(prep, _carol_alice("Caz hugged Alice."))["gaps_recovered"] == 1
+
+
 def test_failed_item_loses_only_its_own_gap(tmp_path, capsys):
     paths = _book_paths(tmp_path)
     _write_registry(paths, [_entity("Alice"), _entity("Bob"), _entity("Carol"), _entity("Dave")])

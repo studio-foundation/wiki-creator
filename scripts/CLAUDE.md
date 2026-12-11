@@ -644,6 +644,9 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   off-vocabulary are dropped exactly as a chunk's reply would be, and a pair
   discovery already typed is filtered out of the recovered set even if the
   query re-proves it, so this can only ever add a pair, never override one.
+  Its evidence must also be verbatim in a paragraph (original or coref-resolved)
+  that names both endpoints: book-wide, any real sentence passed, one about two
+  other characters included (STU-2212/2218).
   Never fails a run: no discovered graph yet (discover-relationships wrote
   nothing this pass), no registry, no roster, or no chapters all skip cleanly
   and leave `relationships_discovered.json` untouched — the STU-539 fail-safe
