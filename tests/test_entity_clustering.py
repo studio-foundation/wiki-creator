@@ -514,6 +514,57 @@ def _cluster_of(clusters, unclustered, eid):
     return None
 
 
+@pytest.mark.parametrize("masculine, feminine", [
+    ("King of Ev", "Queen of Ev"),
+    ("Prince of Ev", "Princess of Ev"),
+    ("Duke of Ev", "Lady of Ev"),
+    ("Lord Ev", "Lady Ev"),
+    ("Sir Ev", "Lady Ev"),
+    ("Emperor of Ev", "Empress of Ev"),
+])
+def test_should_cluster_blocks_opposite_ranks_en(masculine, feminine):
+    assert should_cluster(masculine, feminine, _EN_TITLES, _EN_MASC, _EN_FEM) is False
+
+
+@pytest.mark.parametrize("masculine, feminine", [
+    ("Roi d'Ev", "Reine d'Ev"),
+    ("Prince de Ev", "Princesse de Ev"),
+    ("Seigneur de Ev", "Dame de Ev"),
+    ("Sir Ev", "Dame Ev"),
+    ("Duc de Ev", "Dame de Ev"),
+    ("Empereur de Ev", "Impératrice de Ev"),
+])
+def test_should_cluster_blocks_opposite_ranks_fr(masculine, feminine):
+    assert should_cluster(masculine, feminine, _FR_TITLES, _FR_MASC, _FR_FEM) is False
+
+
+@pytest.mark.parametrize("name1, name2", [
+    ("The Queen", "Queen"),
+    ("Queen Lucy", "Lucy"),
+    ("Emerald City", "Emerauld City"),
+    ("Jon Snow", "John Snow"),
+    ("Prince Rowann Whitethorn", "Rowan Whitethorn"),
+])
+def test_should_cluster_still_merges_variants(name1, name2):
+    assert should_cluster(name1, name2, _EN_TITLES, _EN_MASC, _EN_FEM) is True
+
+
+def test_should_cluster_blocks_names_differing_by_a_short_word():
+    assert should_cluster("Land of Ev", "Land of Oz", _EN_TITLES, _EN_MASC, _EN_FEM) is False
+
+
+def test_build_clusters_king_and_queen_before_a_name_are_not_its_spouses():
+    entities = {
+        "e1": {"type": "PERSON", "raw_mentions": ["Lucy"], "first_seen": "ch01"},
+        "e2": {"type": "PERSON", "raw_mentions": ["Queen Lucy"], "first_seen": "ch02"},
+    }
+    clusters, unclustered = build_clusters(
+        entities, language="en", book_text="Then the King and Queen Lucy rode home.",
+    )
+    assert [set(c["entity_ids"]) for c in clusters] == [{"e1", "e2"}]
+    assert unclustered == {}
+
+
 def test_build_clusters_mr_mrs_beaver_not_remarried():
     """STU-585: the transitive trap — bare `Beaver` absorbs `Mr Beaver`, then must
     refuse `Mrs Beaver` (a couple differs only by the honorific)."""

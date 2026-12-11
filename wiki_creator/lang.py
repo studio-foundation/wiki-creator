@@ -53,6 +53,8 @@ OPTIONAL_KEYS = frozenset(
         "placeholder_markers",
         "masculine_titles",
         "feminine_titles",
+        "masculine_ranks",
+        "feminine_ranks",
         "title_prefixes",
         "surname_titles",
         "geographic_keywords",

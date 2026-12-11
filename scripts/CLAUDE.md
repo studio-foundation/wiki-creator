@@ -66,6 +66,9 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   *identical* after stripping — the merge, not the fix. French was already aligned
   (`mme`, `madame` in both `person_cue_words` and `feminine_titles`), which is why the
   bug was English-only. `make golden` unchanged (fixture novella has no Mr/Mrs).
+  Ranks (`king`/`queen`) live in their own `masculine_ranks`/`feminine_ranks` keys
+  (STU-2271): they refuse the merge too, but the couple reading of "M. et Mme
+  Loiseau" must not see them, since "the King and Queen Lucy" names one queen.
 
 
 - A species is not a role (STU-559): `pure_title` merged **the Shade into a sword
