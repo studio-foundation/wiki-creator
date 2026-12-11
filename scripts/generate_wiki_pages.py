@@ -1098,8 +1098,6 @@ def _bind_batch_fields(page: dict, entity: dict, book_config: dict | None) -> No
             # authoritative. A present value overwrites; an absent one clears
             # whatever the writer put there, rather than leaving an ungrounded
             # fact under a provenance that promises a grounded one (STU-572).
-            # A slot the pipeline never computes (location, leaders)
-            # is therefore always empty until it is computed.
             value = _extracted_fact_value(entity, slot.token, lang=lang) or rel_fields.get(slot.token)
             if value:
                 page["infobox_fields"][slot.token] = value

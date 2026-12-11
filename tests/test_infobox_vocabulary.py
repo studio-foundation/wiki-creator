@@ -14,7 +14,9 @@ import scripts.generate_wiki_pages as gwp
 from wiki_creator.entity_taxonomy import declared_types
 from wiki_creator.event_pages import event_infobox_fields
 from wiki_creator.infobox_relationships import INFOBOX_BUCKET_TOKENS
-from wiki_creator.page_templates import infobox_tokens, render_infobox_source
+from wiki_creator.page_templates import infobox_tokens, render_infobox_source, resolve_template
+from wiki_creator.person_facts import PERSON_FACTS
+from wiki_creator.place_facts import PEOPLE_FACTS, PLACE_FACTS
 
 _PARAM_RE = re.compile(r"\{\{\{(\w+)")
 
@@ -99,3 +101,33 @@ def test_binder_drops_writer_leaked_keys_for_a_location():
     assert "name" not in page["infobox_fields"]
     assert "place_type" not in page["infobox_fields"]
     assert "region" not in page["infobox_fields"]
+
+
+# STU-2235: `_bind_batch_fields` clears an extracted-fact slot the pipeline leaves
+# empty, so a declared slot nothing computes is a template row that never fills.
+_EVERY_FACT = {
+    "titles": ["Captain"],
+    "status": "alive",
+    "affiliation": "the Guild",
+    "members": ["Ann"],
+    "species": "elf",
+    "person_facts": {f: "female" if f == "gender" else "x" for f in PERSON_FACTS},
+    "place_facts": {f: ["Ann"] if f in PEOPLE_FACTS else "x" for f in PLACE_FACTS},
+    "org_facts": {"headquarters": "Rifthold", "founder": ["Ann"], "status": "active"},
+    "death_agent": "Bob",
+    "death_place": "Rifthold",
+}
+_EVERY_EVENT_FACT = {"participants": ["Ann"], "places": ["Rifthold"], "chapter": 3, "outcome": "won"}
+
+
+@pytest.mark.parametrize("etype", declared_types())
+def test_every_extracted_fact_infobox_token_is_computed(etype):
+    entity = {"type": etype, **_EVERY_FACT}
+    computed = set(INFOBOX_BUCKET_TOKENS) | set(event_infobox_fields(_EVERY_EVENT_FACT))
+    uncomputed = [
+        slot.token for slot in resolve_template(etype, "principal").infobox()
+        if slot.provenance == "extracted-fact"
+        and slot.token not in computed
+        and not gwp._extracted_fact_value(entity, slot.token, lang="en")
+    ]
+    assert uncomputed == []

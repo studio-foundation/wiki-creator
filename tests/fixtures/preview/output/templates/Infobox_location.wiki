@@ -9,8 +9,6 @@
 |-
 | '''Country''' || {{{country|}}}
 |-
-| '''Location''' || {{{location|}}}
-|-
 | '''Ruler''' || {{{ruler|}}}
 |-
 | '''Residents''' || {{{residents|}}}

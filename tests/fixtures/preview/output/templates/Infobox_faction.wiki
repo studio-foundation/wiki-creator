@@ -5,8 +5,6 @@
 |-
 | '''Appearance''' || {{{apparition|}}}
 |-
-| '''Leaders''' || {{{leaders|}}}
-|-
 | '''Members''' || {{{members|}}}
 |}
 </includeonly>

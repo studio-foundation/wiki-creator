@@ -1,6 +1,6 @@
 {{Infobox organization
 |nom=Court of Hearts
-|leaders=[[Queen of Hearts]]
+|members=[[Queen of Hearts]]
 }}
 
 == Overview ==

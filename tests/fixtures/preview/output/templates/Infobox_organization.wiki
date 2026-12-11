@@ -5,8 +5,6 @@
 |-
 | '''Appearance''' || {{{apparition|}}}
 |-
-| '''Leaders''' || {{{leaders|}}}
-|-
 | '''Headquarters''' || {{{headquarters|}}}
 |-
 | '''Founder''' || {{{founder|}}}
