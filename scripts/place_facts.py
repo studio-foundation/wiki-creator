@@ -27,6 +27,7 @@ from wiki_creator.entity_status import build_name_index
 from wiki_creator.lang import book_language, load_lang_config
 from wiki_creator.place_facts import ARTIFACT_VERSION, parse_place_verdict
 from wiki_creator.registry import Registry
+from wiki_creator.roster import quote_names_value
 
 VERDICT_STAGE = "place-facts-verdict"
 ARTIFACT = "place_facts.json"
@@ -50,7 +51,7 @@ def resolve_verdicts(
     map_output: object | None,
     book_text: str,
     roster: dict[str, dict[str, str]],
-    ruler_words: list[str],
+    lang: dict,
 ) -> dict[str, dict]:
     """Verified facts per place. Never raises: a missing map output, a failed item
     and an ungrounded reply all leave that place out."""
@@ -70,11 +71,24 @@ def resolve_verdicts(
         if result.get("status") != "success":
             continue
         facts = parse_place_verdict(
-            result.get("output"), row["name"], row["aliases"], book_text, roster, ruler_words
+            result.get("output"), row["name"], row["aliases"], book_text, roster, lang.get("ruler_words", [])
         )
         if facts:
             verdicts[row["name"]] = facts
-    return verdicts
+    return _without_false_countries(verdicts, lang.get("country_words", []))
+
+
+def _without_false_countries(verdicts: dict[str, dict], country_words: list[str]) -> dict[str, dict]:
+    """Drop a ``country`` this book calls something else: a city is not a country,
+    however truly the place lies in it (STU-2240)."""
+    kept: dict[str, dict] = {}
+    for place, facts in verdicts.items():
+        kind = verdicts.get(facts.get("country", {}).get("value"), {}).get("type")
+        if kind and not any(quote_names_value(kind["value"], w) for w in country_words):
+            facts = {k: v for k, v in facts.items() if k != "country"}
+        if facts:
+            kept[place] = facts
+    return kept
 
 
 def main() -> None:
@@ -94,13 +108,13 @@ def main() -> None:
         ]
     )
     ctx = yaml.safe_load(payload.get("additional_context", "") or "") or {}
-    ruler_words = load_lang_config(book_language(ctx), allow_en_fallback=True).get("ruler_words", [])
+    lang = load_lang_config(book_language(ctx), allow_en_fallback=True)
     verdicts = resolve_verdicts(
         rows,
         verdict_from_payload(payload, VERDICT_STAGE),
         quote_surface(paths.processing),
         roster,
-        ruler_words,
+        lang,
     )
     (paths.processing / ARTIFACT).write_text(
         json.dumps({"version": ARTIFACT_VERSION, "verdicts": verdicts}, ensure_ascii=False, indent=2),

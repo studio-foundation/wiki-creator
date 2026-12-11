@@ -126,7 +126,7 @@ ROWS = [{"name": "Teirm", "aliases": []}, {"name": "Carvahall", "aliases": []}]
     None, {"results": None}, {"results": [{"index": 0, "status": "failed"}]},
 ])
 def test_no_usable_result_states_nothing(map_output):
-    assert resolve_verdicts(ROWS, map_output, BOOK_TEXT, ROSTER, RULER_WORDS) == {}
+    assert resolve_verdicts(ROWS, map_output, BOOK_TEXT, ROSTER, {"ruler_words": RULER_WORDS}) == {}
 
 
 def test_results_fold_by_index():
@@ -135,9 +135,23 @@ def test_results_fold_by_index():
             "residents": [{"value": "Roran", "quote": ELSEWHERE}]}},
         {"index": 0, "status": "success", "output": REPLY},
     ]}
-    verdicts = resolve_verdicts(ROWS, map_output, BOOK_TEXT, ROSTER, RULER_WORDS)
+    verdicts = resolve_verdicts(ROWS, map_output, BOOK_TEXT, ROSTER, {"ruler_words": RULER_WORDS})
     assert verdicts["Teirm"]["type"]["value"] == "city"
     assert verdicts["Carvahall"]["residents"][0]["value"] == "Roran"
+
+
+@pytest.mark.parametrize("kind, kept", [("kingdom", True), ("city", False)])
+def test_a_country_the_book_calls_something_else_is_dropped(kind, kept):
+    text = f"Surda is a {kind}. The castle of Teirm stands in Surda."
+    rows = [{"name": "Teirm", "aliases": []}, {"name": "Surda", "aliases": []}]
+    map_output = {"results": [
+        {"index": 0, "status": "success", "output": {
+            "country": {"value": "Surda", "quote": "The castle of Teirm stands in Surda."}}},
+        {"index": 1, "status": "success", "output": {
+            "type": {"value": kind, "quote": f"Surda is a {kind}."}}},
+    ]}
+    verdicts = resolve_verdicts(rows, map_output, text, ROSTER, load_lang_config("en"))
+    assert ("Teirm" in verdicts) is kept
 
 
 # --- preparation and rendering ------------------------------------------------

@@ -587,6 +587,10 @@
     "rallié à",
     "chevauchait avec"
   ],
+  "country_words": [
+    "pays", "royaume", "empire", "nation", "contrée", "terre", "terres", "état",
+    "république", "duché", "principauté"
+  ],
   "ruler_words": [
     "roi", "reine", "seigneur", "dame", "prince", "princesse", "duc", "duchesse",
     "baron", "baronne", "comte", "comtesse", "empereur", "impératrice",

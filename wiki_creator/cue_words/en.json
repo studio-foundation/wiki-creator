@@ -509,6 +509,10 @@
     "sided with",
     "rode with"
   ],
+  "country_words": [
+    "country", "kingdom", "queendom", "empire", "nation", "realm", "land",
+    "lands", "state", "republic", "duchy", "principality"
+  ],
   "ruler_words": [
     "king", "queen", "lord", "lady", "prince", "princess", "duke", "duchess",
     "baron", "baroness", "count", "countess", "emperor", "empress", "sovereign",
