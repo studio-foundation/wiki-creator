@@ -16,8 +16,7 @@ verdict receives, not the verdict. Results: [`results.md`](results.md).
 
 ## Run
 
-From the repo root, with `pip install -e ".[models,coref]"` then
-`pip install -r research/coref-recall-eval/requirements.txt`:
+From the repo root, with `pip install -e ".[models,coref]"`:
 
     cd research/coref-recall-eval
     python build_corpus.py               # about 6 minutes on 8 CPU cores

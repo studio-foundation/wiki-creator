@@ -6,7 +6,32 @@
 
 > **Status: Active development.** This project is a work in progress and is not feature-complete. Expect rough edges and breaking changes.
 
-Wiki Creator takes EPUB books and automatically extracts characters, locations, organizations, and their relationships, then generates complete wiki pages with infoboxes and wikitext export. It combines Python NLP (spaCy, GLiNER, coreference resolution) with LLM-powered agents orchestrated by Studio pipelines that validate every output against contracts.
+Plenty of novels have readers but no wiki: building one by hand takes a community
+months. Wiki Creator gives that community a first draft. Give it an EPUB, and it
+finds the characters, places, organizations and their relationships, then writes
+linked wiki pages with infoboxes, ready for Fandom or any MediaWiki.
+
+![A generated page about Alice: a biography beside an infobox listing her family, allies and enemies](docs/images/alice-page.png)
+
+*A page generated from* Alice's Adventures in Wonderland, *unedited.*
+
+**[Quickstart](docs/quickstart.md)** (no API key) ·
+**[Tutorial](docs/tutorial.md)** (each step explained) ·
+**[Describing your book](docs/book-yaml.md)** (the settings)
+
+Already-built wikis to browse: [Alice](public_domain/lewis_carroll/alice/output/01-alice_in_wonderland),
+[Oz](public_domain/l_frank_baum/oz/output), and, in French,
+[Boule de Suif](public_domain/guy_de_maupassant/boule-de-suif/output/01-boule-de-suif).
+
+| Language | Reads books | Writes wikis |
+| -- | -- | -- |
+| English | ✅ | ✅ |
+| French | ✅ | ✅ |
+| Spanish | ✅ | ❌ |
+| Yours | [add it](docs/adding-a-language.md), no code needed | |
+
+Under the hood, it combines Python NLP (spaCy, GLiNER, coreference resolution)
+with LLM agents run by Studio pipelines, which validate every output.
 
 ---
 
@@ -27,6 +52,8 @@ The workflow is split into five Studio pipelines, each with structurally validat
 A multi-tome series adds a sixth pipeline, **wiki-series**, run once after every tome: it merges each entity's per-tome pages into one series page (collapsed per tome), builds the series hub with a grounded arc paragraph, and publishes them to `library/<author>/<series>/output/_series/`.
 
 ## Getting started
+
+New here? Follow the [quickstart](docs/quickstart.md). This section is the reference.
 
 ### Prerequisites
 
@@ -52,8 +79,7 @@ A multi-tome series adds a sixth pipeline, **wiki-series**, run once after every
 > language by default (`output_language` defaults to `book_language` — STU-607),
 > so an English source yields an English wiki. Set a top-level `language:` key in
 > your book YAML (e.g. `language: en`) to declare it, or override the output
-> language alone with `generation.output_language`. POV detection and cue words
-> currently support `fr` and `en`.
+> language alone with `generation.output_language`.
 
 ### Setup
 

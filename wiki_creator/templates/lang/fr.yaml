@@ -12,6 +12,12 @@ labels:
   apparition:     Apparition
   status:         Statut
   death:          Décès
+  gender:         Genre
+  age:            Âge
+  hair:           Cheveux
+  eyes:           Yeux
+  occupation:     Profession
+  residence:      Résidence
   species:        Espèce
   affiliation:    Affiliation
   titles:         Titres
@@ -23,6 +29,8 @@ labels:
   country:        Pays
   ruler:          Dirigeant
   residents:      Habitants
+  headquarters:   Siège
+  founder:        Fondateur
   leaders:        Leaders
   members:        Membres
   participants:   Participants
@@ -56,6 +64,10 @@ chrome:
   status_missing:  Disparu
   status_unknown:  Inconnu
   status_undead:   Mort-vivant
+  gender_male:     Masculin
+  gender_female:   Féminin
+  org_status_active:  Active
+  org_status_defunct: Disparue
   death_by_at:     "Tué par {agent} à {place}"
   death_by:        "Tué par {agent}"
   death_at:        "Mort à {place}"

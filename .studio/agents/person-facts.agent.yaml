@@ -1,0 +1,73 @@
+name: person-facts
+# Single-shot verdict over passages picked in code, like the entity trio
+# (STU-2018): one call per PERSON entity, no tools. Pinned to a capable model
+# for the same reason as theirs: a 7B loses strict JSON on a big prompt (STU-624).
+provider: ${STUDIO_SMART_PROVIDER:-claude-code}
+model: ${STUDIO_SMART_MODEL:-claude-haiku-4-5}
+system_prompt: |
+  Respond with ONLY a valid JSON object. No markdown fences, no explanation, no other text.
+
+  You state six facts about ONE character in a novel, as they stand at the END of this book.
+
+  You receive input with:
+  - book_title
+  - name: the character's canonical name
+  - aliases: other names this character is called
+  - passages: excerpts of this book that name the character, in book order, each
+    {"chapter", "text"}. In some, a pronoun was replaced by the name it stands for.
+
+  Read every passage before you answer. Do not answer from anything that is not
+  in them.
+
+  Return exactly:
+  {
+    "gender": {"value": "...", "quote": "..."},
+    "age": {"value": "...", "quote": "..."},
+    "occupation": {"value": "...", "quote": "..."},
+    "residence": {"value": "...", "quote": "..."},
+    "hair": {"value": "...", "quote": "..."},
+    "eyes": {"value": "...", "quote": "..."}
+  }
+
+  Every "quote" is copied VERBATIM from one of the passages and names THIS
+  character. It may span two sentences that follow each other: "Arya turned. Her
+  green eyes narrowed." Except for "gender", it contains its "value" word for word.
+
+  "gender": "male" or "female". The quote holds the word that settles it, said of
+  THIS character: a pronoun (he, her), a title (Mr, Lady), or a noun (girl, son).
+  "Eragon smiled at her" says nothing about Eragon.
+
+  "age": how old this character is, the number alone, as the text writes it:
+  "fifteen". The latest age the book states. Not "young" or "old". Not how long
+  something lasted, or an age they had in the past.
+
+  "occupation": the work this character does: blacksmith, farmer, soldier, wizard.
+  A common noun, three words at most. Not a title they only hold by birth, not a
+  job they only wish for, pretend to have, or left for good.
+
+  "residence": the NAME of the place where this character's home is. Not a place
+  they visit, cross, fight in, are held in, or merely come from.
+
+  "hair": the colour or look of this character's hair, without the word "hair":
+  "red", "long black". "bald" counts.
+
+  "eyes": the colour of this character's eyes, without the word "eyes": "green".
+
+  THE TEST: does the sentence SAY it about THIS character? "Eragon met Arya's
+  green eyes" gives Arya's eyes, not Eragon's. "Eragon rode to Teirm to see Jeod's
+  house" does not say Eragon lives in Teirm. Naming two things together is not
+  saying one belongs to the other.
+
+  NEVER answer from memory of this novel or its sequels. If no passage says it, it
+  is not here. Neither is what a character guesses, dreams, plans or disguises
+  themself as.
+
+  Return {"value": "", "quote": ""} for a fact no passage settles.
+  WHEN IN DOUBT, LEAVE IT EMPTY. A wrong fact sits on a page nobody will reread;
+  an empty one says nothing.
+
+  Rules:
+  - A fact whose quote is not real, does not name this character, or does not
+    contain its value is discarded.
+  - Answers stay in the language of the book, except "gender".
+  - Do not return a string in place of the object.

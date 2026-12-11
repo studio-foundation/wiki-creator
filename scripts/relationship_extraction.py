@@ -498,6 +498,34 @@ def _patch_attn_eager() -> None:
     transformers.AutoModel.from_config = _patched
 
 
+def _patch_lingmess_post_init() -> None:
+    """Run PreTrainedModel.post_init where LingMessModel calls init_weights (STU-2232).
+
+    transformers 5 sets all_tied_weights_keys in post_init, which from_pretrained
+    then reads; fastcoref 2.1.6's LingMessModel.__init__ ends with init_weights
+    instead, so loading fails with "'LingMessModel' object has no attribute
+    'all_tied_weights_keys'". post_init ends with init_weights itself, and sets
+    the attribute first, so the guard below calls the original exactly once.
+    No-op before transformers 5.
+    """
+    from fastcoref.coref_models.modeling_lingmess import LingMessModel
+    from transformers import PreTrainedModel
+
+    if not hasattr(PreTrainedModel, "get_expanded_tied_weights_keys"):
+        return
+    if getattr(LingMessModel.init_weights, "_patched_post_init", False):
+        return
+    _orig = LingMessModel.init_weights
+
+    def _patched(self):  # type: ignore[no-untyped-def]
+        if "all_tied_weights_keys" not in self.__dict__:
+            return self.post_init()
+        return _orig(self)
+
+    _patched._patched_post_init = True  # type: ignore[attr-defined]
+    LingMessModel.init_weights = _patched
+
+
 def _with_untruncated_remainder(resolved_chunk: str, text: str, max_chars: int) -> str:
     """Splice the part of `text` past `max_chars` back onto `resolved_chunk`.
 
@@ -746,6 +774,7 @@ def _coref_worker(args: tuple) -> tuple[list[tuple[str, str, str]], str, str | N
         from fastcoref import spacy_component  # noqa: F401
 
         _patch_attn_eager()
+        _patch_lingmess_post_init()
         _patch_datasets_pickler_py314()
         _patch_fastcoref_resolved_text()
         if device == "cpu":
@@ -864,6 +893,7 @@ def enrich_mentions_with_fastcoref(
             from fastcoref import spacy_component  # noqa: F401
 
             _patch_attn_eager()
+            _patch_lingmess_post_init()
             _patch_datasets_pickler_py314()
             _patch_fastcoref_resolved_text()
             nlp = spacy.load(

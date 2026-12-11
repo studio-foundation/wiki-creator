@@ -1,0 +1,8 @@
+name: person-facts
+version: 1
+schema:
+  required_fields:
+    - decided
+    - roster
+# decided: count of characters with at least one grounded fact
+# roster: count of roster rows considered

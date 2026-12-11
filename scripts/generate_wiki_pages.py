@@ -45,10 +45,13 @@ from wiki_creator.editorial_stance import GROUNDING_BLOCK, EditorialStance, edit
 from wiki_creator.register import DEFAULT_REGISTER, register_clause
 from wiki_creator.coverage import log_drop
 from wiki_creator.narrative_arc import NarrativeArc, narrative_arc
+from wiki_creator.org_facts import org_status_label
+from wiki_creator.person_facts import TEXT_FACTS as PERSON_TEXT_FACTS
 from wiki_creator.place_facts import PEOPLE_FACTS, TEXT_FACTS
 from wiki_creator.page_templates import (
     DEFAULT_VALIDATE_PAGES,
     canonical_relationship,
+    chrome_label,
     few_shot_example,
     language_name,
     length_guide,
@@ -790,7 +793,7 @@ def build_prompt(
         personality_rule = (
             f'\n- Write a "## {personality_title}" section whenever the excerpts ground '
             "character traits — how the character thinks, feels, reacts, or treats others. "
-            "This is a core section for a principal character. Biography and Personality "
+            "This is a core section for this character. Biography and Personality "
             "answer different questions: biography recounts what happens, personality names "
             "the disposition those actions reveal. Name each trait (e.g. curious, bold, "
             "indignant) and ground it in the character's behaviour, WITHOUT re-narrating the "
@@ -1022,6 +1025,16 @@ def _extracted_fact_value(entity: dict, token: str, *, lang: str) -> str | None:
     if token == "titles":
         titles = [t for t in (entity.get("titles") or []) if t]
         return ", ".join(titles) if titles else None
+    if entity.get("type") == "ORG":
+        # STU-2192: all OPT. `status` is not the character one below.
+        org_facts = entity.get("org_facts") or {}
+        if token == "headquarters":
+            place = org_facts.get(token)
+            return f"[[{place}]]" if place else None
+        if token == "founder":
+            return ", ".join(f"[[{p}]]" for p in org_facts.get(token) or []) or None
+        if token == "status":
+            return org_status_label(org_facts.get(token), lang)
     if token == "status":
         # MIN with a declared fallback: an unstamped entity renders `unknown`
         # rather than dropping the slot (STU-488).
@@ -1037,6 +1050,14 @@ def _extracted_fact_value(entity: dict, token: str, *, lang: str) -> str | None:
         # OPT, genre-gated: a book with no invented species never ran the stage,
         # so the slot drops (STU-574). Plain text, like `affiliation`.
         return (entity.get("species") or "").strip() or None
+    if token == "gender":
+        gender = (entity.get("person_facts") or {}).get("gender")
+        return chrome_label(f"gender_{gender}", lang) if gender else None
+    if token == "residence":
+        place = (entity.get("person_facts") or {}).get("residence")
+        return f"[[{place}]]" if place else None
+    if token in PERSON_TEXT_FACTS:
+        return (entity.get("person_facts") or {}).get(token) or None
     if token in TEXT_FACTS:
         return (entity.get("place_facts") or {}).get(token) or None
     if token in PEOPLE_FACTS:

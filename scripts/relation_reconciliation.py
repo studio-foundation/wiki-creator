@@ -36,7 +36,7 @@ from pathlib import Path
 import yaml
 
 from wiki_creator import studio_io
-from wiki_creator.book_search import load_chapters, quote_surface
+from wiki_creator.book_search import load_chapters, quote_paragraphs
 from wiki_creator.entity_status import entity_rows
 from wiki_creator.page_templates import (
     relationship_definitions,
@@ -51,7 +51,7 @@ from wiki_creator.relationship_discovery import (
     fold_chunk_result,
 )
 from wiki_creator.relationship_eval import pair_key
-from wiki_creator.roster import normalize
+from wiki_creator.roster import normalize, quote_names_entity
 from wiki_creator.types import Relationship, RelationshipBundle
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -172,17 +172,27 @@ def prepare_reconciliation(book_cfg: dict, book_paths) -> tuple[dict | None, str
         "fingerprint": fingerprint,
         "discovered": discovered,
         "discovered_path": discovered_path,
-        "book_text": quote_surface(book_paths.processing),
+        "paragraphs": quote_paragraphs(book_paths.processing),
         "typed_pairs": typed_pairs,
         "orphans": len(orphans),
         "cooccurrence_gaps": len(cooccurrence_gap_entities),
     }, None
 
 
-def _is_verbatim(evidence: str, normalized_book: str) -> bool:
-    """`roster.is_quoted` against a book normalized once per run, not per relation."""
-    needle = normalize(evidence)
-    return bool(needle) and needle in normalized_book
+def _is_grounded(relation: dict, paragraphs: list[str], surfaces: dict[str, list[str]]) -> bool:
+    """True iff the evidence is verbatim in a paragraph that names both endpoints.
+
+    The paragraph and not the quote: the agent cuts its quote under 200 characters,
+    and "I'm older than you", said the Lory, is about Alice all the same. Asking the
+    quote itself dropped 25 of 56 verbatim Alice relations, most of them right (STU-2218).
+    """
+    needle = normalize(relation["evidence"])
+    ends = (relation["entity_a"], relation["entity_b"])
+    return bool(needle) and any(
+        needle in paragraph
+        and all(quote_names_entity(paragraph, end, surfaces.get(end, [])) for end in ends)
+        for paragraph in paragraphs
+    )
 
 
 def _recovered_pairs(prep: dict, map_output: dict) -> list[dict]:
@@ -191,7 +201,8 @@ def _recovered_pairs(prep: dict, map_output: dict) -> list[dict]:
 
     A pair discovery already typed is dropped even if a query re-proves it —
     the safety net fills gaps, it never overwrites a discovered verdict. A
-    relation whose evidence is not verbatim in the book is dropped too.
+    relation whose evidence is not verbatim in a paragraph naming both its
+    endpoints is dropped too.
     """
     rows = prep["rows"]
     results_by_index: dict[int, dict] = {}
@@ -199,7 +210,10 @@ def _recovered_pairs(prep: dict, map_output: dict) -> list[dict]:
         if isinstance(result, dict) and isinstance(result.get("index"), int):
             results_by_index[result["index"]] = result
 
-    book = normalize(prep["book_text"])
+    paragraphs = [normalize(p) for p in prep["paragraphs"]]
+    surfaces: dict[str, list[str]] = {}
+    for surface, canonical in prep["alias_to_canonical"].items():
+        surfaces.setdefault(canonical, []).append(surface)
     votes: list[dict] = []
     ungrounded = 0
     failed = 0
@@ -215,7 +229,7 @@ def _recovered_pairs(prep: dict, map_output: dict) -> list[dict]:
         if kept is None:
             failed += 1
             continue
-        grounded = [rel for rel in kept if _is_verbatim(rel["evidence"], book)]
+        grounded = [rel for rel in kept if _is_grounded(rel, paragraphs, surfaces)]
         ungrounded += len(kept) - len(grounded)
         kept = grounded
         if kept:
@@ -226,7 +240,7 @@ def _recovered_pairs(prep: dict, map_output: dict) -> list[dict]:
     if ungrounded:
         print(
             f"[relation-reconciliation] dropped {ungrounded} relation(s) whose evidence "
-            "is not verbatim in the book",
+            "is not verbatim in a paragraph naming both endpoints",
             file=sys.stderr,
         )
     aggregated = aggregate(votes, prep["roster_names"])

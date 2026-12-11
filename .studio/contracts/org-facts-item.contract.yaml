@@ -1,0 +1,10 @@
+name: org-facts-item
+version: 1
+schema:
+  required_fields:
+    - headquarters
+    - founder
+    - status
+# headquarters, status: {value, quote}; founder: [{value, quote}, ...].
+# An ungrounded claim is discarded by the caller (scripts/org_facts.py), not
+# rejected here: a hallucinated fact must not fail a run, it must render nothing.

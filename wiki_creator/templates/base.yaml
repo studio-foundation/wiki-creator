@@ -32,6 +32,13 @@ entity_types:
       - {token: apparition,  group: infobox, provenance: batch-bound,    obligation: OPT, tiers: [figurant, secondary, principal]}
       - {token: status,      group: infobox, provenance: extracted-fact, obligation: MIN, fallback: unknown, tiers: [figurant, secondary, principal]}
       - {token: death,       group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
+      # STU-783: read off the book by the person-facts stage.
+      - {token: gender,      group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
+      - {token: age,         group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
+      - {token: hair,        group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
+      - {token: eyes,        group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
+      - {token: occupation,  group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
+      - {token: residence,   group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
       - {token: species,     group: infobox, provenance: extracted-fact, obligation: OPT, genre_gated: true, tiers: [secondary, principal]}
       - {token: affiliation, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
       - {token: titles,      group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
@@ -89,6 +96,10 @@ entity_types:
       - {token: nom,     group: infobox, provenance: batch-bound,    obligation: MIN, tiers: [figurant, secondary, principal]}
       - {token: apparition, group: infobox, provenance: batch-bound, obligation: OPT, tiers: [figurant, secondary, principal]}
       - {token: leaders, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
+      # STU-2192: read off the book by the org-facts stage.
+      - {token: headquarters, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
+      - {token: founder, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
+      - {token: status,  group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
       # STU-785: `members` inverts the PERSON `affiliation` verdicts; generation
       # renders it, and the Members section, without the writer.
       - {token: members, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}

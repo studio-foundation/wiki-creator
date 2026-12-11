@@ -1,0 +1,14 @@
+name: person-facts-item
+description: Decide one PERSON entity's infobox facts from passages picked in code, one call, no tools (STU-783)
+version: 1
+
+stages:
+  - name: person-facts-item
+    kind: analysis
+    agent: person-facts
+    contract: person-facts-item
+    ralph:
+      max_attempts: 3
+    context:
+      include:
+        - input
