@@ -155,3 +155,20 @@ NER backend: spaCy / GLiNER. Moved verbatim from the root CLAUDE.md Gotchas sect
   value **raises** — a silently ignored device is the `ner`-block degradation rule
   one layer down. Env var, so it propagates to `studio run` subprocesses like
   `WIKI_MAX_CHAPTERS`; no CLI flag.
+
+- A FACTION must name a group (STU-2254). STU-787 typed spaCy `NORP` as FACTION,
+  and on a book of invented names `NORP` is a guess from the word's shape: The Way
+  of Kings got `Stormlight` (the magic, 170 of 190 mentions `NORP`), `Vorin` (the
+  religion's adjective) and `Manaline` (an author in a list). `extract_entities`
+  now keeps a `NORP`-sourced FACTION only when at least two of its mentions read
+  as plural (a plural noun, or the subject of a plural verb); one is allowed as a
+  parser slip, since Stormlight has one. Measured on The Way of Kings' text: kept
+  Parshendi (41 of 622), Shardbearers, Easterners, Herdazians; dropped Stormlight,
+  Vorin, Manaline, Soulcast, and also **Azish and Selay**, real peoples the book
+  only names in the singular ("an Azish man"). An attributive use cannot rescue
+  them: `Vorin women` is the same shape as `Azish man`. GLiNER's FACTION (asked
+  for "people, race, or order") is not gated this way, since Eragon's Forsworn
+  and Du Vrangr Gata never read as plural either. Both sources drop a word
+  naming people but no group (`non_group_person_nouns` in the lang pack:
+  `People` at a sentence start, `the Twins`). A rejected FACTION is dropped, not
+  retyped: before STU-787 these were ORG, which was just as false.
