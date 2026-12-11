@@ -73,6 +73,17 @@ def test_a_title_states_a_gender():
     assert parse_person_verdict(reply, "Mrs. Beaver", [], text, {}, EN)["gender"]["value"] == "female"
 
 
+@pytest.mark.parametrize("quote, grounded", [
+    ("Élise m'a souri.", False),         # an elided "m'" is not the title "M."
+    ("Élise s'assit, on lui parla.", False),  # "lui" is either gender
+    ("M. Élise entra.", True),
+])
+def test_a_french_quote_states_male_only_with_a_male_word(quote, grounded):
+    reply = {"gender": {"value": "male", "quote": quote}}
+    facts = parse_person_verdict(reply, "Élise", [], quote, {}, load_lang_config("fr"))
+    assert bool(facts) is grounded
+
+
 def test_a_quote_the_book_does_not_contain_is_rejected():
     assert _parse(hair={"value": "red", "quote": "Maren had red hair."}) == {}
 

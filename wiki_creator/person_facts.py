@@ -13,9 +13,10 @@ Every helper fails toward an omitted slot: all six are OPT.
 from __future__ import annotations
 
 import json
+import re
 
 from wiki_creator.entity_status import grounded_name
-from wiki_creator.roster import is_quoted, quote_names_entity, quote_names_value
+from wiki_creator.roster import is_quoted, normalize, quote_names_entity, quote_names_value
 
 ARTIFACT_VERSION = 1
 
@@ -32,6 +33,13 @@ def passage_keywords(lang_cfg: dict) -> list[str]:
     they are in nearly every passage, so they would rank none."""
     words = lang_cfg.get("person_fact_words", {})
     return [word for fact, group in words.items() if fact not in GENDERS for word in group]
+
+
+def _holds_word(quote: str, word: str) -> bool:
+    # Tokenized, the French title "m." is "m", which any elided "m'" matches.
+    if word.endswith("."):
+        return re.search(rf"(?<!\w){re.escape(normalize(word))}", normalize(quote)) is not None
+    return quote_names_value(quote, word)
 
 
 def parse_person_verdict(
@@ -65,7 +73,7 @@ def parse_person_verdict(
     }
 
     def holds_one_of(quote: str, words: list[str]) -> bool:
-        return any(quote_names_value(quote, word) for word in words)
+        return any(_holds_word(quote, word) for word in words)
 
     facts: dict = {}
     for fact in PERSON_FACTS:

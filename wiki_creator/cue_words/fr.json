@@ -620,7 +620,6 @@
   "person_fact_words": {
     "male": [
       "il",
-      "lui",
       "homme",
       "garçon",
       "fils",
@@ -684,7 +683,6 @@
     "residence": [
       "habite",
       "habitait",
-      "vit",
       "vivait",
       "demeure",
       "demeurait",
