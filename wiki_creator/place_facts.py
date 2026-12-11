@@ -71,25 +71,32 @@ def parse_place_verdict(
         quote = book_quote(claim, "quote")
         return quote if quote and quote_names_entity(quote, name, aliases) else None
 
-    def ruler_claim(claim: dict, quote: str) -> dict | None:
-        person = grounded_name(claim.get("value"), quote, roster["PERSON"])
-        if person and (
-            not lang.get("ruler_words")
-            or _states_rule(quote, _surfaces(roster, person), [name, *aliases], lang)
-        ):
-            return {"value": person, "quote": quote}
-        person_quote = book_quote(claim, "person_quote")
+    def ruler_claim(claim: dict) -> dict | None:
+        quote = grounded_quote(claim)
+        if quote:
+            person = grounded_name(claim.get("value"), quote, roster["PERSON"])
+            if person and (
+                not lang.get("ruler_words")
+                or _states_rule(quote, _surfaces(roster, person), [name, *aliases], lang)
+            ):
+                return {"value": person, "quote": quote}
+        # The model sometimes swaps the two.
+        return two_quotes(claim, "quote", "person_quote") or two_quotes(claim, "person_quote", "quote")
+
+    def two_quotes(claim: dict, place_key: str, person_key: str) -> dict | None:
+        quote, person_quote = book_quote(claim, place_key), book_quote(claim, person_key)
         titles = lang.get("ruler_titles", [])
-        if not person_quote or not titles or not lang.get("ruler_words"):
+        if not (quote and person_quote and titles and lang.get("ruler_words")):
             return None
         person = grounded_name(claim.get("value"), person_quote, roster["PERSON"])
         if not person:
             return None
-        titled = titled_surfaces(_surfaces(roster, person), titles)
         # Every person's title is out, "of" this place or not: "King Orrin of Surda"
         # says who rules Surda, and it is not the person of the other quote.
-        if quote_names_entity(person_quote, "", titled) and _states_rule(
-            quote, list(roster["PERSON"]), [], lang
+        if (
+            quote_names_entity(person_quote, "", titled_surfaces(_surfaces(roster, person), titles))
+            and quote_names_entity(quote, name, aliases)
+            and _states_rule(quote, list(roster["PERSON"]), [], lang)
         ):
             return {"value": person, "quote": quote, "person_quote": person_quote}
         return None
@@ -114,12 +121,12 @@ def parse_place_verdict(
         claims = payload.get(fact)
         people: dict[str, dict] = {}
         for claim in claims if isinstance(claims, list) else []:
-            quote = grounded_quote(claim)
-            if not quote:
+            if not isinstance(claim, dict):
                 continue
             if fact == "ruler":
-                kept = ruler_claim(claim, quote)
+                kept = ruler_claim(claim)
             else:
+                quote = grounded_quote(claim) or ""
                 person = grounded_name(claim.get("value"), quote, roster["PERSON"])
                 kept = {"value": person, "quote": quote} if person else None
             if kept:

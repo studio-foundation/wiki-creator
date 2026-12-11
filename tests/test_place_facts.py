@@ -194,6 +194,11 @@ def test_a_ruler_is_kept_on_a_quote_for_the_place_and_one_for_the_person(person)
     assert facts["ruler"] == [{"value": person, "quote": GOVERNED, "person_quote": LONG_LIVE}]
 
 
+def test_two_quotes_the_model_swapped_still_prove_the_ruler():
+    facts = _two_quotes("Narnia", "Lucy", LONG_LIVE, GOVERNED)
+    assert facts["ruler"] == [{"value": "Lucy", "quote": GOVERNED, "person_quote": LONG_LIVE}]
+
+
 def test_a_french_ruler_is_kept_on_two_quotes():
     assert _two_quotes("Teirm", "Orrin", "Deux rois gouvernaient Teirm.", "Le roi Orrin salua.", lang="fr")
 
