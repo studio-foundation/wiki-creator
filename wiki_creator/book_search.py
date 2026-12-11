@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from pathlib import Path
 
 from wiki_creator.chapters import chapter_number
@@ -32,6 +33,7 @@ CONTEXT_CHARS = 300
 CONTEXT_WINDOW_TOKENS = 32768
 PASSAGE_TOKEN_BUDGET = CONTEXT_WINDOW_TOKENS // 4
 MAX_PASSAGE_CHARS = 800
+EXTRA_BUDGET_SHARE = 4  # `extra` passages take a quarter of the budget at most
 
 _PARAGRAPH_RE = re.compile(r"\n\s*\n")
 
@@ -202,6 +204,7 @@ def select_passages(
     aliases: list[str],
     keywords: list[str],
     *,
+    extra: Sequence[tuple] = (),
     budget_tokens: int = PASSAGE_TOKEN_BUDGET,
 ) -> list[dict]:
     """The passages one verdict call reads about one character (STU-2018).
@@ -210,7 +213,9 @@ def select_passages(
     each coref-resolved paragraph that names them where the original only had a
     pronoun (STU-763). Picked in rounds across chapters, latest chapter first in
     each round, paragraphs holding a slot ``keyword`` before the rest, until the
-    next one would pass ``budget_tokens``. Returned in book order. Deterministic:
+    next one would pass ``budget_tokens``. ``extra`` passages (`covering_passages`)
+    come between the keyword ones and the rest, up to a quarter of the budget, unless
+    the character's own passage comes from the same paragraph. Returned in book order. Deterministic:
     the engine's per-item resume keys on this list.
     """
     pattern = _surface_pattern([name, *aliases])
@@ -226,8 +231,29 @@ def select_passages(
                 if bool(keyword_re and keyword_re.search(fold_typography(hit[1]))) is tier
             ]
             for rank, (index, text) in enumerate(tiered):
-                candidates.append(((not tier, rank, -order), (order, index), chapter_id, text))
+                candidates.append(((0 if tier else 2, rank, -order), (order, index), chapter_id, text))
+    own, room = {position for _, position, _, _ in candidates}, budget_tokens // EXTRA_BUDGET_SHARE
+    for rank, (position, chapter_id, text) in enumerate(extra):
+        cost = estimate_tokens(text)
+        if position not in own and cost <= room:
+            room -= cost
+            candidates.append(((1, rank, 0), position, chapter_id, text))
     return _fill_budget(candidates, budget_tokens)
+
+
+def covering_passages(chapters: dict[str, str], groups: list[list[str]]) -> list[tuple]:
+    """Passages, latest first, that together show one surface of every group the
+    book holds, as ``(position, chapter_id, text)``."""
+    missing = [p for surfaces in groups if (p := _surface_pattern(surfaces))]
+    picked: list[tuple] = []
+    for order, (chapter_id, text) in reversed(list(enumerate(chapters.items()))):
+        hits = {hit for pattern in missing for hit in _mentions(text, pattern)}
+        for index, passage in sorted(hits, reverse=True):
+            left = [p for p in missing if not p.search(fold_typography(passage))]
+            if len(left) < len(missing):
+                missing = left
+                picked.append(((order, index), chapter_id, passage))
+    return picked
 
 
 def select_gap_passages(

@@ -5,7 +5,8 @@ Script executor interface: reads JSON from stdin, writes JSON to stdout.
 
 The entity trio's shape (see `entity_affiliation_pre.py`), over the PLACE roster:
 one item per place, carrying its identity and the passages
-`book_search.select_passages` picked for it.
+`book_search.select_passages` picked for it, plus those that give a person a
+ruler's title without naming the place (STU-2263).
 
 Input:  { "additional_context": "<book yaml>" }
 Output: { "book_title", "entities", "prompt_fingerprint", "needs_verdict" }
@@ -18,8 +19,14 @@ import yaml
 
 from scripts.place_facts import ARTIFACT, place_rows
 from wiki_creator import studio_io
-from wiki_creator.book_search import load_chapters, with_passages
+from wiki_creator.book_search import (
+    chapter_variants,
+    covering_passages,
+    load_chapters,
+    select_passages,
+)
 from wiki_creator.lang import book_language, load_lang_config
+from wiki_creator.place_facts import titled_surfaces
 from wiki_creator.registry import Registry
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -48,11 +55,29 @@ def main() -> None:
         )
         return
 
-    markers = load_lang_config(book_language(ctx), allow_en_fallback=True).get("place_fact_markers", [])
+    lang = load_lang_config(book_language(ctx), allow_en_fallback=True)
+    original, resolved = chapter_variants(paths.processing)
+    titled = covering_passages(
+        original,
+        [
+            titled_surfaces([r.canonical_name, *r.aliases], lang.get("ruler_titles", []))
+            for r in registry.entities
+            if r.entity_type == "PERSON"
+        ],
+    )
+    markers = lang.get("place_fact_markers", [])
     studio_io.write_output(
         {
             "book_title": str(ctx.get("title") or paths.processing.name),
-            "entities": with_passages(rows, paths.processing, markers),
+            "entities": [
+                {
+                    **row,
+                    "passages": select_passages(
+                        original, resolved, row["name"], row["aliases"], markers, extra=titled
+                    ),
+                }
+                for row in rows
+            ],
             "prompt_fingerprint": studio_io.prompt_fingerprint(
                 [_AGENT_YAML, paths.processing / "chapters.json"], {}
             ),

@@ -13,8 +13,8 @@ system_prompt: |
   - book_title
   - name: the place's canonical name
   - aliases: other names this place is called
-  - passages: excerpts of this book that name the place, in book order, each
-    {"chapter", "text"}. In some, a pronoun was replaced by the name it stands for.
+  - passages: excerpts of this book, in book order, each {"chapter", "text"}. They
+    name the place, or give a person a ruler's title. In some, a pronoun was replaced by the name it stands for.
 
   Read every passage before you answer. Do not answer from anything that is not
   in them.
@@ -23,12 +23,13 @@ system_prompt: |
   {
     "type": {"value": "...", "quote": "..."},
     "country": {"value": "...", "quote": "..."},
-    "ruler": [{"value": "...", "quote": "..."}],
+    "ruler": [{"value": "...", "quote": "...", "person_quote": ""}],
     "residents": [{"value": "...", "quote": "..."}]
   }
 
   Every "quote" is copied VERBATIM from one of the passages, names THIS place, and
-  contains its "value" word for word.
+  contains its "value" word for word. The one exception is a "ruler" with a "person_quote":
+  there "quote" names the place and "person_quote" contains the value.
 
   "type": the common noun for what this place IS: city, kingdom, forest, castle,
   river, inn. One noun, two words at most. Never a proper name, never an adjective
@@ -42,6 +43,13 @@ system_prompt: |
   mayor, chief. A title alone ("the king") is not a name. Not someone who rules
   another place, who wants to rule this one, or who only commands troops in it.
   Someone deposed or dead by the end of the book no longer rules.
+  When one sentence says it, leave "person_quote" empty. When no single sentence
+  both says this place is ruled and names its ruler, use two: "quote" says this
+  place is ruled ("The two sisters reigned over Orsk for many years") and
+  "person_quote" gives the person their title ("Queen Maren sat down"). A sentence
+  that gives a title without naming this place is never a "quote", only a
+  "person_quote", and only the few words that hold the title and the name. List each such ruler, each with both quotes. Only when the passages show that this person
+  is one of the rulers "quote" speaks of: a king or queen of another place is not.
 
   "residents": the NAME of each PERSON whose home is this place. A traveller, a
   guest, a prisoner, a soldier besieging it, or someone merely present in a scene
@@ -61,5 +69,5 @@ system_prompt: |
 
   Rules:
   - A fact whose quote is not real, does not name this place, or does not contain
-    its value is discarded.
+    its value is discarded, except a "ruler" proven by two quotes as above.
   - Do not return a string in place of the object.

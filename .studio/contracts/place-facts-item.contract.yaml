@@ -6,6 +6,7 @@ schema:
     - country
     - ruler
     - residents
-# type, country: {value, quote}; ruler, residents: [{value, quote}, ...].
+# type, country: {value, quote}; residents: [{value, quote}, ...]; ruler: the same,
+# plus an optional person_quote (STU-2263).
 # An ungrounded claim is discarded by the caller (scripts/place_facts.py), not
 # rejected here: a hallucinated fact must not fail a run, it must render nothing.

@@ -293,3 +293,16 @@ def test_gap_selector_is_deterministic():
     first = select_gap_passages(chapters, {}, "Eragon", [], PARTNERS)
     assert first == select_gap_passages(dict(chapters), {}, "Eragon", [], dict(reversed(PARTNERS.items())))
     assert [p["chapter"] for p in first] == ["c1", "c1", "c2", "c2"]
+
+
+def test_extra_passages_leave_room_for_the_entitys_own():
+    chapters = {"c1": "Teirm stands.\n\nAn inn in Teirm."}
+    extra = [((9, i), "c9", "x" * 40) for i in range(20)]
+    texts = [p["text"] for p in select_passages(chapters, {}, "Teirm", [], [], extra=extra, budget_tokens=40)]
+    assert texts == ["Teirm stands.", "An inn in Teirm.", "x" * 40]
+
+
+def test_an_extra_window_never_replaces_the_entitys_own():
+    chapters = {"c1": "Teirm stands."}
+    found = select_passages(chapters, {}, "Teirm", [], [], extra=[((0, 0), "c1", "King Orrin")])
+    assert [p["text"] for p in found] == ["Teirm stands."]
