@@ -17,7 +17,6 @@ aliases: [boule-de-suif]
 # not a common-noun-name case (see book_add table), just characters this
 # corpus documents as offstage/unnamed rather than forcing into the roster.
 coref: false
-workers: 8
 
 # Default: every named character (Loiseau 48, Boule de Suif/Rousset 36,
 # Cornudet 27, Carré-Lamadon 18, Follenvie 12, Bréville 5) clears it with room

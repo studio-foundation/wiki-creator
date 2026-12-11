@@ -7,7 +7,6 @@ file_path: public_domain/jules_verne/journey_to_the_centre_of_the_earth/books/01
 spacy_model: en_core_web_lg
 
 coref: false
-workers: 8
 
 min_mentions_absolute: 3
 

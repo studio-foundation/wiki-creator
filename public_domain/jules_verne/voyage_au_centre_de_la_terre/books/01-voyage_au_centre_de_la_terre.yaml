@@ -7,7 +7,6 @@ file_path: public_domain/jules_verne/voyage_au_centre_de_la_terre/books/01-voyag
 spacy_model: fr_core_news_lg
 
 coref: false
-workers: 8
 
 min_mentions_absolute: 3
 

@@ -22,7 +22,6 @@ ner:
   threshold: 0.3
 
 coref: false
-workers: 8
 
 min_mentions_absolute: 3
 

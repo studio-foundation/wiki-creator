@@ -1288,7 +1288,7 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   stays — it numbers the ordered summaries 1..N, which already *is* the position,
   and it is handed no chapter records to read the field off.
 
-- `workers` in relationship/coref config directly impact RAM usage.
+- Coref `workers` directly impact RAM usage (about 3 GB each). The only way to set it is the `--workers` flag: the book YAML has no `workers` key (STU-2260).
 
 - Never add hardcoded word lists to scripts. All vocabulary belongs in `wiki_creator/cue_words/<lang>.json` (language-wide) or the book YAML `classification` section (book-specific). No script may define a fallback vocabulary constant — if a key is absent from cue_words, degrade gracefully to an empty collection.
 

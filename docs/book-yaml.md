@@ -32,7 +32,6 @@ is the shortest working example.
 | `aliases` | none | Short names for the command line: `[tog]` lets you type `wiki book run tog`. |
 | `novel_summary` | none | A few sentences of plot, given to the model when it describes relationships. |
 | `coref` | `false` | Follow "he" and "she" back to the character. More complete, slower, and needs `pip install -e ".[coref]"`. |
-| `workers` | `1` | How many chapters `coref` processes at once. Four need about 10 GB of memory. |
 | `public_domain` | by folder | Whether the book is free of rights. If so, pages quoting it word for word get a warning instead of blocking the export. Books under `public_domain/` already are. |
 
 ## Finding names

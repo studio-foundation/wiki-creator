@@ -7,7 +7,6 @@ description: |
 file_path: library/ashley_shuttlesworth/hollow_star_saga/books/02_a-cruel-and-fated-light.epub
 spacy_model: en_core_web_lg
 coref: false
-workers: 8
 novel_summary: |
   In the wake of the alchemical conspiracy exposed in Toronto, the faerie Courts are thrown into
   turmoil and the ambitious Riadne Lysterne tightens her grip on power. Arlo Jarsdel, now aware

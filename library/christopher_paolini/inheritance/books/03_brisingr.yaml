@@ -13,7 +13,6 @@ ner:
   # instead (STU-537).
   invented_names: true
 coref: false
-workers: 8
 
 # Absolute pre-filter applied before clustering/classification:
 # entities with total mentions below this value are dropped early.

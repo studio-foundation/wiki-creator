@@ -18,7 +18,6 @@ ner:
   threshold: 0.3
 
 coref: false
-workers: 8
 
 # Absolute pre-filter applied before clustering/classification:
 # entities with total mentions below this value are dropped early.

@@ -7,7 +7,6 @@ description: |
 file_path: library/ashley_shuttlesworth/hollow_star_saga/books/04_a-wild-and-ruined-song.epub
 spacy_model: en_core_web_lg
 coref: false
-workers: 8
 novel_summary: |
   In the saga's finale, the war for the fate of both worlds comes to a head. Arlo Jarsdel must
   master the full, dangerous scope of her magic, while Nausicaä confronts the gods and the ruin of

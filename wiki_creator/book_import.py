@@ -53,7 +53,6 @@ def render_yaml(rel_epub: Path, title: str, author: str | None, summary: str | N
         "spacy_model: en_core_web_lg",
         "",
         "coref: false",
-        "workers: 8",
         "",
         "min_mentions_absolute: 3",
     ]
