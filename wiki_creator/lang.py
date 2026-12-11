@@ -70,6 +70,7 @@ OPTIONAL_KEYS = frozenset(
         "org_headquarters_words",
         "org_founder_words",
         "org_defunct_words",
+        "non_group_person_nouns",
         "pipeline_metric_terms",
         "demonyms",
         "self_introductions",

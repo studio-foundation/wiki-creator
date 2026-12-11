@@ -1524,3 +1524,51 @@ def test_breville_is_a_person_with_the_real_french_model():
     )}]
     types = _types(extract_entities(chapters, nlp, cue_words=_load_cue_words("fr")))
     assert types.get("Bréville") == "PERSON"
+
+
+# --- non-group FACTIONs (STU-2254) ---
+
+@pytest.fixture()
+def faction_nlp(nlp):
+    """en_core_web_sm for the parse; NORP stands in for spaCy's guess, FACTION for GLiNER's."""
+    nlp = spacy.load("en_core_web_sm")
+    ruler = nlp.add_pipe("entity_ruler", config={"overwrite_ents": True})
+    ruler.add_patterns(
+        [{"label": "NORP", "pattern": w} for w in ("Stormlight", "Vorin", "Manaline", "Easterners", "Parshendi")]
+        + [{"label": "FACTION", "pattern": w} for w in ("People", "Twins", "Varden", "Urgals", "Elves", "Dwarves")]
+    )
+    return nlp
+
+
+def _faction_types(nlp, content):
+    result = extract_entities([{"id": "ch01", "content": content}], nlp, cue_words=_load_cue_words("en"))
+    return {m: t for m, t in _types(result).items() if t == "FACTION"}
+
+
+def test_word_naming_people_but_no_group_is_not_a_faction(faction_nlp):
+    content = "People murmured quietly. The Twins watched Eragon. The Twins were angry."
+    assert _faction_types(faction_nlp, content) == {}
+
+
+def test_norp_never_read_as_plural_is_not_a_faction(faction_nlp):
+    content = (
+        "Stormlight glowed in the sphere. The lamps held Stormlight. "
+        "Vorin women wore gloves. He studied Vorin theology. "
+        "He read Placini, Manaline and Yustara. Manaline wrote well."
+    )
+    assert _faction_types(faction_nlp, content) == {}
+
+
+def test_norp_read_as_plural_stays_a_faction(faction_nlp):
+    content = (
+        "The Easterners walked on stone. The Easterners were proud. "
+        "The Parshendi were fierce. The Parshendi have attacked."
+    )
+    assert _faction_types(faction_nlp, content) == {"Easterners": "FACTION", "Parshendi": "FACTION"}
+
+
+def test_named_groups_stay_factions(faction_nlp):
+    content = "The Varden fought the Urgals. Elves are strong. Dwarves dig tunnels."
+    assert _faction_types(faction_nlp, content) == {
+        "Varden": "FACTION", "Urgals": "FACTION", "Elves": "FACTION", "Dwarves": "FACTION",
+    }

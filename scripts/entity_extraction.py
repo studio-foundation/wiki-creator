@@ -218,6 +218,7 @@ def _load_single_cue_words_file(language: str) -> dict[str, frozenset[str]]:
         ),
         "surname_titles": frozenset(data.get("surname_titles", [])),
         "name_connectors": frozenset(data.get("name_connectors", [])),
+        "non_group_person_nouns": frozenset(data.get("non_group_person_nouns", [])),
     }
 
 
@@ -230,7 +231,7 @@ def _load_cue_words(language: str) -> dict[str, frozenset[str]]:
             key: en[key] | fr[key]
             for key in (
                 "place_cue_words", "person_cue_words", "place_prepositions", "event_suffixes",
-                "demonyms", "surname_titles", "name_connectors",
+                "demonyms", "surname_titles", "name_connectors", "non_group_person_nouns",
             )
         }
     if language in {"en", "fr", "es"}:
@@ -512,6 +513,34 @@ def _retype_demonym(span, cue_words: dict[str, frozenset[str]] | None):
     return Span(span.doc, tokens[0].i, tokens[0].i + 1, label="FACTION")
 
 
+def _reads_plural(span) -> bool:
+    """
+    True when *span* is a plural noun or the subject of a plural verb ("the
+    Parshendi were"): the grammar treats it as many people (STU-2254).
+    """
+    root = span.root
+    if "Plur" in root.morph.get("Number"):
+        return True
+    if root.dep_ not in ("nsubj", "nsubjpass"):
+        return False
+    verb = root.head
+    auxes = [t for t in verb.children if t.dep_ in ("aux", "auxpass")]
+    return any(t.tag_ == "VBP" or t.lower_ == "were" for t in (verb, *auxes))
+
+
+def _is_group(entity: dict, key: str, cue_words: dict[str, frozenset[str]] | None) -> bool:
+    """
+    Whether a FACTION entity names a group (STU-2254). A word naming people
+    but no group ("People", "the Twins") never does. spaCy's NORP on an
+    invented word is a guess from its shape (Stormlight, Vorin), so a
+    NORP-sourced entity must read as plural more than once: one plural
+    reading can be a parser slip.
+    """
+    if key in (cue_words or {}).get("non_group_person_nouns", ()):
+        return False
+    return not entity["norp"] or entity["plural_mentions"] >= 2
+
+
 def _follows_surname_title(span, cue_words: dict[str, frozenset[str]] | None) -> bool:
     """
     True when *span* directly follows a title that only takes a surname
@@ -646,6 +675,8 @@ def extract_entities(
                     "mention_spans_by_chapter": {},
                     "mention_count": 1,
                     "titled_mentions": 0,
+                    "norp": ent.label_ == "NORP",
+                    "plural_mentions": 0,
                 }
             else:
                 if mention_text not in registry[key]["raw_mentions"]:
@@ -654,6 +685,8 @@ def extract_entities(
 
             if registry[key]["type"] == "PLACE" and _follows_surname_title(ent, cue_words):
                 registry[key]["titled_mentions"] += 1
+            if registry[key]["norp"] and _reads_plural(ent):
+                registry[key]["plural_mentions"] += 1
 
             registry[key]["mentions_by_chapter"].setdefault(chapter_id, [])
             if len(registry[key]["mentions_by_chapter"][chapter_id]) < 3:
@@ -671,6 +704,12 @@ def extract_entities(
         # one "comte de Paris" among many "Paris" does not.
         if 2 * v.pop("titled_mentions") >= v["mention_count"] and v["type"] == "PLACE":
             v["type"] = "PERSON"
+    registry = {
+        key: v for key, v in registry.items()
+        if v["type"] != "FACTION" or _is_group(v, key, cue_words)
+    }
+    for v in registry.values():
+        del v["norp"], v["plural_mentions"]
     entities = {
         "entities": {
             v["id"]: {k: v[k] for k in v if k != "id"}
