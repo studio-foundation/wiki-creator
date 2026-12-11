@@ -588,7 +588,7 @@ def _stub_fastcoref(monkeypatch, spacy_load):
 
     monkeypatch.setitem(sys.modules, "fastcoref", MagicMock())
     monkeypatch.setitem(sys.modules, "fastcoref.spacy_component", MagicMock())
-    for patch_fn in ("_patch_attn_eager", "_patch_lingmess_post_init", "_patch_datasets_pickler_py314", "_patch_fastcoref_possessive_dedup"):
+    for patch_fn in [name for name in dir(rel) if name.startswith("_patch_")]:
         monkeypatch.setattr(rel, patch_fn, lambda: None)
     monkeypatch.setattr("spacy.load", spacy_load)
 
