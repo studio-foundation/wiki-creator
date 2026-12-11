@@ -26,6 +26,7 @@ ROSTER = {
     "PLACE": {"teirm": "Teirm", "carvahall": "Carvahall", "surda": "Surda"},
 }
 RULER_WORDS = ["governed", "king"]
+LANG = {"ruler_words": RULER_WORDS}
 
 REPLY = {
     "type": {"value": "city", "quote": IN_ALAGAESIA},
@@ -37,7 +38,7 @@ REPLY = {
 
 def _parse(**claims):
     empty = {"type": {}, "country": {}, "ruler": [], "residents": []}
-    return parse_place_verdict({**empty, **claims}, "Teirm", [], BOOK_TEXT, ROSTER, RULER_WORDS, [])
+    return parse_place_verdict({**empty, **claims}, "Teirm", [], BOOK_TEXT, ROSTER, LANG)
 
 
 # --- parse_place_verdict ------------------------------------------------------
@@ -67,14 +68,14 @@ def test_a_value_the_quote_does_not_name_is_rejected():
 
 def test_a_person_off_the_roster_is_rejected():
     roster = {**ROSTER, "PERSON": {}}
-    facts = parse_place_verdict(REPLY, "Teirm", [], BOOK_TEXT, roster, RULER_WORDS, [])
+    facts = parse_place_verdict(REPLY, "Teirm", [], BOOK_TEXT, roster, LANG)
     assert set(facts) == {"type", "country"}
 
 
 def test_a_place_is_not_its_own_country():
     text = "The kingdom of Surda held."
     reply = {"country": {"value": "Surda", "quote": text}}
-    assert parse_place_verdict(reply, "Surda", [], text, ROSTER, RULER_WORDS, []) == {}
+    assert parse_place_verdict(reply, "Surda", [], text, ROSTER, LANG) == {}
 
 
 OZ_LIVES = "Oz himself is the Great Wizard. He lives in the City of Emeralds."
@@ -88,31 +89,29 @@ SCARECROW_RULES = "The Scarecrow was now the ruler of the Emerald City."
 ])
 def test_a_quote_that_only_mentions_the_value_is_rejected(place, claims):
     roster = {"PERSON": {"oz": "Wizard", "glinda": "Glinda"}, "PLACE": {"land of oz": "Land of Oz"}}
-    words = load_lang_config("en")["ruler_words"]
-    assert parse_place_verdict(claims, place, [], f"{OZ_LIVES} {ASK_GLINDA}", roster, words, []) == {}
+    assert parse_place_verdict(claims, place, [], f"{OZ_LIVES} {ASK_GLINDA}", roster, load_lang_config("en")) == {}
 
 
 def test_a_ruler_the_quote_says_rules_is_kept():
     roster = {"PERSON": {"scarecrow": "Scarecrow"}, "PLACE": {}}
     claims = {"ruler": [{"value": "Scarecrow", "quote": SCARECROW_RULES}]}
-    words = load_lang_config("en")["ruler_words"]
-    facts = parse_place_verdict(claims, "Emerald City", [], SCARECROW_RULES, roster, words, [])
+    facts = parse_place_verdict(claims, "Emerald City", [], SCARECROW_RULES, roster, load_lang_config("en"))
     assert [c["value"] for c in facts["ruler"]] == ["Scarecrow"]
 
 
 def _french_facts(person, quote):
-    fr = load_lang_config("fr")
     roster = {"PERSON": {person.casefold(): person}, "PLACE": {}}
     claims = {"ruler": [{"value": person, "quote": quote}]}
-    return parse_place_verdict(
-        claims, "Teirm", [], quote, roster, fr["ruler_words"], fr["reflexive_pronouns"]
-    )
+    return parse_place_verdict(claims, "Teirm", [], quote, roster, load_lang_config("fr"))
 
 
 @pytest.mark.parametrize("person, quote", [
     ("Galbatorix", "Galbatorix régna sur Teirm."),
     ("Galbatorix", "Galbatorix dirigeait Teirm."),
-    ("Orrin", "Le roi Orrin se dirigea vers Teirm."),
+    ("Orrin", "Le roi Orrin de Teirm se leva."),
+    ("Orrin", "Le roi Orrin régnait à Teirm."),
+    ("Orrin", "Orrin était le roi de Teirm."),
+    ("Orrin", "Teirm, où régnait Orrin."),
     ("Galbatorix", "Galbatorix dirigeait Teirm et se dirigeait vers Surda."),
 ])
 def test_a_french_ruler_is_kept(person, quote):
@@ -125,6 +124,54 @@ def test_a_french_ruler_is_kept(person, quote):
 ])
 def test_heading_toward_a_place_is_not_ruling_it(quote):
     assert _french_facts("Eragon", quote) == {}
+
+
+@pytest.mark.parametrize("person, quote", [
+    ("Orrin", "Le roi Orrin se dirigea vers Teirm."),
+    ("Roi Orrin", "Le roi Orrin quitta Teirm."),
+    ("Orrin", "Le roi Orrin de Surda quitta Teirm."),
+])
+def test_a_french_title_alone_states_no_rule(person, quote):
+    assert _french_facts(person, quote) == {}
+
+
+def _english_ruler(place, person, quote, **aliases):
+    roster = {"PERSON": {person.casefold(): person, **aliases}, "PLACE": {}}
+    claims = {"ruler": [{"value": person, "quote": quote}]}
+    lang = load_lang_config("en")
+    return "ruler" in parse_place_verdict(claims, place, [], quote, roster, lang)
+
+
+@pytest.mark.parametrize("place, person, quote", [
+    ("Spine", "Galbatorix",
+     "The Spine was one of the only places that King Galbatorix could not call his own."),
+    ("Narnia", "Edmund",
+     "I would not turn back for the richest jewel in all Narnia. And so say I, said King Edmund."),
+    ("Emerald City", "Princess Ozma", "Dorothy met Princess Ozma in the Emerald City."),
+    ("Emerald City", "Ozma", "Dorothy left Princess Ozma of Oz in the Emerald City."),
+])
+def test_a_title_alone_states_no_rule(place, person, quote):
+    assert not _english_ruler(place, person, quote)
+
+
+def test_a_longer_surface_carrying_the_title_is_still_titled():
+    quote = "Dorothy met Princess Ozma in the Emerald City."
+    assert not _english_ruler("Emerald City", "Ozma", quote, **{"princess ozma": "Ozma"})
+
+
+@pytest.mark.parametrize("place, person, quote", [
+    ("Emerald City", "Princess Ozma",
+     "The Emerald City is ruled by a friend of mine, the Princess Ozma"),
+    ("Dunkiton", "Kik-a-bray", "They bowed to King Kik-a-bray of Dunkiton."),
+    ("Dunkiton", "King Kik-a-bray", "They bowed to King Kik-a-bray of Dunkiton."),
+    ("Dunkiton", "King Kik-a-bray of Dunkiton", "They bowed to King Kik-a-bray of Dunkiton."),
+    ("Emerald City", "Ozma", "They bowed to Queen Ozma of the Emerald City."),
+    ("Narnia", "Peter",
+     "Madam, said King Peter, never since we four were Kings and Queens in Narnia"),
+    ("Surda", "King", "The King rode back to Surda."),
+])
+def test_a_title_with_a_statement_of_rule_is_kept(place, person, quote):
+    assert _english_ruler(place, person, quote)
 
 
 def test_one_ungrounded_fact_does_not_cost_the_others():
@@ -141,7 +188,7 @@ def test_a_resident_named_twice_is_listed_once():
     "not json", None, 42, {}, {"type": "city", "country": None, "ruler": "Risthart", "residents": ["Jeod"]},
 ])
 def test_a_malformed_reply_states_nothing(payload):
-    assert parse_place_verdict(payload, "Teirm", [], BOOK_TEXT, ROSTER, RULER_WORDS, []) == {}
+    assert parse_place_verdict(payload, "Teirm", [], BOOK_TEXT, ROSTER, LANG) == {}
 
 
 # --- resolve_verdicts ---------------------------------------------------------
@@ -153,7 +200,7 @@ ROWS = [{"name": "Teirm", "aliases": []}, {"name": "Carvahall", "aliases": []}]
     None, {"results": None}, {"results": [{"index": 0, "status": "failed"}]},
 ])
 def test_no_usable_result_states_nothing(map_output):
-    assert resolve_verdicts(ROWS, map_output, BOOK_TEXT, ROSTER, {"ruler_words": RULER_WORDS}) == {}
+    assert resolve_verdicts(ROWS, map_output, BOOK_TEXT, ROSTER, LANG) == {}
 
 
 def test_results_fold_by_index():
@@ -162,7 +209,7 @@ def test_results_fold_by_index():
             "residents": [{"value": "Roran", "quote": ELSEWHERE}]}},
         {"index": 0, "status": "success", "output": REPLY},
     ]}
-    verdicts = resolve_verdicts(ROWS, map_output, BOOK_TEXT, ROSTER, {"ruler_words": RULER_WORDS})
+    verdicts = resolve_verdicts(ROWS, map_output, BOOK_TEXT, ROSTER, LANG)
     assert verdicts["Teirm"]["type"]["value"] == "city"
     assert verdicts["Carvahall"]["residents"][0]["value"] == "Roran"
 

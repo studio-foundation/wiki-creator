@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 
 from wiki_creator.canonicalize import canonical_key
 from wiki_creator.entity_status import grounded_name
@@ -34,8 +35,7 @@ def parse_place_verdict(
     aliases: list[str],
     book_text: str,
     roster: dict[str, dict[str, str]],
-    ruler_words: list[str],
-    reflexive_pronouns: list[str],
+    lang: dict,
 ) -> dict:
     """This place's verified facts, from the agent's reply; ``{}`` when none holds.
 
@@ -47,7 +47,8 @@ def parse_place_verdict(
     quote must say so (``ruler_words``): "travel to the Land of the South and ask
     Glinda" names both and states nothing (STU-2240). A ruler word right after one of
     ``reflexive_pronouns`` does not say so: French "se diriger vers" is to head
-    toward, not to rule (STU-2246).
+    toward, not to rule (STU-2246). Nor does a title in front of the person's name,
+    unless this place follows it: "King Galbatorix" does not say king of what (STU-2262).
     """
     if isinstance(payload, str):
         try:
@@ -87,22 +88,52 @@ def parse_place_verdict(
             if not quote:
                 continue
             person = grounded_name(claim.get("value"), quote, roster["PERSON"])
-            unstated = fact == "ruler" and ruler_words and not _states_rule(
-                quote, ruler_words, reflexive_pronouns
-            )
-            if person and not unstated:
-                people.setdefault(person, {"value": person, "quote": quote})
+            if not person:
+                continue
+            if fact == "ruler" and lang.get("ruler_words"):
+                surfaces = [s for s, owner in roster["PERSON"].items() if owner == person]
+                if not _states_rule(quote, surfaces, [name, *aliases], lang):
+                    continue
+            people.setdefault(person, {"value": person, "quote": quote})
         if people:
             facts[fact] = list(people.values())
     return facts
 
 
-def _states_rule(quote: str, ruler_words: list[str], reflexive_pronouns: list[str]) -> bool:
+def _states_rule(quote: str, person: list[str], place: list[str], lang: dict) -> bool:
+    """True iff a ruler word is left in ``quote`` once the ones that say nothing
+    about this place are taken out. ``person`` and ``place`` are their surfaces."""
+    titles = lang.get("ruler_titles", [])
+    words = [*lang["ruler_words"], *titles]
     text = normalize(quote)
+    reflexive_pronouns = lang.get("reflexive_pronouns", [])
     if reflexive_pronouns:
-        pronouns, words = (
-            "|".join(re.escape(normalize(w)) for w in group)
-            for group in (reflexive_pronouns, ruler_words)
-        )
-        text = re.sub(rf"\b(?:{pronouns}) (?:{words})\b", " ", text)
-    return any(quote_names_value(text, w) for w in ruler_words)
+        text = re.sub(rf"\b{_any(reflexive_pronouns)} {_any(words)}\b", " ", text)
+    if titles:
+        text = _without_titles(text, person, place, titles, lang.get("name_connectors", []))
+    return any(quote_names_value(text, w) for w in words)
+
+
+def _without_titles(
+    text: str, person: list[str], place: list[str], titles: list[str], connectors: list[str]
+) -> str:
+    """``text`` less each title in front of the person's name, keeping the
+    "King Kik-a-bray of Dunkiton" that names this place."""
+    title_run = rf"(?:{_any(titles)} )+"
+    # "Princess Ozma" on the registry is titled too; "King" alone is not a name.
+    names = {re.sub(rf"^{title_run}", "", normalize(s)) for s in person}
+    names -= {normalize(t) for t in titles}
+    if not names:
+        return text
+    of_place = rf"(?: {_any(connectors)})+ ?{_any(place)}(?!\w)"
+    return re.sub(
+        rf"\b{title_run}{_any(names)}(?!\w)(?:{of_place})?",
+        lambda m: m[0] if re.search(of_place, m[0]) else " ",
+        text,
+    )
+
+
+def _any(surfaces: Iterable[str]) -> str:
+    """A regex group matching any of ``surfaces``, the longest first."""
+    folded = sorted({normalize(s) for s in surfaces} - {""}, key=len, reverse=True)
+    return f"(?:{'|'.join(map(re.escape, folded))})"

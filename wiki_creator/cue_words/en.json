@@ -513,12 +513,14 @@
     "country", "kingdom", "queendom", "empire", "nation", "realm", "land",
     "lands", "state", "republic", "duchy", "principality"
   ],
-  "ruler_words": [
+  "ruler_titles": [
     "king", "queen", "lord", "lady", "prince", "princess", "duke", "duchess",
     "baron", "baroness", "count", "countess", "emperor", "empress", "sovereign",
-    "monarch", "chief", "chieftain", "mayor", "governor", "president", "ruler",
-    "rule", "rules", "ruled", "ruling", "reign", "reigns", "reigned", "reigning",
-    "govern", "governs", "governed", "governing", "throne", "crowned"
+    "monarch", "chief", "chieftain", "mayor", "governor", "president"
+  ],
+  "ruler_words": [
+    "kings", "queens", "ruler", "rule", "rules", "ruled", "ruling", "reign", "reigns",
+    "reigned", "reigning", "govern", "governs", "governed", "governing", "throne", "crowned"
   ],
   "place_fact_markers": [
     "king of",

@@ -598,12 +598,13 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   relation graph: discovery types PERSON pairs only and has no residence or rule
   type. Both must resolve to a PERSON on the wiki, so they render as live links;
   `country` must resolve to a PLACE, and a `ruler` quote must hold one of the lang
-  pack's `ruler_words` (STU-2240: a quote that only names both was the whole error
-  on the first live run), not counting one right after a `reflexive_pronouns` entry
-  (STU-2246: "se diriger vers" is to head toward). A `country` whose own `type`
+  pack's `ruler_words` or `ruler_titles` (STU-2240: a quote that only names both was
+  the whole error on the first live run), not counting one right after a `reflexive_pronouns` entry
+  (STU-2246: "se diriger vers" is to head toward), nor a `ruler_titles` entry in
+  front of the person's name, unless "of" and this place follow it (STU-2262: "King Galbatorix" does not say king of what). A `country` whose own `type`
   verdict is not one of `country_words` is dropped too: the Palace lies in the
-  Emerald City, a city. A lang pack without either list (Spanish today) turns that
-  list's gate off.
+  Emerald City, a city. A lang pack without `ruler_words` or `country_words` (Spanish today) turns
+  that list's gate off.
 
 
 - **PERSON facts share the PLACE facts' shape (STU-783).** `person-facts` fills
