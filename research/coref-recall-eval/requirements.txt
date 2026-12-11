@@ -1,5 +1,0 @@
-# On top of the repo's [models] and [coref] extras, for build_corpus.py only:
-# fastcoref 2.1.6 fails to load LingMessCoref under transformers 5, and
-# datasets 5 needs a newer huggingface_hub than transformers 4 allows.
-transformers<5
-datasets<5

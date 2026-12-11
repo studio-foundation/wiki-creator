@@ -1180,6 +1180,31 @@ def test_with_untruncated_remainder_noop_when_uncapped_or_short():
 
 
 @requires_fastcoref
+def test_patch_lingmess_post_init_sets_tied_weights_keys():
+    """STU-2232: under transformers 5, from_pretrained reads all_tied_weights_keys, set by post_init."""
+    from fastcoref.coref_models.modeling_lingmess import LingMessModel
+    from transformers import LongformerConfig, PreTrainedModel
+
+    from scripts.relationship_extraction import _patch_attn_eager, _patch_lingmess_post_init
+
+    if not hasattr(PreTrainedModel, "get_expanded_tied_weights_keys"):
+        pytest.skip("transformers < 5 has no all_tied_weights_keys")
+
+    _patch_attn_eager()
+    _patch_lingmess_post_init()
+    _patch_lingmess_post_init()  # idempotent, must not double-wrap
+    config = LongformerConfig(
+        hidden_size=16, num_hidden_layers=1, num_attention_heads=2, intermediate_size=16,
+        vocab_size=50, attention_window=4,
+        coref_head={"max_span_length": 3, "top_lambda": 0.4, "ffnn_size": 8, "dropout_prob": 0.1},
+    )
+
+    model = LingMessModel(config)
+
+    assert isinstance(model.all_tied_weights_keys, dict)
+
+
+@requires_fastcoref
 def test_patch_fastcoref_possessive_dedup_avoids_double_apostrophe_s():
     """STU-775: an already-possessive antecedent ("Alice's") must not become "Alice's's"."""
     from scripts.relationship_extraction import _patch_fastcoref_possessive_dedup
