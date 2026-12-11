@@ -1,6 +1,6 @@
 {{Infobox location
 |nom=Wonderland
-|location=Below the [[Rabbit Hole]]
+|ruler=[[Queen of Hearts]]
 }}
 
 == Overview ==

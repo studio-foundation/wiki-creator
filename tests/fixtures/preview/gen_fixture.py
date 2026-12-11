@@ -163,7 +163,7 @@ def _pages() -> list[dict]:
         "books": [BOOK],
         "infobox_fields": {
             "nom": "Wonderland",
-            "location": "Below the [[Rabbit Hole]]",
+            "ruler": "[[Queen of Hearts]]",
         },
         "content": (
             "== Overview ==\n"
@@ -192,7 +192,7 @@ def _pages() -> list[dict]:
         "books": [BOOK],
         "infobox_fields": {
             "nom": "Court of Hearts",
-            "leaders": "[[Queen of Hearts]]",
+            "members": "[[Queen of Hearts]]",
         },
         "content": (
             "== Overview ==\n"
