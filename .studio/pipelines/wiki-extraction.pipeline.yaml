@@ -53,7 +53,7 @@ stages:
     runtime: python
     script: scripts/entity_extraction.py
     contract: entity-extraction
-    timeout_ms: 600000
+    timeout_ms: 3600000
     context:
       include:
         - input
