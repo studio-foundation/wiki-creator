@@ -39,6 +39,8 @@ labels:
   country:        Country
   ruler:          Ruler
   residents:      Residents
+  headquarters:   Headquarters
+  founder:        Founder
   leaders:        Leaders
   members:        Members
   participants:   Participants
@@ -82,6 +84,9 @@ chrome:
   status_missing:  Missing
   status_unknown:  Unknown
   status_undead:   Undead
+  # STU-2192: an organization's status (wiki_creator/org_facts.py).
+  org_status_active:  Active
+  org_status_defunct: Defunct
   death_by_at:     "Killed by {agent} at {place}"
   death_by:        "Killed by {agent}"
   death_at:        "Died at {place}"

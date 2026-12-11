@@ -1,0 +1,14 @@
+name: org-facts-item
+description: Decide one ORG entity's infobox facts from passages picked in code, one call, no tools (STU-2192)
+version: 1
+
+stages:
+  - name: org-facts-item
+    kind: analysis
+    agent: org-facts
+    contract: org-facts-item
+    ralph:
+      max_attempts: 3
+    context:
+      include:
+        - input

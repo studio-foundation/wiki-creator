@@ -6,7 +6,7 @@ description: Set up and score a clean A/B comparison of two LLM providers/models
 # compare-providers
 
 The trap this skill exists for (it has already burned one audit): the engine
-map-cache (`.studio/runs/map-cache/` — **global, not per-book**) and the six
+map-cache (`.studio/runs/map-cache/` — **global, not per-book**) and the seven
 verdict caches are keyed on item/roster + prompt fingerprint, **not on
 provider/model**. A warm run under provider B silently replays provider A's
 cached results for every map item and verdict — the "comparison" measures
@@ -31,7 +31,7 @@ This skill prepares and scores; the runs themselves are paid LLM runs the
 
    ```bash
    rm -rf .studio/runs/map-cache        # engine per-item resume — ALL books
-   rm -f <processing_output>/<slug>/{section_filter,alias_adjudication,entity_status,entity_affiliation,entity_species,place_facts}.json
+   rm -f <processing_output>/<slug>/{section_filter,alias_adjudication,entity_status,entity_affiliation,entity_species,place_facts,org_facts}.json
    ```
 
    `make clean` does **not** touch map-cache. Extraction's own cache is
@@ -40,7 +40,7 @@ This skill prepares and scores; the runs themselves are paid LLM runs the
    book's next run.
 
 4. **Retarget the provider** — `.env` tiers (`STUDIO_BULK_*` for generation,
-   `STUDIO_SMART_*` for the six verdict agents, `.studio/CLAUDE.md`) or a book
+   `STUDIO_SMART_*` for the seven verdict agents, `.studio/CLAUDE.md`) or a book
    YAML override. Change one tier at a time: swapping both generation and
    verdicts in one run confounds the comparison.
 

@@ -93,14 +93,15 @@ def gate_infobox_spoilers(fields: dict, *, lang: str) -> dict:
     """Collapse the spoiler-bearing infobox values behind an inline mw-collapsible.
 
     ``status`` and ``death`` (STU-488/STU-552) are the only infobox rows that leak
-    an end-of-tome fact — that a character dies, and by whose hand. This is the
+    an end-of-tome fact — that a character dies, and by whose hand, or that an
+    organization is no more (STU-2192). This is the
     Fandom convention for a status row: the value collapses, the label stays.
 
     No reveal chapter is computed. A whole-tome status verdict has no sound
     intra-tome chapter — STU-488 measured deriving one from the quoting snippet
     3/4 wrong — so the rows are gated unconditionally whenever spoiler mode is on,
     treated as revealed at the end of the tome. An ``unknown`` status is not a
-    spoiler and is left open. Only PERSON pages carry these tokens.
+    spoiler and is left open.
     """
     gated = dict(fields)
     unknown = chrome_label("status_unknown", lang)

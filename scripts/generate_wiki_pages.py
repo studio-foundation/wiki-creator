@@ -45,6 +45,7 @@ from wiki_creator.editorial_stance import GROUNDING_BLOCK, EditorialStance, edit
 from wiki_creator.register import DEFAULT_REGISTER, register_clause
 from wiki_creator.coverage import log_drop
 from wiki_creator.narrative_arc import NarrativeArc, narrative_arc
+from wiki_creator.org_facts import org_status_label
 from wiki_creator.place_facts import PEOPLE_FACTS, TEXT_FACTS
 from wiki_creator.page_templates import (
     DEFAULT_VALIDATE_PAGES,
@@ -1022,6 +1023,16 @@ def _extracted_fact_value(entity: dict, token: str, *, lang: str) -> str | None:
     if token == "titles":
         titles = [t for t in (entity.get("titles") or []) if t]
         return ", ".join(titles) if titles else None
+    if entity.get("type") == "ORG":
+        # STU-2192: all OPT. `status` is not the character one below.
+        org_facts = entity.get("org_facts") or {}
+        if token == "headquarters":
+            place = org_facts.get(token)
+            return f"[[{place}]]" if place else None
+        if token == "founder":
+            return ", ".join(f"[[{p}]]" for p in org_facts.get(token) or []) or None
+        if token == "status":
+            return org_status_label(org_facts.get(token), lang)
     if token == "status":
         # MIN with a declared fallback: an unstamped entity renders `unknown`
         # rather than dropping the slot (STU-488).
