@@ -100,6 +100,14 @@ def test_a_ruler_the_quote_says_rules_is_kept():
     assert [c["value"] for c in facts["ruler"]] == ["Scarecrow"]
 
 
+def test_a_french_ruler_is_kept_in_the_passe_simple():
+    quote = "Galbatorix régna sur Teirm."
+    roster = {"PERSON": {"galbatorix": "Galbatorix"}, "PLACE": {}}
+    claims = {"ruler": [{"value": "Galbatorix", "quote": quote}]}
+    words = load_lang_config("fr")["ruler_words"]
+    assert "ruler" in parse_place_verdict(claims, "Teirm", [], quote, roster, words)
+
+
 def test_one_ungrounded_fact_does_not_cost_the_others():
     facts = _parse(**{**REPLY, "country": {"value": "Empire", "quote": "invented"}})
     assert set(facts) == {"type", "ruler", "residents"}
@@ -152,6 +160,20 @@ def test_a_country_the_book_calls_something_else_is_dropped(kind, kept):
     ]}
     verdicts = resolve_verdicts(rows, map_output, text, ROSTER, load_lang_config("en"))
     assert ("Teirm" in verdicts) is kept
+
+
+def test_a_lang_pack_without_the_word_lists_turns_the_gates_off():
+    text = "Surda is a city. Teirm is in Surda. Jeod knew Teirm."
+    rows = [{"name": "Teirm", "aliases": []}, {"name": "Surda", "aliases": []}]
+    map_output = {"results": [
+        {"index": 0, "status": "success", "output": {
+            "country": {"value": "Surda", "quote": "Teirm is in Surda."},
+            "ruler": [{"value": "Jeod", "quote": "Jeod knew Teirm."}]}},
+        {"index": 1, "status": "success", "output": {
+            "type": {"value": "city", "quote": "Surda is a city."}}},
+    ]}
+    verdicts = resolve_verdicts(rows, map_output, text, ROSTER, {})
+    assert set(verdicts["Teirm"]) == {"country", "ruler"}
 
 
 # --- preparation and rendering ------------------------------------------------

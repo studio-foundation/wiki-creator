@@ -82,9 +82,10 @@ def parse_place_verdict(
             if not quote:
                 continue
             person = grounded_name(claim.get("value"), quote, roster["PERSON"])
-            if fact == "ruler" and person and not any(quote_names_value(quote, w) for w in ruler_words):
-                continue
-            if person:
+            unstated = fact == "ruler" and ruler_words and not any(
+                quote_names_value(quote, w) for w in ruler_words
+            )
+            if person and not unstated:
                 people.setdefault(person, {"value": person, "quote": quote})
         if people:
             facts[fact] = list(people.values())
