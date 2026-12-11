@@ -65,7 +65,6 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 from wiki_creator.paths import book_paths_from_yaml, BookPaths
 from wiki_creator.lang import load_lang_config, infer_language
-from wiki_creator.nlp.loader import load_spacy_model
 from wiki_creator.page_templates import confidence_definitions, relationship_definitions
 from wiki_creator.types import Relationship, RelationshipBundle
 from wiki_creator import studio_io
@@ -350,127 +349,6 @@ def build_cooccurrence_graph(
     }
 
     return relationships, stats
-
-
-def enrich_mentions_with_coref(
-    chapters: dict[str, str],
-    entities: list[dict],
-    mentions_by_entity: dict[str, dict[str, list[str]]],
-    silence_window: int = 5,
-    nlp=None,
-    pronouns=None,
-) -> dict[str, dict[str, list[str]]]:
-    """
-    Enrich mentions_by_entity with pronoun sentences via a spaCy-only heuristic.
-
-    For each chapter, process sentences with fr_core_news_lg. Track the last known
-    PERSON canonical entity ("active entity"). When a sentence has French pronouns
-    but no PERSON entity, add it to the active entity's mentions. Reset the active
-    entity after `silence_window` consecutive sentences with no PERSON mention.
-
-    Args:
-        chapters: {chapter_id: full_text} from chapters.json
-        entities: resolved entities list (canonical_name, aliases, type, relevant)
-        mentions_by_entity: existing {canonical → {chapter_id → [sentences]}}
-        silence_window: reset active entity after this many sentences with no PERSON
-        nlp: optional pre-loaded spaCy model; if None, loads fr_core_news_lg
-        pronouns: optional frozenset of pronoun strings; if None, loads from fr lang config
-
-    Returns:
-        mentions_by_entity enriched in-place (also returned for convenience)
-    """
-    if pronouns is None:
-        pronouns = frozenset(load_lang_config("fr").get("pronouns", []))
-
-    if not chapters:
-        return mentions_by_entity
-
-    # Build name→canonical lookup
-    persons = [e for e in entities if e.get("type") == "PERSON" and e.get("relevant", True)]
-    name_to_canonical: dict[str, str] = {}
-    for entity in persons:
-        canonical = entity["canonical_name"]
-        name_to_canonical[canonical.lower()] = canonical
-        for alias in entity.get("aliases", []):
-            if len(alias) >= 4:
-                name_to_canonical[alias.lower()] = canonical
-
-    if not name_to_canonical:
-        return mentions_by_entity
-
-    if nlp is None:
-        try:
-            nlp, _ = load_spacy_model("fr_core_news_lg")
-        except Exception as e:
-            print(f"[WARN] spaCy load failed: {e}", file=sys.stderr)
-            return mentions_by_entity
-
-    total_added = 0
-
-    for chapter_id, text in chapters.items():
-        if not text or not text.strip():
-            continue
-
-        try:
-            doc = nlp(text)
-        except Exception as e:
-            print(f"[WARN] spaCy failed on {chapter_id}: {e}", file=sys.stderr)
-            continue
-
-        active_entity: str | None = None
-        silence_count: int = 0
-
-        for sent in doc.sents:
-            # Find PERSON entities in this sentence
-            sent_persons = []
-            for ent in sent.ents:
-                if ent.label_ == "PER":
-                    canon = name_to_canonical.get(ent.text.lower())
-                    if canon:
-                        sent_persons.append(canon)
-
-            if sent_persons:
-                # Update active entity (last seen person in sentence)
-                active_entity = sent_persons[-1]
-                silence_count = 0
-                continue
-
-            # No PERSON in this sentence
-            silence_count += 1
-            if silence_count > silence_window:
-                active_entity = None
-
-            if active_entity is None:
-                continue
-
-            # Check for pronouns
-            has_pronoun = any(
-                token.pos_ == "PRON" and token.text.lower() in pronouns
-                for token in sent
-            )
-            if not has_pronoun:
-                continue
-
-            # Add sentence to active entity's mentions
-            sentence = sent.text.strip()
-            if not sentence:
-                continue
-
-            if active_entity not in mentions_by_entity:
-                mentions_by_entity[active_entity] = {}
-            if chapter_id not in mentions_by_entity[active_entity]:
-                mentions_by_entity[active_entity][chapter_id] = []
-            existing = mentions_by_entity[active_entity][chapter_id]
-            if sentence not in existing:
-                existing.append(sentence)
-                total_added += 1
-
-    print(f"[coref] Pronoun sentences added: {total_added}", file=sys.stderr)
-    return mentions_by_entity
-
-
-# Alias for public API used in tests and main()
-enrich_mentions_with_heuristic = enrich_mentions_with_coref
 
 
 # ---------------------------------------------------------------------------
