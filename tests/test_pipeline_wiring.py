@@ -171,6 +171,21 @@ def test_relation_reconciliation_items_are_single_shot_over_passages() -> None:
     assert "tool_calls" not in contract
 
 
+@pytest.mark.parametrize(
+    "stage",
+    [
+        "entity-status", "entity-affiliation", "entity-species", "place-facts",
+        "org-facts", "person-facts", "relation-reconciliation",
+    ],
+)
+def test_passage_items_send_their_input_once(stage: str) -> None:
+    """STU-2214: Studio renders the item's fields as the task already, so including
+    `input` doubled the passages past the selectors' budget. An absent include
+    defaults to `[input]`, so it must be an explicit empty list."""
+    [item] = _pipeline(f"{stage}-item")["stages"]
+    assert item["context"]["include"] == []
+
+
 def test_wiki_preparation_wires_discover_and_classify_as_pre_call_post() -> None:
     """STU-621: the relation fan-outs are native `call` stages, not subprocess
     fan-outs — condition-gated on the pre stage, on_failure: continue."""
