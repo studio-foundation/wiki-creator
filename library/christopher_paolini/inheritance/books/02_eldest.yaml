@@ -145,11 +145,3 @@ entity_overrides:
     force_type: ORG
   Empire:
     force_type: ORG
-
-validation:
-  series: The Inheritance Cycle
-  forbidden_series:
-    - The Lord of the Rings
-    - A Song of Ice and Fire
-    - The Wheel of Time
-    - Harry Potter

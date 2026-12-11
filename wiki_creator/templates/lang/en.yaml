@@ -163,8 +163,6 @@ validator_errors:
   language_contamination:       "Content in another language detected (markers: {markers})"
   epub_id:                      "EPUB ID in the content (e.g. C07.xhtml)"
   infobox_key_prefix:           "Infobox key prefixed with '- ': {key}"
-  series_anchor_missing:        "The series title '{series}' is missing from the first paragraph"
-  forbidden_series:             "Cross-series hallucination detected: {hit}"
   forbidden_name:               "Spoiler detected (forbidden name): {name}"
   identity_title_mismatch:      "Page title '{page_title}' ≠ requested entity '{expected}'"
   identity_infobox_mismatch:    "Infobox '{key}: {value}' does not match entity '{expected}'"

@@ -5,8 +5,6 @@ from scripts.wiki_page_validator import (
     check_language_contamination,
     check_epub_ids,
     check_infobox_keys,
-    check_series_anchor,
-    check_forbidden_series,
     check_forbidden_names,
     check_identity_match,
     check_references_book_title,
@@ -26,11 +24,11 @@ def test_parse_payload_extracts_page_and_input():
                 "content": "Celaena est une assassine.",
             }
         },
-        "additional_context": "file_path: library/foo/books/01.yaml\nseries: Throne of Glass",
+        "additional_context": "file_path: library/foo/books/01.yaml\nlanguage: fr",
     }
     page, meta = parse_payload(payload)
     assert page["title"] == "Celaena"
-    assert meta["series"] == "Throne of Glass"
+    assert meta["language"] == "fr"
 
 
 def test_check_language_contamination_passes_french():
@@ -80,45 +78,6 @@ def test_check_infobox_keys_passes_clean():
     assert check_infobox_keys(page, lang="fr") == []
 
 
-def test_check_series_anchor_detects_missing():
-    page = {"content": "Celaena est une assassine redoutable."}
-    meta = {"series": "Throne of Glass"}
-    errors = check_series_anchor(page, meta, lang="fr")
-    assert any(e.code == "series_anchor_missing" for e in errors)
-
-
-def test_check_series_anchor_passes_present():
-    page = {"content": "Celaena Sardothien est un personnage principal de Throne of Glass."}
-    meta = {"series": "Throne of Glass"}
-    assert check_series_anchor(page, meta, lang="fr") == []
-
-
-def test_check_forbidden_series_detects_keyword():
-    page = {"content": "Celaena est un personnage de Kingkiller Chronicle.", "infobox_fields": {}}
-    meta = {"forbidden_series": ["Kingkiller Chronicle", "The Selection"]}
-    errors = check_forbidden_series(page, meta, lang="fr")
-    assert any("Kingkiller" in e.message for e in errors)
-
-
-def test_check_forbidden_series_checks_infobox_too():
-    page = {"content": "Texte propre.", "infobox_fields": {"Série": "The Selection"}}
-    meta = {"forbidden_series": ["The Selection"]}
-    errors = check_forbidden_series(page, meta, lang="fr")
-    assert errors != []
-
-
-def test_check_forbidden_series_passes_clean():
-    page = {"content": "Celaena est une assassine de Throne of Glass.", "infobox_fields": {}}
-    meta = {"forbidden_series": ["Kingkiller Chronicle"]}
-    assert check_forbidden_series(page, meta, lang="fr") == []
-
-
-def test_check_forbidden_series_empty_list():
-    page = {"content": "N'importe quel contenu.", "infobox_fields": {}}
-    meta = {}
-    assert check_forbidden_series(page, meta, lang="fr") == []
-
-
 def test_check_forbidden_names_detects_in_content():
     page = {"content": "Celaena, aussi connue sous le nom d'Aelin Galathynius.", "infobox_fields": {}}
     meta = {"forbidden_names": ["Aelin Galathynius"]}
@@ -153,7 +112,7 @@ def test_validate_page_returns_valid_when_clean():
         "infobox_fields": {"Statut": "Assassine"},
         "content": "Celaena Sardothien est l'héroïne de Throne of Glass.",
     }
-    meta = {"series": "Throne of Glass", "forbidden_series": []}
+    meta = {}
     result = validate_page(page, meta)
     assert result["valid"] is True
     assert result["errors"] == []
@@ -167,7 +126,7 @@ def test_validate_page_aggregates_all_errors():
         "infobox_fields": {},
         "content": "Elena was the queen. She is also known as Philippa. C07.xhtml.",
     }
-    meta = {"series": "Throne of Glass", "forbidden_series": ["Kingkiller"]}
+    meta = {}
     result = validate_page(page, meta)
     assert result["valid"] is False
     assert len(result["errors"]) >= 2
@@ -236,8 +195,6 @@ def test_validate_page_catches_wrong_references_title(tmp_path):
     }
     meta = {
         "file_path": str(epub_path),
-        "series": "My Book",
-        "forbidden_series": [],
     }
     result = validate_page(page, meta)
     assert result["valid"] is False
@@ -253,7 +210,7 @@ def test_validate_page_skips_references_check_when_no_file_path():
         "infobox_fields": {},
         "content": "Hero est un personnage de My Book.\n\n## Références\n- *Any Title*\n",
     }
-    meta = {"series": "My Book", "forbidden_series": []}
+    meta = {}
     result = validate_page(page, meta)
     assert "valid" in result  # no crash, check was skipped
 
@@ -277,8 +234,6 @@ def test_validate_page_skips_references_check_when_title_empty(tmp_path):
     }
     meta = {
         "file_path": str(epub_path),
-        "series": "My Book",
-        "forbidden_series": [],
     }
     # Empty title → check skipped → no references error
     result = validate_page(page, meta)

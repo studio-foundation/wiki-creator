@@ -138,8 +138,7 @@ A type missing from `sections_by_type` uses `sections`. To go further, see
 
 ## Other keys
 
-Some shipped configs contain keys missing from this page. `description`,
-`validation.series` and `validation.forbidden_series` have no effect today.
+Some shipped configs contain a `description` key. It has no effect today.
 
 ## After a change
 
