@@ -9,7 +9,6 @@ Pipeline position:
 
 Input (via Studio context):
   previous_outputs.entity-resolution: { "entities": [{canonical_name, type, aliases, source_ids, relevant}] }
-  Files read from repo root: persons_full.json, places_full.json, orgs_full.json
 
 Output (stdout):
   {
@@ -1110,32 +1109,6 @@ def _should_classify_pair(rel: dict, entity_types: dict[str, str]) -> bool:
         if etype in _NON_INTERPERSONAL_TYPES:
             return False
     return True
-
-
-def _load_mentions_from_files(processing_dir: Path) -> dict[str, dict[str, list[str]]]:
-    """
-    Load mentions_by_chapter from per-type entity files written by entity-extraction.
-    Returns {first_raw_mention: {chapter_id: [sentences]}}.
-    Files are read from the processing_dir for the book.
-    """
-    mentions: dict[str, dict[str, list[str]]] = {}
-    type_files = {
-        "persons_full.json": "persons_full",
-        "places_full.json": "places_full",
-        "orgs_full.json": "orgs_full",
-    }
-
-    for filename, key in type_files.items():
-        p = processing_dir / filename
-        if not p.exists():
-            continue
-        records = studio_io.load_full_file(p, key)
-        for entity_id, entry in records.items():
-            raw = entry.raw_mentions
-            name = raw[0] if raw else entity_id
-            mentions[name] = entry.mentions_by_chapter
-
-    return mentions
 
 
 def run_live_mode(
