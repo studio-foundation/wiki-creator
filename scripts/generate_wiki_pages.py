@@ -42,6 +42,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 from wiki_creator.chapters import resolve_chapter_number
 from wiki_creator.lang import load_lang_config
+from wiki_creator.entity_taxonomy import resolution_types
 from wiki_creator.editorial_stance import GROUNDING_BLOCK, EditorialStance, editorial_stance
 from wiki_creator.register import DEFAULT_REGISTER, register_clause
 from wiki_creator.coverage import log_drop
@@ -2399,11 +2400,11 @@ class GenerationConfig:
 _AGENTS_DIR = PROJECT_ROOT / ".studio" / "agents"
 
 
-_SAMPLE_TYPES = ("PERSON", "PLACE", "ORG", "EVENT", "FACTION", "OTHER")
 _SAMPLE_TIERS = ("principal", "secondary", "figurant")
 _SAMPLE_INPUTS = {
     "aliases": ["Alias"],
     "context_by_chapter": {"C01": ["Excerpt."]},
+    "context_chapter_numbers": {"C01": 1},
     "related_context": [{"related_name": "Neighbour", "support_snippets": ["Snippet."]}],
     "relationships": [
         {"entity_a": "Sample", "entity_b": "Ally", "relationship_type": "friend",
@@ -2439,7 +2440,7 @@ def _sample_prompts(config: GenerationConfig) -> list[str]:
         "lang": config.language,
     }
     prompts = []
-    for etype, tier, inputs in itertools.product(_SAMPLE_TYPES, _SAMPLE_TIERS, (_SAMPLE_INPUTS, {})):
+    for etype, tier, inputs in itertools.product(resolution_types(), _SAMPLE_TIERS, (_SAMPLE_INPUTS, {})):
         entity = {"canonical_name": "Sample", "type": etype, "importance": tier, **inputs}
         sections, _ = generation_profile(config.generation_cfg, tier, etype)
         sections = _adjust_relationship_section(sections, entity)
