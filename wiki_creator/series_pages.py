@@ -30,6 +30,7 @@ from wiki_creator.entity_status import death_label, status_label
 from wiki_creator.export_helpers import category_tags, facet_category_tags, page_filename
 from wiki_creator.md2wiki import convert, make_infobox_call
 from wiki_creator.page_templates import chrome_label, load_base_template, slot_label
+from wiki_creator.org_facts import ORG_FACTS
 from wiki_creator.place_facts import PLACE_FACTS
 from wiki_creator.series import SeriesCharacter, TomeContribution
 from wiki_creator.spoiler_blocks import gate_infobox_spoilers, tome_collapsible_section
@@ -61,9 +62,9 @@ class _Retarget:
 def _infobox_fields(character: SeriesCharacter, lang: str) -> dict:
     """Fresh infobox for the merged character: name, aliases, multi-tome
     appearance, the latest-wins Status/death (gated collapsed like the
-    per-tome exporter) and the latest-wins species/affiliation and place facts.
-    Status is added only when a tome delivered a verdict — an absent verdict drops the row
-    rather than asserting ``unknown``."""
+    per-tome exporter) and the latest-wins species/affiliation, place and organization facts.
+    A character's status is added only when a tome delivered a verdict — an absent verdict
+    drops the row rather than asserting ``unknown``."""
     fields: dict = {"nom": character.canonical_name}
     aliases = [a for a in character.aliases if a and a != character.canonical_name]
     if aliases:
@@ -76,7 +77,8 @@ def _infobox_fields(character: SeriesCharacter, lang: str) -> dict:
         death = death_label(character.status.get("agent"), character.status.get("place"), lang)
         if death:
             fields["death"] = death
-    for token in ("species", "affiliation", *PLACE_FACTS):
+    org_facts = ORG_FACTS if character.entity_type == "ORG" else ()
+    for token in ("species", "affiliation", *PLACE_FACTS, *org_facts):
         value = next(
             (v for c in reversed(character.contributions)
              if (v := ((c.page or {}).get("infobox_fields") or {}).get(token))),

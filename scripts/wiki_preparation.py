@@ -483,6 +483,44 @@ def place_slots(verdict: dict | None, entities_by_name: dict[str, dict]) -> dict
     return slots
 
 
+def load_org_facts(processing_dir: Path) -> dict[str, dict]:
+    """Per-organization infobox facts decided by the org-facts stage (STU-2192).
+
+    Absent or unreadable artifact -> {} -> no organization renders the slots. A
+    book that never ran the stage is not an error.
+    """
+    path = Path(processing_dir) / "org_facts.json"
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    verdicts = payload.get("verdicts") if isinstance(payload, dict) else None
+    return verdicts if isinstance(verdicts, dict) else {}
+
+
+def org_slots(verdict: dict | None, entities_by_name: dict[str, dict]) -> dict:
+    """One organization's verdict as infobox values, without the quotes (STU-2192).
+
+    Like `org_members`, only entities on the wiki count, so the headquarters and
+    every founder render as live links.
+    """
+    verdict = verdict or {}
+
+    def on_wiki(name: str, etype: str) -> bool:
+        return entities_by_name.get(name, {}).get("type") == etype
+
+    slots: dict = {}
+    headquarters = (verdict.get("headquarters") or {}).get("value")
+    if headquarters and on_wiki(headquarters, "PLACE"):
+        slots["headquarters"] = headquarters
+    founders = [c["value"] for c in verdict.get("founder") or [] if on_wiki(c["value"], "PERSON")]
+    if founders:
+        slots["founder"] = founders
+    if "status" in verdict:
+        slots["status"] = verdict["status"]["value"]
+    return slots
+
+
 def org_members(
     entity: dict,
     entities_by_name: dict[str, dict],
@@ -529,6 +567,7 @@ def build_entity_bundle(
     affiliation_verdicts: dict[str, dict] | None = None,
     species_verdicts: dict[str, dict] | None = None,
     place_facts: dict[str, dict] | None = None,
+    org_facts: dict[str, dict] | None = None,
     determiners: list[str] | None = None,
 ) -> dict:
     canonical_name = entity["canonical_name"]
@@ -576,6 +615,7 @@ def build_entity_bundle(
         "affiliation": (affiliation_verdicts or {}).get(canonical_name, {}).get("affiliation"),
         "species": (species_verdicts or {}).get(canonical_name, {}).get("species"),
         "place_facts": place_slots((place_facts or {}).get(canonical_name), entities_by_name),
+        "org_facts": org_slots((org_facts or {}).get(canonical_name), entities_by_name),
         "members": org_members(entity, entities_by_name, affiliation_verdicts, determiners),
         "death_agent": (status_verdicts or {}).get(canonical_name, {}).get("agent"),
         "death_place": (status_verdicts or {}).get(canonical_name, {}).get("place"),
@@ -824,6 +864,12 @@ def main() -> None:
         file=sys.stderr,
     )
 
+    org_facts = load_org_facts(paths.processing)
+    print(
+        f"wiki-preparation: {len(org_facts)} organization verdict(s) loaded",
+        file=sys.stderr,
+    )
+
     plot_events = read_plot_events(paths.processing / "events.json")
     dedicated, collated, dropped = partition_by_collation(
         relevant_entities, collation_config(book_cfg), plot_events
@@ -901,6 +947,7 @@ def main() -> None:
             affiliation_verdicts=affiliation_verdicts,
             species_verdicts=species_verdicts,
             place_facts=place_facts,
+            org_facts=org_facts,
             determiners=lang_cfg.get("determiners") or [],
         )
         for e in dedicated

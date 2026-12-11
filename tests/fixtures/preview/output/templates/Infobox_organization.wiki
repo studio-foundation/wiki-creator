@@ -7,6 +7,12 @@
 |-
 | '''Leaders''' || {{{leaders|}}}
 |-
+| '''Headquarters''' || {{{headquarters|}}}
+|-
+| '''Founder''' || {{{founder|}}}
+|-
+| '''Status''' || {{{status|}}}
+|-
 | '''Members''' || {{{members|}}}
 |}
 </includeonly>

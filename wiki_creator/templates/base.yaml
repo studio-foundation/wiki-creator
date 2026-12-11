@@ -89,6 +89,10 @@ entity_types:
       - {token: nom,     group: infobox, provenance: batch-bound,    obligation: MIN, tiers: [figurant, secondary, principal]}
       - {token: apparition, group: infobox, provenance: batch-bound, obligation: OPT, tiers: [figurant, secondary, principal]}
       - {token: leaders, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
+      # STU-2192: read off the book by the org-facts stage.
+      - {token: headquarters, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
+      - {token: founder, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
+      - {token: status,  group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [figurant, secondary, principal]}
       # STU-785: `members` inverts the PERSON `affiliation` verdicts; generation
       # renders it, and the Members section, without the writer.
       - {token: members, group: infobox, provenance: extracted-fact, obligation: OPT, tiers: [secondary, principal]}
