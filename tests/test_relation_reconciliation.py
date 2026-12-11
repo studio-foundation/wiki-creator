@@ -116,6 +116,21 @@ def test_gap_items_carry_their_co_mention_passages(tmp_path):
     assert gap["passages"] == [{"chapter": "ch1", "text": "Carol thanked Bob."}]
 
 
+def test_gap_passages_still_read_the_coref_resolved_text(tmp_path):
+    """STU-2249 takes the resolved text from the entity trio only."""
+    paths = _book_paths(tmp_path)
+    _write_registry(paths, [_entity("Alice"), _entity("Bob"), _entity("Carol")])
+    _write_chapters(paths, "Carol sang.\n\nShe thanked Bob.\n\nAlice slept.")
+    _write_chapters(paths, "Carol sang.\n\nCarol thanked Bob.\n\nAlice slept.", filename="chapters_resolved.json")
+    _write_discovered(
+        paths,
+        [Relationship(entity_a="Alice", entity_b="Bob", cooccurrence_count=3, relationship_type="friend")],
+    )
+    prep, _ = prepare_reconciliation({}, paths)
+    [gap] = _with_gap_passages(prep, paths.processing)
+    assert gap["passages"] == [{"chapter": "ch1", "text": "Carol thanked Bob."}]
+
+
 def test_fully_typed_roster_has_no_gaps(tmp_path):
     paths = _book_paths(tmp_path)
     _write_registry(paths, [_entity("Alice"), _entity("Bob")])
