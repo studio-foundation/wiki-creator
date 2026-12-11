@@ -73,3 +73,36 @@ among them, a run of the Dormouse's tea-party lines goes to the Hatter.
   prison); none bears on affiliation or species.
 - **Other books.** One short book with much unnamed dialogue and many
   characters called "it".
+
+## Pronouns only (STU-2230, 2026-12-11)
+
+Same model and versions, capped run, after the resolver stopped rewriting any
+mention that is not a pronoun (STU-2241).
+
+| retrieval | before | after |
+|---|---|---|
+| `select_passages`, status | 13/35 | 13/35 |
+| `select_passages`, affiliation and species | 13/35 | 13/35 |
+| `select_gap_passages` (relation reconciliation) | 9/35 | 8/35 |
+
+| step (status slot) | before | after |
+|---|---|---|
+| past the 8000 characters coref reads in a chapter | 8 | 8 |
+| dropped as a duplicate of another paragraph | 6 | 7 |
+| not linked by coref | 5 | 5 |
+| over the token budget (all Alice) | 3 | 2 |
+
+The 3 facts stated through another noun were already counted as "not linked by
+coref" before the change, so keeping nouns unrewritten costs no status hit.
+
+No name is overwritten any more: across all 787 paragraphs, no character name
+occurs fewer times in the resolved text than in the book's own paragraph.
+
+| character | added | right | wrong | what went wrong |
+|---|---|---|---|---|
+| Duchess | 11 | 5 | 6 | the Queen's "she", "her" and "I" in chapter IX |
+| Mouse | 9 | 3 | 6 | "it", "I" and "you" meaning the Dodo through the caucus-race (chapter III) |
+
+Every wrong passage left is a pronoun resolved to the wrong cluster head. The
+quote gate still accepts it ("Those whom the Duchess sentenced"), since the
+pronoun is rewritten, just to the wrong name.
