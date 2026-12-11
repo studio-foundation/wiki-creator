@@ -39,7 +39,7 @@ def test_a_non_group_has_no_members():
 
 def test_preparation_stamps_members_onto_the_org_bundle():
     bundle = build_entity_bundle(
-        entity=VARDEN, relationships=[], persons={}, places={}, orgs={}, events={},
+        entity=VARDEN, relationships=[], registries={},
         entities_by_name=ENTITIES, affiliation_verdicts=VERDICTS, determiners=DETERMINERS,
     )
     assert bundle["members"] == ["Eragon", "Ajihad"]

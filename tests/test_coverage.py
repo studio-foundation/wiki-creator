@@ -236,16 +236,18 @@ def test_fixture_novella_has_no_silent_chapter_drop():
     entity's page context covers all its source chapters (ratio 1.0)."""
     from wiki_creator import studio_io
     from scripts.wiki_preparation import extract_context
+    from wiki_creator.entity_taxonomy import full_registry_files
 
     registries, classified = _golden_registries_and_entities()
-    persons = studio_io.load_full_file(SEED_DIR / "persons_full.json", "persons_full")
-    places = studio_io.load_full_file(SEED_DIR / "places_full.json", "places_full")
-    orgs = studio_io.load_full_file(SEED_DIR / "orgs_full.json", "orgs_full")
-    events = studio_io.load_full_file(SEED_DIR / "events_full.json", "events_full")
+    by_type = {
+        etype: studio_io.load_full_file(SEED_DIR / filename, json_key)
+        for etype, filename, json_key in full_registry_files()
+        if (SEED_DIR / filename).exists()
+    }
 
     page_chapters = {}
     for entity in classified["entities"]:
-        ctx = extract_context(entity, persons, places, orgs, events)
+        ctx = extract_context(entity, by_type)
         page_chapters[entity["canonical_name"]] = sorted(ctx.keys())
 
     ledger = coverage.chapter_coverage_ledger(

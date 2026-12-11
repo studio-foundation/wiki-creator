@@ -474,7 +474,7 @@ def test_wiki_preparation_stamps_the_circumstance_onto_the_batch_entity():
     entity = {"canonical_name": "Brom", "type": "PERSON", "importance": "principal"}
     verdicts = {"Brom": {"status": "deceased", "quote": "x", "agent": "Durza", "place": "Farthen Dûr"}}
     bundle = build_entity_bundle(
-        entity, [], {}, {}, {}, {}, {"Brom": entity},
+        entity, [], {}, {"Brom": entity},
         status_verdicts=verdicts,
     )
     assert bundle["death_agent"] == "Durza"
@@ -486,7 +486,7 @@ def test_wiki_preparation_stamps_none_for_a_character_with_no_circumstance():
 
     entity = {"canonical_name": "Eragon", "type": "PERSON", "importance": "principal"}
     bundle = build_entity_bundle(
-        entity, [], {}, {}, {}, {}, {"Eragon": entity},
+        entity, [], {}, {"Eragon": entity},
         status_verdicts={},
     )
     assert bundle["death_agent"] is None

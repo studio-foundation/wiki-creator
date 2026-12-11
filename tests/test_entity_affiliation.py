@@ -161,7 +161,7 @@ def test_preparation_stamps_affiliation_onto_the_batch_entity():
     bundle = build_entity_bundle(
         entity={"canonical_name": "Eragon", "type": "PERSON", "importance": "principal"},
         relationships=[],
-        persons={}, places={}, orgs={}, events={},
+        registries={},
         entities_by_name={},
         affiliation_verdicts={"Eragon": {"affiliation": "Varden", "quote": "x"}},
     )
@@ -172,7 +172,7 @@ def test_preparation_stamps_nothing_for_an_undecided_character():
     bundle = build_entity_bundle(
         entity={"canonical_name": "Murtagh", "type": "PERSON", "importance": "secondary"},
         relationships=[],
-        persons={}, places={}, orgs={}, events={},
+        registries={},
         entities_by_name={},
         affiliation_verdicts={},
     )
