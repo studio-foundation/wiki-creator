@@ -602,6 +602,7 @@
     "gouvernent", "gouvernait", "gouvernaient", "gouverner", "trône",
     "couronné", "couronnée"
   ],
+  "reflexive_pronouns": ["se", "s'y"],
   "place_fact_markers": [
     "roi de",
     "reine de",

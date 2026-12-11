@@ -15,10 +15,11 @@ pack without ``ruler_words`` or ``country_words`` turns that gate off.
 from __future__ import annotations
 
 import json
+import re
 
 from wiki_creator.canonicalize import canonical_key
 from wiki_creator.entity_status import grounded_name
-from wiki_creator.roster import is_quoted, quote_names_entity, quote_names_value
+from wiki_creator.roster import is_quoted, normalize, quote_names_entity, quote_names_value
 
 ARTIFACT_VERSION = 1
 
@@ -34,6 +35,7 @@ def parse_place_verdict(
     book_text: str,
     roster: dict[str, dict[str, str]],
     ruler_words: list[str],
+    reflexive_pronouns: list[str],
 ) -> dict:
     """This place's verified facts, from the agent's reply; ``{}`` when none holds.
 
@@ -43,7 +45,9 @@ def parse_place_verdict(
     (``roster``, type -> folded surface -> canonical name), which is what makes it
     a live link and keeps the Wizard Oz from passing for the Land of Oz. A ruler's
     quote must say so (``ruler_words``): "travel to the Land of the South and ask
-    Glinda" names both and states nothing (STU-2240).
+    Glinda" names both and states nothing (STU-2240). A ruler word right after one of
+    ``reflexive_pronouns`` does not say so: French "se diriger vers" is to head
+    toward, not to rule (STU-2246).
     """
     if isinstance(payload, str):
         try:
@@ -83,11 +87,22 @@ def parse_place_verdict(
             if not quote:
                 continue
             person = grounded_name(claim.get("value"), quote, roster["PERSON"])
-            unstated = fact == "ruler" and ruler_words and not any(
-                quote_names_value(quote, w) for w in ruler_words
+            unstated = fact == "ruler" and ruler_words and not _states_rule(
+                quote, ruler_words, reflexive_pronouns
             )
             if person and not unstated:
                 people.setdefault(person, {"value": person, "quote": quote})
         if people:
             facts[fact] = list(people.values())
     return facts
+
+
+def _states_rule(quote: str, ruler_words: list[str], reflexive_pronouns: list[str]) -> bool:
+    text = normalize(quote)
+    if reflexive_pronouns:
+        pronouns, words = (
+            "|".join(re.escape(normalize(w)) for w in group)
+            for group in (reflexive_pronouns, ruler_words)
+        )
+        text = re.sub(rf"\b(?:{pronouns}) (?:{words})\b", " ", text)
+    return any(quote_names_value(text, w) for w in ruler_words)

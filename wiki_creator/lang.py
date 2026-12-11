@@ -62,6 +62,7 @@ OPTIONAL_KEYS = frozenset(
         "person_fact_words",
         "place_fact_markers",
         "ruler_words",
+        "reflexive_pronouns",
         "country_words",
         "org_headquarters_words",
         "org_founder_words",
