@@ -95,16 +95,24 @@ _PROSE_KEYS = frozenset({"evolution", "key_moments"})
 _BATCH_SIZE = 6
 
 # STU-2021: a pair carries its sample contexts, so a batch's size depends on the
-# pairs, not their count; six Alice pairs filled a 32k local window. The pairs
-# get half the window, the other half holds the system prompt, the reply and the
-# chars/4 estimate's error. Studio cannot report a provider's window, so a
-# large-window provider declares it in .env to keep full batches.
+# pairs, not their count; six Alice pairs filled a 32k local window. The whole
+# request, system prompt included (STU-2250), gets half the window; the other
+# half holds the reply and the chars/4 estimate's error. Studio cannot report a
+# provider's window, so a large-window provider declares it in .env to keep full
+# batches.
 _TRIMMABLE_KEYS = ("sample_contexts", "role_contexts_a", "role_contexts_b")
+
+
+def _system_prompt_tokens() -> int:
+    """The classifier's system prompt: its agent's, plus the invariants Studio appends."""
+    agent = yaml.safe_load((_AGENTS_DIR / "relationship-classifier.agent.yaml").read_text(encoding="utf-8"))
+    invariants = (PROJECT_ROOT / ".studio" / "invariants.md").read_text(encoding="utf-8")
+    return estimate_tokens(agent["system_prompt"] + invariants)
 
 
 def _batch_token_budget() -> int:
     window = int(os.environ.get("STUDIO_BULK_CONTEXT_TOKENS") or CONTEXT_WINDOW_TOKENS)
-    return window // 2
+    return window // 2 - _system_prompt_tokens()
 
 
 def _item_tokens(item: dict) -> int:

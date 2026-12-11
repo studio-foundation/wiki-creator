@@ -1061,8 +1061,12 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   same stage (49 calls / $3.76-equivalent / 27% of the Alice run). **Batching**:
   `classify_relationships._batched` groups up to `_BATCH_SIZE` (6) pairs into one map
   item, closing a batch early once its estimated tokens would pass half the
-  provider's window (STU-2021: six Alice pairs reached ~31k of athena's 32k and
-  timed out; a lone oversized pair has its contexts trimmed, never dropped). The
+  provider's window less the classifier's system prompt (STU-2021: six Alice pairs
+  reached ~31k of athena's 32k and timed out; a lone oversized pair has its
+  contexts trimmed, never dropped). STU-2250: the classifier stage included
+  `input`, so Studio rendered the batch twice (STU-2214's doubling) and four of
+  nine Alice batches still overflowed; chars/4 was never the error, it slightly
+  overestimates this JSON (~4.5 chars/token measured). The
   window is `STUDIO_BULK_CONTEXT_TOKENS`, 32768 unset, since Studio cannot report it — `over: input.batches` instead of `input.pairs`
   (`.studio/pipelines/classify-relationships.pipeline.yaml`), each item
   `{"pairs": [...]}` classified by one `relationship-classifier` call returning
