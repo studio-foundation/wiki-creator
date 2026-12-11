@@ -1037,20 +1037,27 @@ def _person(*mentions: str) -> dict:
 
 
 def _one_record_registry(canonical: str, aliases: list[str], mentions: list[tuple[str, str]], books: list[str]):
-    from wiki_creator.registry import EntityRecord, Mention, Registry, entity_slug
+    from wiki_creator.registry import EntityRecord, Mention, MergeDecision, Registry, entity_slug
 
+    owner = entity_slug(canonical)
+    decisions = {
+        f"d_{alias}": MergeDecision(f"d_{alias}", "llm", (owner, entity_slug(alias)), "e", "high")
+        for alias in aliases if alias != canonical
+    }
     return Registry(
         entities=[
             EntityRecord(
-                entity_id=entity_slug(canonical),
+                entity_id=owner,
                 canonical_name=canonical,
                 entity_type="PERSON",
                 aliases=aliases,
                 mentions=[Mention(surface=s, chapter_id="ch01", book_id=b) for s, b in mentions],
+                decisions=list(decisions),
                 books=books,
                 first_book=books[0],
             )
         ],
+        decisions=decisions,
         articles=["the"],
     )
 

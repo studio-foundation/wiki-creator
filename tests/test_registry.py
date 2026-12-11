@@ -1254,24 +1254,17 @@ def test_accumulate_a_character_seen_on_the_page_in_any_tome_is_not_offstage():
 
 
 def _oz_registry() -> Registry:
-    return Registry(
-        entities=[
-            EntityRecord(
-                entity_id="queen_of_ev",
-                canonical_name="Queen of Ev",
-                entity_type="PERSON",
-                aliases=["King of Ev", "Queen", "Queen of Ev", "The Queen"],
-                mentions=[
-                    Mention(surface="Queen of Ev", chapter_id="ch01", book_id="03-ozma"),
-                    Mention(surface="King of Ev", chapter_id="ch01", book_id="05-road"),
-                    Mention(surface="Evring", chapter_id="ch01"),
-                ],
-                books=["03-ozma", "05-road"],
-                first_book="03-ozma",
-            )
-        ],
-        articles=["the"],
+    record, decisions = _record_with_decision(
+        "queen_of_ev", "Queen of Ev", ["King of Ev", "Queen", "Queen of Ev", "The Queen"]
     )
+    record.mentions = [
+        Mention(surface="Queen of Ev", chapter_id="ch01", book_id="03-ozma"),
+        Mention(surface="King of Ev", chapter_id="ch01", book_id="05-road"),
+        Mention(surface="Evring", chapter_id="ch01"),
+    ]
+    record.books = ["03-ozma", "05-road"]
+    record.first_book = "03-ozma"
+    return Registry(entities=[record], decisions=decisions, articles=["the"])
 
 
 def test_seed_table_leaves_bare_titles_out_article_included():
