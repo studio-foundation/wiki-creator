@@ -136,7 +136,7 @@ def main() -> None:
         return
 
     rows = entity_rows(persons)
-    book_text = quote_surface(paths.processing)
+    book_text = quote_surface(paths.processing, coref=False)
     name_index = build_name_index(
         [
             {

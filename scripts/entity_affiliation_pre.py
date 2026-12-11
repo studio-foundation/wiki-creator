@@ -103,7 +103,7 @@ def main() -> None:
 
     _emit(
         book_title=str(ctx.get("title") or paths.processing.name),
-        entities=with_passages(rows, paths.processing, markers),
+        entities=with_passages(rows, paths.processing, markers, coref=False),
         prompt_fingerprint=fingerprint,
         needs_verdict=True,
     )

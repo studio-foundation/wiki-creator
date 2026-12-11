@@ -60,14 +60,15 @@ def chapter_variants(processing_dir: Path | str) -> tuple[dict[str, str], dict[s
     )
 
 
-def quote_surface(processing_dir: Path | str) -> str:
+def quote_surface(processing_dir: Path | str, *, coref: bool = True) -> str:
     """The text a verdict's quote may be verbatim in: the original chapters and
     the coref-resolved ones (STU-2008). Search runs on the resolved text, but a
     model quoting the book's real sentence must not fail the gate because coref
-    rewrote its pronouns."""
+    rewrote its pronouns. ``coref=False``: the original chapters only (STU-2249)."""
+    filenames = ("chapters.json", "chapters_resolved.json") if coref else ("chapters.json",)
     return "\n".join(
         full_text(_read_chapters(Path(processing_dir) / filename) or {})
-        for filename in ("chapters.json", "chapters_resolved.json")
+        for filename in filenames
     )
 
 
@@ -272,9 +273,14 @@ def select_gap_passages(
     return _fill_budget(candidates, budget_tokens)
 
 
-def with_passages(rows: list[dict], processing_dir: Path | str, keywords: list[str]) -> list[dict]:
-    """Each fan-out row with the passages its single verdict call reads."""
+def with_passages(
+    rows: list[dict], processing_dir: Path | str, keywords: list[str], *, coref: bool = True
+) -> list[dict]:
+    """Each fan-out row with the passages its single verdict call reads.
+    ``coref=False`` reads the original chapters only (STU-2249)."""
     original, resolved = chapter_variants(processing_dir)
+    if not coref:
+        resolved = {}
     return [
         {**row, "passages": select_passages(original, resolved, row["name"], row["aliases"], keywords)}
         for row in rows

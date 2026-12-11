@@ -569,16 +569,36 @@ def test_pre_skips_without_chapters_json(tmp_path, monkeypatch):
     assert result["needs_verdict"] is False
 
 
-# --- post stage: the quote gate reads both chapter variants (STU-2008) ------
+# --- the verdict reads the original chapters only (STU-2249) ---------------
 
 ORIGINAL_DEATH = "Brom's chest rose one last time, and then he was still."
 RESOLVED_DEATH = "Brom's chest rose one last time, and then Brom was still."
 
 
-@pytest.mark.parametrize("quote", [ORIGINAL_DEATH, RESOLVED_DEATH])
-def test_post_accepts_a_quote_from_either_chapter_variant(tmp_path, monkeypatch, quote):
-    """Passages come from both the original and the coref-resolved text: a quote
-    verbatim in only one of the two variants survives."""
+def test_pre_passages_ignore_the_coref_resolved_text(tmp_path, monkeypatch):
+    """A pronoun coref links to the wrong character would credit this one with
+    another's acts: the passages are the same with or without the resolved text."""
+    epub, processing = _pre_setup(tmp_path)
+    registry = Registry(entities=[
+        EntityRecord(
+            entity_id="brom", canonical_name="Brom", entity_type="PERSON",
+            aliases=["Brom"], mentions=[Mention(surface="Brom", chapter_id="c1", context=ORIGINAL_DEATH)],
+        )
+    ])
+    (processing / "registry.json").write_text(json.dumps(registry.to_dict()), encoding="utf-8")
+    (processing / "chapters.json").write_text(
+        json.dumps({"chapters": {"c1": f"{ORIGINAL_DEATH}\n\nThen she left."}}), encoding="utf-8"
+    )
+    without = _run_pre(monkeypatch, epub)["entities"][0]["passages"]
+    (processing / "chapters_resolved.json").write_text(
+        json.dumps({"chapters": {"c1": f"{RESOLVED_DEATH}\n\nThen Brom left."}}), encoding="utf-8"
+    )
+    assert _run_pre(monkeypatch, epub)["entities"][0]["passages"] == without == [{"chapter": "c1", "text": ORIGINAL_DEATH}]
+
+
+@pytest.mark.parametrize("quote, kept", [(ORIGINAL_DEATH, True), (RESOLVED_DEATH, False)])
+def test_post_checks_the_quote_against_the_original_text_only(tmp_path, monkeypatch, quote, kept):
+    """A quote verbatim only in the coref-resolved text is rejected."""
     import scripts.entity_status as post
 
     epub, processing = _pre_setup(tmp_path)
@@ -605,4 +625,4 @@ def test_post_accepts_a_quote_from_either_chapter_variant(tmp_path, monkeypatch,
     monkeypatch.setattr("sys.stdout", io.StringIO())
     post.main()
     artifact = json.loads((processing / "entity_status.json").read_text(encoding="utf-8"))
-    assert artifact["verdicts"]["Brom"] == {"status": "deceased", "quote": quote}
+    assert (artifact["verdicts"].get("Brom") == {"status": "deceased", "quote": quote}) is kept

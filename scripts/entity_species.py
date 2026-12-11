@@ -131,7 +131,7 @@ def main() -> None:
         return
 
     rows = entity_rows(persons)
-    book_text = quote_surface(paths.processing)
+    book_text = quote_surface(paths.processing, coref=False)
     verdicts = resolve_verdicts(rows, verdict_from_payload(payload, VERDICT_STAGE), book_text)
     _write_artifact(cache_path, verdicts)
 
