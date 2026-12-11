@@ -1916,3 +1916,23 @@ def test_script_stdin_seeds_from_series_registry(tmp_path: Path):
     output = json.loads(result.stdout)
     assert len(output["entities"]) == 1
     assert output["entities"][0]["alias_resolution"]["method"] == "series_seed"
+
+
+def test_script_stdin_does_not_seed_a_tome_from_its_own_past_run(tmp_path: Path):
+    """STU-2276: the registry's only source for the link is the tome being re-run."""
+    series = tmp_path / "library" / "author" / "series"
+    (series / "books").mkdir(parents=True)
+    _series_seed_registry().save(series / "registry.json")
+    payload = {
+        "previous_outputs": {"resolve-clusters": {"entities": [PERSON_A, PERSON_B], "narrator": None}},
+        "additional_context": f"file_path: {series / 'books' / '01-book.epub'}\n",
+    }
+    result = subprocess.run(
+        [sys.executable, "scripts/alias_resolution.py"],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        cwd=os.path.join(os.path.dirname(__file__), ".."),
+    )
+    assert result.returncode == 0, result.stderr
+    assert len(json.loads(result.stdout)["entities"]) == 2

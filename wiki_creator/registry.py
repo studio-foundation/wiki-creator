@@ -234,7 +234,9 @@ class Registry:
     def audit_log(self) -> list[MergeDecision]:
         return sorted(self.decisions.values(), key=lambda d: d.decision_id)
 
-    def seed_table(self) -> dict[str, "EntityRecord"]:
+    def seed_table(
+        self, *, book_id: str | None = None, roles: Iterable[str] = ()
+    ) -> dict[str, "EntityRecord"]:
         """match_key(alias) → owning record — the seeding view (STU-485).
 
         Book-N resolution (clustering / alias-resolution) starts from the
@@ -242,14 +244,42 @@ class Registry:
         from scratch. Keys are ``match_key``, so a consumer looks up with the
         same key (STU-742); on the rare collision between two records the first
         record in registry order wins (deterministic).
+
+        ``book_id`` leaves out the aliases only that tome supports, so a re-run
+        never replays its own past merges; ``roles`` leaves out the bare titles,
+        which name someone else in each tome (STU-2276).
         """
+        from wiki_creator.canonicalize import is_bare_role
+
+        roles = tuple(roles)
         table: dict[str, EntityRecord] = {}
         for record in self.entities:
+            elsewhere = self._keys_from_other_books(record, book_id)
             for alias in record.aliases:
                 key = self.match_key(alias)
-                if key:
-                    table.setdefault(key, record)
+                if not key or (elsewhere is not None and key not in elsewhere):
+                    continue
+                if is_bare_role(alias, roles, self.articles):
+                    continue
+                table.setdefault(key, record)
         return table
+
+    def _keys_from_other_books(
+        self, record: EntityRecord, book_id: str | None
+    ) -> set[str] | None:
+        """The record's keys a tome other than ``book_id`` supports, or None when
+        ``book_id`` contributed nothing to the record. A mention that does not
+        say its book supports nothing."""
+        if book_id is None or book_id not in record.books:
+            return None
+        keys = {
+            self.match_key(m.surface)
+            for m in record.mentions
+            if m.book_id and m.book_id != book_id
+        }
+        if record.first_book and record.first_book != book_id:
+            keys.add(self.match_key(record.canonical_name))
+        return keys
 
     def retired_seed_aliases(self) -> dict[str, str]:
         """match_key(alias) → strategy, for every alias whose *only*
@@ -681,7 +711,12 @@ class Registry:
 
     @classmethod
     def load_seed_table(
-        cls, path: Path | str, articles: Iterable[str] = ()
+        cls,
+        path: Path | str,
+        articles: Iterable[str] = (),
+        *,
+        book_id: str | None = None,
+        roles: Iterable[str] = (),
     ) -> dict[str, "EntityRecord"]:
         """Load ``path`` (the series registry) and return its ``seed_table()``,
         or {} when the file is absent or unreadable — single-book runs and
@@ -699,7 +734,7 @@ class Registry:
             registry = cls.load(p, articles)
         except (OSError, ValueError, json.JSONDecodeError):
             return {}
-        table = registry.seed_table()
+        table = registry.seed_table(book_id=book_id, roles=roles)
         for alias, strategy in registry.retired_seed_aliases().items():
             table.pop(alias, None)
             print(

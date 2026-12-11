@@ -1248,3 +1248,57 @@ def test_accumulate_a_character_seen_on_the_page_in_any_tome_is_not_offstage():
     assert series.entities[0].offstage is True
     series.accumulate(_book_registry("book2", [{"canonical": "Elva"}]))
     assert series.entities[0].offstage is False
+
+
+# --- STU-2276: the seed carries neither bare titles nor a tome's own results ---
+
+
+def _oz_registry() -> Registry:
+    return Registry(
+        entities=[
+            EntityRecord(
+                entity_id="queen_of_ev",
+                canonical_name="Queen of Ev",
+                entity_type="PERSON",
+                aliases=["King of Ev", "Queen", "Queen of Ev", "The Queen"],
+                mentions=[
+                    Mention(surface="Queen of Ev", chapter_id="ch01", book_id="03-ozma"),
+                    Mention(surface="King of Ev", chapter_id="ch01", book_id="05-road"),
+                    Mention(surface="Evring", chapter_id="ch01"),
+                ],
+                books=["03-ozma", "05-road"],
+                first_book="03-ozma",
+            )
+        ],
+        articles=["the"],
+    )
+
+
+def test_seed_table_leaves_bare_titles_out_article_included():
+    table = _oz_registry().seed_table(roles=["queen"])
+    assert set(table) == {"king of ev", "queen of ev"}
+
+
+def test_seed_table_leaves_out_the_aliases_only_this_tome_supports():
+    registry = _oz_registry()
+    assert set(registry.seed_table(book_id="05-road")) == {"queen of ev"}
+    assert set(registry.seed_table(book_id="03-ozma")) == {"king of ev"}
+
+
+def test_seed_table_is_whole_for_a_tome_the_record_does_not_list():
+    registry = _oz_registry()
+    assert registry.seed_table(book_id="06-emerald") == registry.seed_table()
+
+
+def test_seed_table_does_not_replay_an_alias_of_unknown_provenance():
+    registry = _oz_registry()
+    registry.entities[0].aliases.append("Evring")
+    assert "evring" not in registry.seed_table(book_id="05-road")
+    assert "evring" in registry.seed_table(book_id="06-emerald")
+
+
+def test_load_seed_table_forwards_the_book_and_the_roles(tmp_path):
+    path = tmp_path / "registry.json"
+    _oz_registry().save(path)
+    table = Registry.load_seed_table(path, ["the"], book_id="05-road", roles=["queen"])
+    assert set(table) == {"queen of ev"}
