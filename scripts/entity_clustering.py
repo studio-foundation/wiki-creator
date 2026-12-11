@@ -43,6 +43,7 @@ Safety rules:
 """
 
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -210,6 +211,11 @@ def has_conflicting_gender_title(
     return (masc1 and fem2) or (fem1 and masc2)
 
 
+# A bare word or an initial: trailing punctuation or a possessive ends the name.
+_GIVEN_NAME_RE = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*|[^\W\d_]\.")
+_ELISION_RE = re.compile(r"([^\W\d_]+)['’](?=[^\W\d_])")
+
+
 def find_joint_honorific_surnames(
     text: str,
     connectors: frozenset[str],
@@ -221,15 +227,64 @@ def find_joint_honorific_surnames(
     "Mr. and Mrs. Beaver"): two opposite-gender titles joined by a connector,
     each mapped to the (husband, wife) names the introduction gives them
     ("M. Loiseau", "Mme Loiseau"). A name connector may precede the second
-    title and the surname ("le comte et la comtesse de Bréville")."""
+    title and the surname ("le comte et la comtesse de Bréville"), and given
+    names may precede the surname ("la comtesse Hubert de Bréville",
+    "Mr. and Mrs. John Smith"); they are left out of the spouses' names."""
     masculine, feminine = fold_vocabulary(masculine_titles), fold_vocabulary(feminine_titles)
     connectors, particles = fold_vocabulary(connectors), fold_vocabulary(name_connectors)
-    tokens = [(folded[0], raw) for raw in text.split() if (folded := fold_tokens(raw))]
+    tokens: list[tuple[str, str]] = []
+    breaks: set[int] = set()  # tokens followed by a line break or a lone dash
+    for line in text.splitlines():
+        for raw in line.split():
+            if folded := fold_tokens(raw):
+                tokens.append((folded[0], raw))
+            else:
+                breaks.add(len(tokens) - 1)
+        breaks.add(len(tokens) - 1)
 
     def skip_particles(j: int) -> int:
         while j < len(tokens) and tokens[j][0] in particles:
             j += 1
         return j
+
+    def opens_name(k: int) -> bool:
+        raw = tokens[k][1]
+        elided = _ELISION_RE.match(raw)
+        return raw[0].isupper() or bool(elided and elided[1] in particles)
+
+    def is_given_name(k: int) -> bool:
+        raw = tokens[k][1]
+        return k not in breaks and raw[0].isupper() and _GIVEN_NAME_RE.fullmatch(raw) is not None
+
+    def name_span(start: int) -> tuple[int, int]:
+        """(first token to print, surname token) of the name at ``start``."""
+        k = skip_particles(start)
+        if k > start:
+            return start, k
+        while k < len(tokens) and is_given_name(k):
+            nxt = k + 1
+            while nxt < len(tokens) and nxt not in breaks and tokens[nxt][0] in particles - connectors:
+                nxt += 1
+            if nxt >= len(tokens) or not opens_name(nxt):
+                break
+            if tokens[k][0] in titled and tokens[nxt][0] not in titled:
+                break
+            crossed_particle = nxt > k + 1
+            start, k = k + 1, nxt
+            if crossed_particle:
+                break
+        return start, k
+
+    # Names the text gives straight after a title: "M. Dupont" keeps "M. et Mme
+    # Dupont de Paris" from reading as a couple named Paris.
+    titled: set[str] = set()
+    unextended: set[str] = set()
+    for i in range(len(tokens) - 1):
+        if tokens[i][0] in masculine | feminine:
+            start, k = name_span(i + 1)
+            if start == i + 1 and k < len(tokens):
+                unextended.add(tokens[k][0])
+    titled = unextended
 
     found: dict[str, tuple[str, str]] = {}
     for i in range(len(tokens) - 1):
@@ -246,9 +301,9 @@ def find_joint_honorific_surnames(
             husband, wife = tokens[j][1], tokens[i][1]
         else:
             continue
-        k = skip_particles(j + 1)
+        start, k = name_span(j + 1)
         if k < len(tokens):
-            name = " ".join(raw for _, raw in tokens[j + 1:k + 1]).rstrip(",.;:!?»)")
+            name = " ".join(raw for _, raw in tokens[start:k + 1]).rstrip(",.;:!?»)")
             found.setdefault(
                 tokens[k][0],
                 (f"{husband[:1].upper()}{husband[1:]} {name}", f"{wife[:1].upper()}{wife[1:]} {name}"),

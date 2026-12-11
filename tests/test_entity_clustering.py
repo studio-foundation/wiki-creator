@@ -2,6 +2,8 @@
 import sys
 import os
 
+import pytest
+
 from scripts.entity_clustering import (
     tokenize_name,
     is_single_given_name,
@@ -667,6 +669,34 @@ def test_find_joint_honorific_surnames_noble_titles_and_particle():
         "breville": ("Comte de Bréville", "Comtesse de Bréville"),
         "davray": ("Baron d'Avray", "Baronne d'Avray"),
     }
+
+
+@pytest.mark.parametrize("language, text, expected", [
+    ("fr", "le comte et la comtesse Hubert de Bréville",
+     {"breville": ("Comte de Bréville", "Comtesse de Bréville")}),
+    ("fr", "le comte et la comtesse Hubert de Bréville. Le comte Hubert rit. Le comte de Bréville rit.",
+     {"breville": ("Comte de Bréville", "Comtesse de Bréville")}),
+    ("fr", "le baron et la baronne Hubert d'Avray.", {"davray": ("Baron d'Avray", "Baronne d'Avray")}),
+    ("en", "Mr. and Mrs. John Smith", {"smith": ("Mr. Smith", "Mrs. Smith")}),
+    ("en", "Mr. and Mrs. John Q. Smith, of London", {"smith": ("Mr. Smith", "Mrs. Smith")}),
+    ("fr", "M. Cornudet et Boule de Suif", {}),
+    ("fr", "M. et Mme Loiseau et Boule de Suif", {"loiseau": ("M. Loiseau", "Mme Loiseau")}),
+    ("es", "el señor y la señora Loiseau y Boule", {"loiseau": ("Señor Loiseau", "Señora Loiseau")}),
+    ("en", "Mr. and Mrs. Beaver\nLucy ran. Mr. and Mrs. Beaver — Lucy", {"beaver": ("Mr. Beaver", "Mrs. Beaver")}),
+    ("en", "Mr. and Mrs. Beaver's Dam", {"beavers": ("Mr. Beaver's", "Mrs. Beaver's")}),
+    ("fr", "M. et Mme Dupont de Paris. M. Dupont rit.", {"dupont": ("M. Dupont", "Mme Dupont")}),
+])
+def test_find_joint_honorific_surnames_given_name(language, text, expected):
+    """STU-2265: a given name before the surname is not the couple's name, and
+    what merely follows a surname does not extend it."""
+    from scripts.entity_clustering import (
+        _extend_from_lang, find_joint_honorific_surnames, load_feminine_titles,
+        load_masculine_titles, load_name_connectors,
+    )
+    assert find_joint_honorific_surnames(
+        text, _extend_from_lang(frozenset(), "coordination_connectors", language),
+        load_masculine_titles(language), load_feminine_titles(language), load_name_connectors(language),
+    ) == expected
 
 
 def test_build_clusters_noble_joint_intro_splits_untitled_spouse():
