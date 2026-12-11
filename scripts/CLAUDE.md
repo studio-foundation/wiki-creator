@@ -595,8 +595,11 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   answers all four, and each claim passes the quote gates alone
   (`wiki_creator/place_facts.py`). `ruler` and `residents` cannot come off the
   relation graph: discovery types PERSON pairs only and has no residence or rule
-  type. Both must resolve to a PERSON on the wiki, so they render as live links.
-  Precision is not yet measured on a live run.
+  type. Both must resolve to a PERSON on the wiki, so they render as live links;
+  `country` must resolve to a PLACE, and a `ruler` quote must hold one of the lang
+  pack's `ruler_words` (STU-2240: a quote that only names both was the whole error
+  on the first live run). A `country` whose own `type` verdict is not one of
+  `country_words` is dropped too: the Palace lies in the Emerald City, a city.
 
 
 - **PERSON facts share the PLACE facts' shape (STU-783).** `person-facts` fills

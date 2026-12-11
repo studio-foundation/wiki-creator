@@ -509,6 +509,17 @@
     "sided with",
     "rode with"
   ],
+  "country_words": [
+    "country", "kingdom", "queendom", "empire", "nation", "realm", "land",
+    "lands", "state", "republic", "duchy", "principality"
+  ],
+  "ruler_words": [
+    "king", "queen", "lord", "lady", "prince", "princess", "duke", "duchess",
+    "baron", "baroness", "count", "countess", "emperor", "empress", "sovereign",
+    "monarch", "chief", "chieftain", "mayor", "governor", "president", "ruler",
+    "rule", "rules", "ruled", "ruling", "reign", "reigns", "reigned", "reigning",
+    "govern", "governs", "governed", "governing", "throne", "crowned"
+  ],
   "place_fact_markers": [
     "king of",
     "queen of",

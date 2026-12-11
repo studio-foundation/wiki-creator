@@ -61,6 +61,8 @@ OPTIONAL_KEYS = frozenset(
         "species_markers",
         "person_fact_words",
         "place_fact_markers",
+        "ruler_words",
+        "country_words",
         "org_headquarters_words",
         "org_founder_words",
         "org_defunct_words",
