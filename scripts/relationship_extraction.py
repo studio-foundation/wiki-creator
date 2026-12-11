@@ -769,7 +769,6 @@ def _coref_worker(args: tuple) -> tuple[list[tuple[str, str, str]], str, str | N
         from fastcoref import spacy_component  # noqa: F401
 
         _patch_attn_eager()
-
         _patch_lingmess_post_init()
         _patch_datasets_pickler_py314()
         _patch_fastcoref_possessive_dedup()
