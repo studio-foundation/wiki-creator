@@ -1434,7 +1434,6 @@ def main() -> None:
             coref_device = additional.get("coref_device")
             window_size = int(additional.get("window", window_size))
             threshold = int(additional.get("threshold", threshold))
-            workers = int(additional.get("workers", workers))
             min_cooccurrence_val = additional.get("min_cooccurrence")
             if min_cooccurrence_val is not None:
                 min_cooccurrence_val = int(min_cooccurrence_val)
