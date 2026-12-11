@@ -1,0 +1,10 @@
+name: org-facts-pre
+version: 1
+schema:
+  required_fields:
+    - book_title
+    - entities
+    - prompt_fingerprint
+    - needs_verdict
+# entities: per-ORG fan-out items (name, aliases, passages)
+# needs_verdict: gates the downstream `call: org-facts-verdict` stage

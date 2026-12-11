@@ -7,7 +7,7 @@ Studio config & providers. Moved verbatim from the root CLAUDE.md Gotchas sectio
 - `.studio/config.yaml` and `.studio/runs/` must not be committed. **`defaults`
   in that file drives every LLM stage except the verdict agents**
   (`section-filter`, `alias-adjudication`, `entity-status`, `entity-affiliation`,
-  `entity-species`, `place-facts`, `person-facts`, `relation-reconciliation`), which pin `provider: claude-code` / `model:
+  `entity-species`, `place-facts`, `person-facts`, `org-facts`, `relation-reconciliation`), which pin `provider: claude-code` / `model:
   claude-haiku-4-5` in their own agent yaml (STU-624): each is a
   strict-JSON verdict, some over a large roster/section list, and a small local model
   (`mistral:7b-instruct`, the current gitignored default) loses their output
@@ -39,8 +39,8 @@ Studio config & providers. Moved verbatim from the root CLAUDE.md Gotchas sectio
 - **Map fan-out concurrency is `.env`-settable too (STU-2028).** The four BULK
   fan-outs (`chapter-summaries`, `discover-relationships`,
   `classify-relationships`, `wiki-pages`) read `concurrency:
-  ${STUDIO_BULK_CONCURRENCY:-4}`; the six SMART ones (the entity trio's
-  `*-verdicts`, `place-facts-verdicts`, `person-facts-verdicts` and `relation-reconciliation-verdicts`) read
+  ${STUDIO_BULK_CONCURRENCY:-4}`; the seven SMART ones (the entity trio's
+  `*-verdicts`, `place-facts-verdicts`, `person-facts-verdicts`, `org-facts-verdicts` and `relation-reconciliation-verdicts`) read
   `${STUDIO_SMART_CONCURRENCY:-4}` — each follows its agent's provider tier.
   Unset, hosted runs keep 4. A single-slot local provider needs `1`: measured
   2026-10-07 regenerating 24 wiki pages on a local gemma4 at ~16-18k-token

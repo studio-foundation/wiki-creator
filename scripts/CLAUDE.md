@@ -608,6 +608,16 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   Precision is not yet measured on a live run.
 
 
+- **ORG facts follow the same shape (STU-2192).** `org-facts` asks one call per ORG
+  for `headquarters`, `founder` and `status` (`wiki_creator/org_facts.py`).
+  Headquarters must resolve to a PLACE and a founder to a PERSON on the wiki, and
+  their quote, like a `defunct` status's, must hold a word from the lang pack's
+  `org_{headquarters,founder,defunct}_words`: naming both ends of a fact is not
+  stating it. The same lists steer the passage picker. An ORG `status` shares its
+  token with the character one but not its enum, and has no `unknown` fallback.
+  Precision is not yet measured on a live run.
+
+
 - **The relation graph is reconciled against the roster, not just discovered
   (STU-754).** `discover-relationships`' chunk sweep guarantees every *passage*
   is read once; it does not guarantee every roster *entry* ends up with a

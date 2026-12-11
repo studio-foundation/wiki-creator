@@ -45,6 +45,8 @@ labels:
   country:        Country
   ruler:          Ruler
   residents:      Residents
+  headquarters:   Headquarters
+  founder:        Founder
   leaders:        Leaders
   members:        Members
   participants:   Participants
@@ -91,6 +93,9 @@ chrome:
   # STU-783: the `gender` infobox slot's enum (wiki_creator/person_facts.py).
   gender_male:     Male
   gender_female:   Female
+  # STU-2192: an organization's status (wiki_creator/org_facts.py).
+  org_status_active:  Active
+  org_status_defunct: Defunct
   death_by_at:     "Killed by {agent} at {place}"
   death_by:        "Killed by {agent}"
   death_at:        "Died at {place}"

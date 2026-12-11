@@ -29,6 +29,8 @@ labels:
   country:        Pays
   ruler:          Dirigeant
   residents:      Habitants
+  headquarters:   Siège
+  founder:        Fondateur
   leaders:        Leaders
   members:        Membres
   participants:   Participants
@@ -64,6 +66,8 @@ chrome:
   status_undead:   Mort-vivant
   gender_male:     Masculin
   gender_female:   Féminin
+  org_status_active:  Active
+  org_status_defunct: Disparue
   death_by_at:     "Tué par {agent} à {place}"
   death_by:        "Tué par {agent}"
   death_at:        "Mort à {place}"

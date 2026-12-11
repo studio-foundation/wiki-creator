@@ -1,0 +1,17 @@
+name: org-facts-verdicts
+description: Fan out org-facts over the ORG roster — one child run per organization (STU-2192)
+version: 1
+
+stages:
+  - map: org_facts
+    over: input.entities
+    pipeline: org-facts-item
+    resume: true
+    concurrency: ${STUDIO_SMART_CONCURRENCY:-4}
+    on_item_failure: collect-all
+    input:
+      book_title: "{{input.book_title}}"
+      name: "{{item.name}}"
+      aliases: "{{item.aliases}}"
+      passages: "{{item.passages}}"
+      prompt_fingerprint: "{{input.prompt_fingerprint}}"

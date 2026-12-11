@@ -30,7 +30,7 @@ Report what will replay vs what will be paid for again:
 
 ```bash
 ls .studio/runs/map-cache/ 2>/dev/null | wc -l     # engine per-item resume (GLOBAL, all books)
-ls <processing_output>/<slug>/{section_filter,alias_adjudication,entity_status,entity_affiliation,entity_species,place_facts,person_facts}.json 2>/dev/null
+ls <processing_output>/<slug>/{section_filter,alias_adjudication,entity_status,entity_affiliation,entity_species,place_facts,person_facts,org_facts}.json 2>/dev/null
 ls <processing_output>/<slug>/extraction_cache.json 2>/dev/null
 ```
 
