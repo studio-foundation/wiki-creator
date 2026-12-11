@@ -84,6 +84,14 @@ def test_a_french_quote_states_male_only_with_a_male_word(quote, grounded):
     assert bool(facts) is grounded
 
 
+@pytest.mark.parametrize("lang, value, quote", [
+    ("fr", "male", "Mr Wren entra."), ("en", "female", "Ms Wren came in."),
+])
+def test_a_title_without_its_dot_states_a_gender(lang, value, quote):
+    reply = {"gender": {"value": value, "quote": quote}}
+    assert parse_person_verdict(reply, "Wren", [], quote, {}, load_lang_config(lang))
+
+
 def test_a_quote_the_book_does_not_contain_is_rejected():
     assert _parse(hair={"value": "red", "quote": "Maren had red hair."}) == {}
 
