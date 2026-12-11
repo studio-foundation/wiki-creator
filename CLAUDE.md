@@ -521,7 +521,8 @@ and any test touching fastcoref, GLiNER, transformers or an `_lg` spaCy model
 count as heavy (`make golden` loads none and can stay local). The script rsyncs the worktree to
 `athena:wiki-test/runs/<branch>/` (tracked files and untracked ones not in
 `.gitignore`), runs `pytest` there with its arguments (`-q` by default), and
-exits with pytest's code. Runs queue one at a time on athena behind a `flock`,
+exits with pytest's code. Run on athena itself, it skips the ssh and rsync and tests the
+worktree in place, same queue and venv. Runs queue one at a time on athena behind a `flock`,
 at the lowest CPU and disk priority, so athena's own services never wait on one.
 Its venv `~/wiki-test/.venv` holds the `dev,models,coref,gliner` extras with the
 CPU torch, reinstalled whenever `pyproject.toml` changes. The gitignored assets
