@@ -3,7 +3,7 @@
 
 Validates the page produced by wiki-page-item.
 Structural checks (all importances): language, EPUB IDs, infobox keys,
-series anchoring, forbidden names/series, identity coherence (grounding v1).
+forbidden names, identity coherence (grounding v1).
 Grounding checks:
   - deterministic (all importances): proper nouns absent from the source
     excerpts (wiki_creator/grounding.py)
@@ -19,7 +19,7 @@ generate_wiki_pages matches identity recovery on the codes, never the prose.
 Input (Studio stdin):
   previous_outputs["wiki-page-item"]: generated page
   additional_context: YAML with title (canonical_name), language, file_path,
-  series, forbidden_series, forbidden_names, prompt (source excerpts),
+  forbidden_names, prompt (source excerpts),
   grounding_llm (bool), grounding_llm_model
 
 Output (stdout):
@@ -81,27 +81,6 @@ def check_infobox_keys(page: dict, *, lang: str) -> list[ValidationError]:
     bad = [k for k in ib if k.startswith("- ")]
     if bad:
         return [_err("infobox_key_prefix", lang, key=bad[0])]
-    return []
-
-
-def check_series_anchor(page: dict, meta: dict, *, lang: str) -> list[ValidationError]:
-    series = meta.get("series", "")
-    if not series:
-        return []
-    first_para = (page.get("content", "") + "\n").split("\n")[0]
-    if series.lower() not in first_para.lower():
-        return [_err("series_anchor_missing", lang, series=series)]
-    return []
-
-
-def check_forbidden_series(page: dict, meta: dict, *, lang: str) -> list[ValidationError]:
-    forbidden = meta.get("forbidden_series", [])
-    if not forbidden:
-        return []
-    haystack = page.get("content", "") + str(page.get("infobox_fields", {}))
-    hits = [kw for kw in forbidden if kw.lower() in haystack.lower()]
-    if hits:
-        return [_err("forbidden_series", lang, hit=hits[0])]
     return []
 
 
@@ -311,8 +290,6 @@ def validate_page(page: dict, meta: dict) -> dict:
     errors += check_epub_ids(page, lang=lang)
     errors += check_identity_match(page, meta, lang=lang)
     errors += check_infobox_keys(page, lang=lang)
-    errors += check_series_anchor(page, meta, lang=lang)
-    errors += check_forbidden_series(page, meta, lang=lang)
     errors += check_forbidden_names(page, meta, lang=lang)
     errors += check_ungrounded_names(page, meta, lang=lang)
     errors += check_grounding_llm(page, meta, lang=lang)

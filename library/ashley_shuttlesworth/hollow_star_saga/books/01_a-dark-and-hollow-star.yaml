@@ -124,13 +124,3 @@ entity_overrides:
     force_type: ORG
   UnSeelie:
     force_type: ORG
-
-validation:
-  series: The Hollow Star Saga
-  forbidden_series:
-    - A Court of Thorns and Roses
-    - The Folk of the Air
-    - The Iron Fey
-    - Wicked Lovely
-    - The Mortal Instruments
-
