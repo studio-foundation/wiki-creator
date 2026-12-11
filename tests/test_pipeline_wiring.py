@@ -186,6 +186,14 @@ def test_passage_items_send_their_input_once(stage: str) -> None:
     assert item["context"]["include"] == []
 
 
+def test_relationship_classifier_sends_its_batch_once() -> None:
+    """STU-2250: the STU-2214 doubling, on the classifier's batch; the group
+    feedback a retry needs stays."""
+    [group] = _pipeline("relationship-classifier-item")["stages"]
+    classifier = next(s for s in group["stages"] if s["name"] == "relationship-classifier")
+    assert classifier["context"]["include"] == ["group_feedback"]
+
+
 def test_wiki_preparation_wires_discover_and_classify_as_pre_call_post() -> None:
     """STU-621: the relation fan-outs are native `call` stages, not subprocess
     fan-outs — condition-gated on the pre stage, on_failure: continue."""

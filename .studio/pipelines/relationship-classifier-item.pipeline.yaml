@@ -22,9 +22,10 @@ stages:
         contract: relationship-classifier-item
         ralph:
           max_attempts: 3
+        # Studio already renders every input field under "## Task"; including `input`
+        # sends the whole batch a second time (STU-2214/2250).
         context:
           include:
-            - input
             - group_feedback
 
       - name: relationship-classifier-validator
