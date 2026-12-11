@@ -44,11 +44,11 @@ def test_select_events_caps_per_chapter_by_salience():
 
 def test_select_events_keeps_chronological_order_within_chapter():
     events = [
-        _event(3, "zz early scene", salience=0.9),
-        _event(3, "aa later climax", salience=0.95),
+        {**_event(3, "aa later climax", salience=0.95), "event_id": "e_ch3_1"},
+        {**_event(3, "zz early scene", salience=0.9), "event_id": "e_ch3_0"},
     ]
     got = select_events(events, max_per_chapter=2)
-    assert {e["description"] for e in got} == {"aa later climax", "zz early scene"}
+    assert [e["description"] for e in got] == ["zz early scene", "aa later climax"]
 
 
 def test_select_events_orders_within_chapter_by_event_id_number():
