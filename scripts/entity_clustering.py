@@ -164,7 +164,9 @@ def load_ranks(language: str | None = None) -> frozenset[str]:
     honorifics of `title_prefixes`: "M. de Bréville" may be the count."""
     ranks = _extend_from_lang(frozenset(), "person_cue_words", language)
     ranks |= load_masculine_titles(language) | load_feminine_titles(language)
-    return ranks - _extend_from_lang(frozenset(), "title_prefixes", language)
+    honorifics = _extend_from_lang(frozenset(), "title_prefixes", language)
+    # Folded so "mr." also removes the undotted "mr" of the rank lists.
+    return fold_vocabulary(ranks) - fold_vocabulary(honorifics)
 
 
 def _extend_from_lang(base: frozenset[str], key: str, language: str | None) -> frozenset[str]:
