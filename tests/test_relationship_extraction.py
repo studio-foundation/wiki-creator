@@ -10,7 +10,7 @@ import pytest
 from scripts.relationship_extraction import enrich_mentions_with_coref
 
 
-from _markers import requires_fastcoref, requires_fr_lg, requires_lingmess_cached
+from _markers import requires_en_sm, requires_fastcoref, requires_fr_lg, requires_lingmess_cached
 
 
 @requires_fastcoref
@@ -1180,17 +1180,18 @@ def test_with_untruncated_remainder_noop_when_uncapped_or_short():
 
 
 @requires_fastcoref
-def test_patch_fastcoref_possessive_dedup_avoids_double_apostrophe_s():
+def test_patch_fastcoref_resolved_text_avoids_double_apostrophe_s():
     """STU-775: an already-possessive antecedent ("Alice's") must not become "Alice's's"."""
-    from scripts.relationship_extraction import _patch_fastcoref_possessive_dedup
+    from scripts.relationship_extraction import _patch_fastcoref_resolved_text
 
-    _patch_fastcoref_possessive_dedup()
-    _patch_fastcoref_possessive_dedup()  # idempotent, must not double-wrap
+    _patch_fastcoref_resolved_text()
+    _patch_fastcoref_resolved_text()  # idempotent, must not double-wrap
     from fastcoref.spacy_component.spacy_component import FastCorefResolver
 
     class FakeToken:
         def __init__(self, tag, ws=" "):
             self.tag_ = tag
+            self.pos_ = "PRON"
             self.whitespace_ = ws
 
     class FakeCharSpan:
@@ -1201,6 +1202,9 @@ def test_patch_fastcoref_possessive_dedup_avoids_double_apostrophe_s():
 
         def __getitem__(self, idx):
             return self._token
+
+        def __iter__(self):
+            return iter([self._token])
 
     class FakeDoc:
         def __init__(self, span):
@@ -1219,16 +1223,17 @@ def test_patch_fastcoref_possessive_dedup_avoids_double_apostrophe_s():
 
 
 @requires_fastcoref
-def test_patch_fastcoref_possessive_dedup_still_appends_s_when_needed():
+def test_patch_fastcoref_resolved_text_still_appends_s_when_needed():
     """Normal case (antecedent not already possessive) keeps the original 's' behavior."""
-    from scripts.relationship_extraction import _patch_fastcoref_possessive_dedup
+    from scripts.relationship_extraction import _patch_fastcoref_resolved_text
 
-    _patch_fastcoref_possessive_dedup()
+    _patch_fastcoref_resolved_text()
     from fastcoref.spacy_component.spacy_component import FastCorefResolver
 
     class FakeToken:
         def __init__(self, tag, ws=" "):
             self.tag_ = tag
+            self.pos_ = "PRON"
             self.whitespace_ = ws
 
     class FakeCharSpan:
@@ -1239,6 +1244,9 @@ def test_patch_fastcoref_possessive_dedup_still_appends_s_when_needed():
 
         def __getitem__(self, idx):
             return self._token
+
+        def __iter__(self):
+            return iter([self._token])
 
     class FakeDoc:
         def __init__(self, span):
@@ -1253,3 +1261,40 @@ def test_patch_fastcoref_possessive_dedup_still_appends_s_when_needed():
 
     resolved = resolver._core_logic_part(doc, (0, 1), ["her"], mention_span)
     assert resolved[0] == "Alice's "
+
+
+@requires_fastcoref
+@requires_en_sm
+def test_resolved_text_keeps_a_name_coref_linked_to_another_character(tmp_path):
+    """STU-2230: a wrong link must not turn "the Queen" into "the Duchess", so
+    the overwritten sentence fails the quote gate; the pronoun is still resolved."""
+    import spacy
+    from spacy.tokens import Doc
+
+    from scripts.relationship_extraction import _patch_fastcoref_resolved_text
+    from wiki_creator.book_search import quote_surface
+    from wiki_creator.roster import is_quoted, quote_names_entity
+
+    _patch_fastcoref_resolved_text()
+    from fastcoref.spacy_component.spacy_component import FastCorefResolver
+
+    for extension in ("resolved_text", "coref_clusters"):
+        if not Doc.has_extension(extension):
+            Doc.set_extension(extension, default=None)
+    text = "The Duchess left. The Queen sentenced the Hatter. She was angry."
+    span = lambda phrase: (text.index(phrase), text.index(phrase) + len(phrase))  # noqa: E731
+    prediction = MagicMock()
+    prediction.get_clusters.return_value = [[span("The Duchess"), span("The Queen"), span("She")]]
+    resolver = FastCorefResolver.__new__(FastCorefResolver)
+    resolver.coref_model = MagicMock()
+    resolver.coref_model.predict.return_value = [prediction]
+
+    resolved = resolver(spacy.load("en_core_web_sm")(text), resolve_text=True)._.resolved_text
+
+    assert resolved == "The Duchess left. The Queen sentenced the Hatter. The Duchess was angry."
+    (tmp_path / "chapters.json").write_text(json.dumps({"chapters": {"ch1": text}}))
+    (tmp_path / "chapters_resolved.json").write_text(json.dumps({"chapters": {"ch1": resolved}}))
+    book = [{"text": quote_surface(tmp_path)}]
+    overwritten = "The Duchess sentenced the Hatter."
+    assert quote_names_entity(overwritten, "The Duchess", [])
+    assert not is_quoted(overwritten, book)
