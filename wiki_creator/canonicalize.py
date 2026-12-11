@@ -160,6 +160,19 @@ def is_bare_role(name: object, roles: Iterable[str], articles: Iterable[str] = (
     return len(tokens) > 1 and tokens[-1] in role_set
 
 
+def is_person_title(
+    name: object, person_cue_words: Iterable[str], pronouns: Iterable[str] = ()
+) -> bool:
+    """True for a bare honorific (``Emperor``) or a possessive one (``His Majesty``),
+    which names a person by construction, whatever the extractor typed it."""
+    lowered = str(name or "").strip().lower()
+    cues = set(person_cue_words)
+    tokens = [t for t in re.split(r"[\s'\-]+", lowered) if t]
+    return lowered in cues or (
+        len(tokens) == 2 and tokens[0] in set(pronouns) and tokens[1] in cues
+    )
+
+
 def takes_definite_article(name: str, contexts: str) -> bool:
     """True when ``name``'s surface mostly appears preceded by "the" in context.
 

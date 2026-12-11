@@ -1,7 +1,10 @@
 import json
 
 from wiki_creator.alias_adjudication import (
+    SNIPPET_CHARS,
     SNIPPETS_PER_ENTITY,
+    binding_passage,
+    is_shared_title,
     load_cached_merges,
     parse_merge_verdict,
     render_roster,
@@ -28,14 +31,88 @@ def test_a_snippet_naming_nobody_else_is_dropped():
     assert kept == ["Celaena bowed to Dorian."]
 
 
-def test_snippets_naming_more_characters_rank_first():
-    snippets = ["Lillian saw Dorian.", "Lillian Gordaina was Celaena Sardothien, said Dorian."]
+OZ_NAMES = {
+    "Nick Chopper", "Tin Woodman", "Emperor", "Dorothy", "Toto", "Scarecrow", "Ozma",
+    "Polly", "Polychrome", "The Rainbow's Daughter", "King", "King Dox",
+}
+BINDING = "Nick Chopper, the Emperor of the Winkies, was certainly a remarkable person."
+
+
+def test_a_passage_that_binds_two_names_beats_a_guest_list():
+    """The guest lists took every slot of the Tin Woodman's row (The Road to Oz)."""
+    guests = [
+        f"Nick Chopper greeted them on day {i}: Dorothy, Toto, the Scarecrow, Ozma and the Emperor."
+        for i in range(SNIPPETS_PER_ENTITY + 1)
+    ]
+    kept = select_snippets([*guests, BINDING], {"Nick Chopper", "Tin Woodman"}, OZ_NAMES)
+    assert kept[0] == BINDING
+
+
+def test_one_companion_does_not_take_every_slot():
+    met = [f"Nick Chopper saw Dorothy, day {i}." for i in range(SNIPPETS_PER_ENTITY)]
+    bound = "Nick Chopper sat on the throne, and they bowed low to the Emperor."
+    assert bound in select_snippets([*met, bound], {"Nick Chopper"}, OZ_NAMES)
+
+
+def test_two_names_held_by_a_connector_bind_nothing():
     kept = select_snippets(
-        snippets,
-        own_names={"Lillian", "Lillian Gordaina"},
-        roster_names={"Lillian", "Lillian Gordaina", "Celaena Sardothien", "Dorian"},
+        ["Polychrome and Dorothy ran.", "Polychrome was by now what they called Polly."],
+        {"Polychrome"}, OZ_NAMES, connectors=["and"],
     )
-    assert kept[0] == "Lillian Gordaina was Celaena Sardothien, said Dorian."
+    assert kept[0] == "Polychrome was by now what they called Polly."
+
+
+def test_a_long_passage_is_cut_around_the_two_names():
+    """Cut from its start, the binding sentence of a three-sentence passage was lost."""
+    passage = "He patted the curly head tenderly and turned to shake hands. " * 8 + BINDING
+    kept = select_snippets([passage], {"Nick Chopper"}, OZ_NAMES)
+    assert "Nick Chopper, the Emperor" in kept[0]
+    assert len(kept[0]) <= SNIPPET_CHARS
+    assert kept[0] in passage
+
+
+def test_a_name_inside_a_longer_one_is_not_a_mention_of_it():
+    assert select_snippets(["They saw King Dox."], {"King Dox", "Dox"}, OZ_NAMES | {"Dox"}) == []
+
+
+# --- is_shared_title ---
+
+
+def test_a_title_worn_by_two_people_is_shared():
+    chapters = ["You must come to see King Dox.", "his Majesty King Kik-a-bray is at home"]
+    assert is_shared_title("king", {"king", "king dox", "kikabray"}, chapters)
+
+
+def test_a_title_worn_by_one_person_under_two_spellings_is_not_shared():
+    chapters = ["the Princess Langwidere", "PRINCESS LANGWIDERE AND DOROTHY", "The Princess smiled."]
+    assert not is_shared_title("princess", {"princess", "princess langwidere"}, chapters)
+
+
+def test_a_roster_name_built_on_the_title_is_a_bearer():
+    chapters = ["sold to the Nome King by King Evoldo"]
+    assert is_shared_title("king", {"king", "nome king"}, chapters)
+
+
+# --- binding_passage ---
+
+ARTICLES = ["the", "a"]
+
+
+def test_a_passage_setting_one_name_against_the_other_binds_them():
+    for passage in (
+        "my new friends: the shaggy man, and Polly the Rainbow's Daughter, and Toto.",
+        "POLLY—THE RAINBOW'S DAUGHTER",
+    ):
+        assert binding_passage(["Polly"], ["The Rainbow's Daughter"], [passage], ARTICLES) == passage
+
+
+def test_two_characters_who_share_a_passage_are_not_bound():
+    shared = [
+        "Polly danced in, and Ozma rose to greet the Rainbow's Daughter.",
+        "Polly and the Rainbow's Daughter laughed.",
+        "Dorothy, Polly, the Rainbow's Daughter",
+    ]
+    assert binding_passage(["Polly"], ["The Rainbow's Daughter"], shared, ARTICLES) is None
 
 
 def test_selection_is_capped():

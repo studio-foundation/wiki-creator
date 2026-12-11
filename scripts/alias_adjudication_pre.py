@@ -18,9 +18,15 @@ import sys
 
 import yaml
 
-from scripts.alias_resolution import _gather_contexts, _load_persons_full
+from scripts.alias_adjudication import (
+    judged_persons,
+    judged_rows,
+    language_config,
+    load_mentions,
+    type_bare_titles,
+)
 from wiki_creator import studio_io
-from wiki_creator.alias_adjudication import load_cached_merges, render_roster, roster_rows
+from wiki_creator.alias_adjudication import load_cached_merges, render_roster
 
 
 def main() -> None:
@@ -33,14 +39,12 @@ def main() -> None:
         or payload.get("previous_stage_output")
         or {}
     )
-    entities = source.get("entities", [])
-    persons = [
-        entity for entity in entities
-        if entity.get("type") == "PERSON" and entity.get("relevant", True)
-    ]
-
     ctx = yaml.safe_load(payload.get("additional_context", "") or "") or {}
     paths = studio_io.paths_from_payload(payload)
+    lang_cfg = language_config(ctx)
+    mentions = load_mentions(paths.processing)
+    entities = type_bare_titles(source.get("entities", []), lang_cfg)
+    persons = judged_persons(entities, mentions, paths.processing, lang_cfg)
 
     if len(persons) < 2:
         json.dump(
@@ -50,11 +54,7 @@ def main() -> None:
         )
         return
 
-    persons_full = _load_persons_full(paths.processing)
-    contexts = {
-        entity["canonical_name"]: _gather_contexts(entity, persons_full) for entity in persons
-    }
-    rows = roster_rows(persons, contexts)
+    rows = judged_rows(persons, mentions, lang_cfg)
     cached = load_cached_merges(paths.processing / "alias_adjudication.json", rows)
 
     json.dump(

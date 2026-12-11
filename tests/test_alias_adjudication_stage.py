@@ -219,7 +219,7 @@ def test_a_same_named_entity_of_another_type_is_not_touched(monkeypatch, book):
 
 
 def test_stage_skips_a_second_merge_that_chains_off_the_first(monkeypatch, book, capsys):
-    """A=B and B=C is a transitive claim the classifier was never asked to make."""
+    """A pair whose own quote binds nothing gains nothing from the pair before it."""
     epub, processing = book
     _seed_cache(processing, [
         {"a": "Celaena Sardothien", "b": "Lillian Gordaina", "quote": REVEAL, "reason": "cover identity"},
@@ -351,3 +351,145 @@ def test_stage_keeps_a_merge_between_two_names_used_as_names(monkeypatch, oz_boo
     result = _run(monkeypatch, _payload(epub, OZ))
 
     assert [e["canonical_name"] for e in result["entities"]] == ["DOROTHY", "Kansas"]
+
+
+# --- The Road to Oz (STU-2275) ---
+
+ROAD_PROSE = {
+    "dance": "Just then Polychrome danced in, and Ozma rose to greet the Rainbow's Daughter.",
+    "caption": "POLYCHROME—THE RAINBOW'S DAUGHTER \"Are you unhappy, little girl?",
+    "laugh": "\"No!\" Polychrome, laughing, bowed to Dorothy.",
+    "court": "\"Polly the Emperor,\" they called in jest.",
+    "friends": "my new friends: the shaggy man, and Polly the Rainbow's Daughter, and Toto.",
+    "bound": "Nick Chopper, the Emperor of the Winkies, was certainly a remarkable person.",
+    "waltz": "a waltz in honor of Nick Chopper by King Dox.",
+    "castle": "The Emperor was proud of his new tin castle.",
+    "fox": "\"We ought to be going,\" for he did not know what the King might do to Polychrome.",
+    "donkey": "This polite speech pleased the King very much, and Nick Chopper laughed.",
+}
+ROAD = [
+    {"canonical_name": name, "type": kind, "aliases": [name], "source_ids": [sid], "relevant": True}
+    for name, kind, sid in (
+        ("Polychrome", "PERSON", "r1"), ("Polly", "PERSON", "r2"),
+        ("The Rainbow's Daughter", "PERSON", "r3"), ("Nick Chopper", "PERSON", "r4"),
+        ("Emperor", "ORG", "r5"), ("King", "PERSON", "r6"), ("King Dox", "PERSON", "r7"),
+    )
+]
+ROAD_MENTIONS = {
+    "persons": {
+        "r1": ("Polychrome", {"C1": ["dance", "caption", "laugh"]}),
+        "r2": ("Polly", {"C2": ["friends", "court"]}),
+        "r3": ("The Rainbow's Daughter", {"C1": ["dance", "caption"], "C2": ["friends"]}),
+        "r4": ("Nick Chopper", {"C2": ["bound", "waltz"]}),
+        "r6": ("King", {"C1": ["fox"], "C2": ["donkey"]}),
+    },
+    "orgs": {"r5": ("Emperor", {"C2": ["bound", "castle"]})},
+}
+ROAD_CHAPTERS = {
+    "C1": "You must come to see King Dox.",
+    "C2": "his magnificent Majesty King Kik-a-bray is at home",
+}
+
+
+@pytest.fixture
+def road_book(book):
+    epub, processing = book
+    for key, entries in ROAD_MENTIONS.items():
+        full = {
+            sid: {**_full(name, {c: [ROAD_PROSE[k] for k in keys] for c, keys in by_chapter.items()}),
+                  "type": "PERSON" if key == "persons" else "ORG"}
+            for sid, (name, by_chapter) in entries.items()
+        }
+        (processing / f"{key}_full.json").write_text(
+            json.dumps({f"{key}_full": full}), encoding="utf-8"
+        )
+    (processing / "chapters.json").write_text(
+        json.dumps({"chapters": ROAD_CHAPTERS}), encoding="utf-8"
+    )
+    return epub, processing
+
+
+def _merge(a, b, quote):
+    return {"a": a, "b": b, "quote": quote, "reason": "r"}
+
+
+def _names(result):
+    return [e["canonical_name"] for e in result["entities"]]
+
+
+def test_a_weak_quote_is_replaced_by_a_shown_passage_that_binds_the_pair(monkeypatch, road_book):
+    weak = "Ozma rose to greet the Rainbow's Daughter"
+    result = _run(monkeypatch, _payload(
+        road_book[0], ROAD,
+        verdict={"merge": [_merge("Polychrome", "The Rainbow's Daughter", weak)]},
+    ))
+
+    merged = next(e for e in result["entities"] if "Polychrome" in e["aliases"])
+    assert "The Rainbow's Daughter" in merged["aliases"]
+    assert "POLYCHROME—THE RAINBOW'S DAUGHTER" in merged["alias_resolution"]["evidence"][0]["snippet"]
+
+
+def test_three_names_of_one_character_merge_into_one(monkeypatch, road_book):
+    result = _run(monkeypatch, _payload(road_book[0], ROAD, verdict={"merge": [
+        _merge("Polychrome", "The Rainbow's Daughter", ROAD_PROSE["caption"]),
+        _merge("Polly", "The Rainbow's Daughter", ROAD_PROSE["friends"]),
+        _merge("Polychrome", "Polly", ROAD_PROSE["friends"]),
+    ]}))
+
+    merged = [e for e in result["entities"] if "Polly" in e["aliases"]]
+    assert len(merged) == 1
+    assert {"Polychrome", "Polly", "The Rainbow's Daughter"} <= set(merged[0]["aliases"])
+    assert merged[0]["source_ids"] == ["r1", "r2", "r3"]
+    assert len(merged[0]["alias_resolution"]["evidence"]) == 2
+    assert len(result["entities"]) == len(ROAD) - 2
+
+
+def test_a_bare_title_the_extractor_called_an_org_reaches_the_judge(monkeypatch, road_book):
+    epub, _ = road_book
+    roster = _run(monkeypatch, _payload(epub, ROAD), module=pre_stage)["roster"]
+    assert "## Emperor\n" in roster
+    assert "Nick Chopper, the Emperor of the Winkies" in roster
+
+    result = _run(monkeypatch, _payload(
+        epub, ROAD, verdict={"merge": [_merge("Nick Chopper", "Emperor", ROAD_PROSE["bound"])]}
+    ))
+    merged = next(e for e in result["entities"] if "Emperor" in e["aliases"])
+    assert (merged["canonical_name"], merged["type"]) == ("Nick Chopper", "PERSON")
+    assert merged["source_ids"] == ["r4", "r5"]
+
+
+def test_a_title_several_people_wear_is_left_out_of_the_merges(monkeypatch, road_book, capsys):
+    epub, _ = road_book
+    roster = _run(monkeypatch, _payload(epub, ROAD), module=pre_stage)["roster"]
+    assert "## King\n" not in roster
+    assert "## King Dox\n" in roster
+
+    result = _run(monkeypatch, _payload(
+        epub, ROAD, verdict={"merge": [_merge("King", "Nick Chopper", ROAD_PROSE["donkey"])]}
+    ))
+    assert "King" in _names(result) and "Nick Chopper" in _names(result)
+    assert "King left out" in capsys.readouterr().err
+
+
+def test_a_second_merge_of_a_name_needs_a_quote_that_binds(monkeypatch, road_book, capsys):
+    """Nick Chopper = T. E., the Wogglebug's degree, rode in on Nick Chopper = Emperor."""
+    result = _run(monkeypatch, _payload(road_book[0], ROAD, verdict={"merge": [
+        _merge("Nick Chopper", "King Dox", ROAD_PROSE["waltz"]),
+        _merge("Nick Chopper", "Emperor", ROAD_PROSE["bound"]),
+    ]}))
+
+    # The pair whose quote binds goes first, wherever the judge listed it.
+    merged = next(e for e in result["entities"] if "Nick Chopper" in e["aliases"])
+    assert "Emperor" in merged["aliases"] and "King Dox" not in merged["aliases"]
+    assert "already merged" in capsys.readouterr().err
+
+
+def test_a_title_merges_with_one_character_only(monkeypatch, road_book, capsys):
+    result = _run(monkeypatch, _payload(road_book[0], ROAD, verdict={"merge": [
+        _merge("Emperor", "Nick Chopper", ROAD_PROSE["bound"]),
+        _merge("Emperor", "Polly", ROAD_PROSE["court"]),
+    ]}))
+
+    assert "Polly" in _names(result)
+    assert "Emperor" not in _names(result)
+    assert "the title Emperor is already merged" in capsys.readouterr().err
