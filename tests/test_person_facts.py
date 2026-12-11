@@ -92,6 +92,28 @@ def test_a_title_without_its_dot_states_a_gender(lang, value, quote):
     assert parse_person_verdict(reply, "Wren", [], quote, {}, load_lang_config(lang))
 
 
+WITCH = "Now the Wicked Witch of the West had but one eye, yet that was as powerful as a telescope"
+TOTO = "Toto was a little black dog, with long silky hair and small black eyes"
+AUNT_EM = "It had taken the sparkle from Aunt Em's eyes and left them a sober gray"
+
+
+@pytest.mark.parametrize("name, value, quote, kept", [
+    ("Wicked Witch", "one", WITCH, False),  # STU-2251: a count is not a colour
+    ("Toto", "black", TOTO, True),
+    ("Aunt Em", "sober gray", AUNT_EM, True),
+])
+def test_an_eye_value_must_be_a_colour(name, value, quote, kept):
+    facts = parse_person_verdict({"eyes": {"value": value, "quote": quote}}, name, [], quote, {}, EN)
+    assert ("eyes" in facts) is kept
+
+
+def test_a_french_eye_colour_is_kept():
+    quote = "Élise avait les yeux bleus."
+    reply = {"eyes": {"value": "bleus", "quote": quote}}
+    facts = parse_person_verdict(reply, "Élise", [], quote, {}, load_lang_config("fr"))
+    assert facts["eyes"]["value"] == "bleus"
+
+
 def test_a_quote_the_book_does_not_contain_is_rejected():
     assert _parse(hair={"value": "red", "quote": "Maren had red hair."}) == {}
 
@@ -117,6 +139,7 @@ def test_a_malformed_reply_states_nothing(payload):
 def test_both_packs_supply_every_gated_word_list(lang):
     cfg = load_lang_config(lang)
     assert all(cfg["person_fact_words"][f] for f in ("male", "female", "age", "hair", "eyes", "residence"))
+    assert cfg["eye_colours"]
     # A gender word is in nearly every passage: as a keyword it would rank none.
     assert not set(cfg["person_fact_words"]["male"]) & set(passage_keywords(cfg))
 

@@ -56,7 +56,7 @@ def parse_person_verdict(
     quote must be verbatim in the book and name this character. A text fact must be
     named by its quote; a residence must be on the PLACE roster (``places``, folded
     surface -> canonical name), which is what makes it a live link. A gender's quote
-    must hold a word of that gender.
+    must hold a word of that gender, and an eye value a colour word.
     """
     if isinstance(payload, str):
         try:
@@ -91,6 +91,8 @@ def parse_person_verdict(
         if fact == "gender":
             value = value.lower()
             grounded = holds_one_of(quote, gender_words.get(value, []))
+        elif fact == "eyes":
+            grounded = quote_names_value(quote, value) and holds_one_of(value, lang_cfg.get("eye_colours", []))
         elif fact == "residence":
             value = grounded_name(value, quote, places) or ""
             grounded = bool(value)
