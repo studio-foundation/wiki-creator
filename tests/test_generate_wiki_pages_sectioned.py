@@ -139,6 +139,15 @@ def test_build_prompt_covered_prose_injects_anti_repeat_block_and_rule():
     assert "ALREADY WRITTEN" not in p_without
 
 
+def test_build_prompt_personality_rule_holds_for_a_secondary_character():
+    entity = {"canonical_name": "Nehemia", "type": "PERSON", "importance": "secondary"}
+    sections, _ = gwp.generation_profile({}, "secondary", "PERSON")
+    assert "personality" in sections
+    p = gwp.build_prompt(entity, "ToG", sections=["personality"], lang="en")
+    assert 'Write a "## Personality" section' in p
+    assert "principal character" not in p
+
+
 def test_build_prompt_personality_overrides_omit_if_covered():
     """STU-653: personality gets a distillation rule that scopes the omit to a
     genuine absence of traits, and its covered_rule drops the omit-if-covered
