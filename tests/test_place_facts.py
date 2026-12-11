@@ -9,6 +9,7 @@ import yaml
 import scripts.generate_wiki_pages as gwp
 from scripts.place_facts import resolve_verdicts
 from scripts.wiki_preparation import build_entity_bundle, load_place_facts
+from wiki_creator.lang import load_lang_config
 from wiki_creator.page_templates import infobox_tokens, slot_label
 from wiki_creator.place_facts import PLACE_FACTS, parse_place_verdict
 from wiki_creator.registry import EntityRecord, Mention, Registry
@@ -20,7 +21,11 @@ RULED = "Risthart governed Teirm with a hard hand."
 LIVES = "Jeod kept a house in Teirm for twenty years."
 ELSEWHERE = "Roran lived in Carvahall."
 BOOK_TEXT = "\n".join([IN_ALAGAESIA, RULED, LIVES, ELSEWHERE])
-PERSONS = {"risthart": "Lord Risthart", "jeod": "Jeod", "roran": "Roran"}
+ROSTER = {
+    "PERSON": {"risthart": "Lord Risthart", "jeod": "Jeod", "roran": "Roran"},
+    "PLACE": {"teirm": "Teirm", "carvahall": "Carvahall", "surda": "Surda"},
+}
+RULER_WORDS = ["governed", "king"]
 
 REPLY = {
     "type": {"value": "city", "quote": IN_ALAGAESIA},
@@ -32,7 +37,7 @@ REPLY = {
 
 def _parse(**claims):
     empty = {"type": {}, "country": {}, "ruler": [], "residents": []}
-    return parse_place_verdict({**empty, **claims}, "Teirm", [], BOOK_TEXT, PERSONS)
+    return parse_place_verdict({**empty, **claims}, "Teirm", [], BOOK_TEXT, ROSTER, RULER_WORDS)
 
 
 # --- parse_place_verdict ------------------------------------------------------
@@ -61,14 +66,38 @@ def test_a_value_the_quote_does_not_name_is_rejected():
 
 
 def test_a_person_off_the_roster_is_rejected():
-    facts = parse_place_verdict(REPLY, "Teirm", [], BOOK_TEXT, {})
+    roster = {**ROSTER, "PERSON": {}}
+    facts = parse_place_verdict(REPLY, "Teirm", [], BOOK_TEXT, roster, RULER_WORDS)
     assert set(facts) == {"type", "country"}
 
 
 def test_a_place_is_not_its_own_country():
     text = "The kingdom of Surda held."
     reply = {"country": {"value": "Surda", "quote": text}}
-    assert parse_place_verdict(reply, "Surda", [], text, {}) == {}
+    assert parse_place_verdict(reply, "Surda", [], text, ROSTER, RULER_WORDS) == {}
+
+
+OZ_LIVES = "Oz himself is the Great Wizard. He lives in the City of Emeralds."
+ASK_GLINDA = "The best thing is to travel to the Land of the South and ask Glinda to help her."
+SCARECROW_RULES = "The Scarecrow was now the ruler of the Emerald City."
+
+
+@pytest.mark.parametrize("place, claims", [
+    ("City of Emeralds", {"country": {"value": "Oz", "quote": OZ_LIVES}}),
+    ("Land of the South", {"ruler": [{"value": "Glinda", "quote": ASK_GLINDA}]}),
+])
+def test_a_quote_that_only_mentions_the_value_is_rejected(place, claims):
+    roster = {"PERSON": {"oz": "Wizard", "glinda": "Glinda"}, "PLACE": {"land of oz": "Land of Oz"}}
+    words = load_lang_config("en")["ruler_words"]
+    assert parse_place_verdict(claims, place, [], f"{OZ_LIVES} {ASK_GLINDA}", roster, words) == {}
+
+
+def test_a_ruler_the_quote_says_rules_is_kept():
+    roster = {"PERSON": {"scarecrow": "Scarecrow"}, "PLACE": {}}
+    claims = {"ruler": [{"value": "Scarecrow", "quote": SCARECROW_RULES}]}
+    words = load_lang_config("en")["ruler_words"]
+    facts = parse_place_verdict(claims, "Emerald City", [], SCARECROW_RULES, roster, words)
+    assert [c["value"] for c in facts["ruler"]] == ["Scarecrow"]
 
 
 def test_one_ungrounded_fact_does_not_cost_the_others():
@@ -85,7 +114,7 @@ def test_a_resident_named_twice_is_listed_once():
     "not json", None, 42, {}, {"type": "city", "country": None, "ruler": "Risthart", "residents": ["Jeod"]},
 ])
 def test_a_malformed_reply_states_nothing(payload):
-    assert parse_place_verdict(payload, "Teirm", [], BOOK_TEXT, PERSONS) == {}
+    assert parse_place_verdict(payload, "Teirm", [], BOOK_TEXT, ROSTER, RULER_WORDS) == {}
 
 
 # --- resolve_verdicts ---------------------------------------------------------
@@ -97,7 +126,7 @@ ROWS = [{"name": "Teirm", "aliases": []}, {"name": "Carvahall", "aliases": []}]
     None, {"results": None}, {"results": [{"index": 0, "status": "failed"}]},
 ])
 def test_no_usable_result_states_nothing(map_output):
-    assert resolve_verdicts(ROWS, map_output, BOOK_TEXT, PERSONS) == {}
+    assert resolve_verdicts(ROWS, map_output, BOOK_TEXT, ROSTER, RULER_WORDS) == {}
 
 
 def test_results_fold_by_index():
@@ -106,7 +135,7 @@ def test_results_fold_by_index():
             "residents": [{"value": "Roran", "quote": ELSEWHERE}]}},
         {"index": 0, "status": "success", "output": REPLY},
     ]}
-    verdicts = resolve_verdicts(ROWS, map_output, BOOK_TEXT, PERSONS)
+    verdicts = resolve_verdicts(ROWS, map_output, BOOK_TEXT, ROSTER, RULER_WORDS)
     assert verdicts["Teirm"]["type"]["value"] == "city"
     assert verdicts["Carvahall"]["residents"][0]["value"] == "Roran"
 

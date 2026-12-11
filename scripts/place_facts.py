@@ -17,11 +17,14 @@ Output: { "decided", "roster" }
 import json
 import sys
 
+import yaml
+
 from scripts.entity_status import contexts_by_entity, verdict_from_payload
 from wiki_creator import studio_io
 from wiki_creator.book_search import quote_surface
 from wiki_creator.entity_affiliation import entity_rows
 from wiki_creator.entity_status import build_name_index
+from wiki_creator.lang import book_language, load_lang_config
 from wiki_creator.place_facts import ARTIFACT_VERSION, parse_place_verdict
 from wiki_creator.registry import Registry
 
@@ -43,7 +46,11 @@ def place_rows(registry: Registry) -> list[dict]:
 
 
 def resolve_verdicts(
-    rows: list[dict], map_output: object | None, book_text: str, persons: dict[str, str]
+    rows: list[dict],
+    map_output: object | None,
+    book_text: str,
+    roster: dict[str, dict[str, str]],
+    ruler_words: list[str],
 ) -> dict[str, dict]:
     """Verified facts per place. Never raises: a missing map output, a failed item
     and an ungrounded reply all leave that place out."""
@@ -63,7 +70,7 @@ def resolve_verdicts(
         if result.get("status") != "success":
             continue
         facts = parse_place_verdict(
-            result.get("output"), row["name"], row["aliases"], book_text, persons
+            result.get("output"), row["name"], row["aliases"], book_text, roster, ruler_words
         )
         if facts:
             verdicts[row["name"]] = facts
@@ -80,14 +87,20 @@ def main() -> None:
         studio_io.write_output({"decided": 0, "roster": 0})
         return
 
-    persons = build_name_index(
+    roster = build_name_index(
         [
             {"canonical_name": r.canonical_name, "aliases": r.aliases, "entity_type": r.entity_type}
             for r in registry.entities
         ]
-    )["PERSON"]
+    )
+    ctx = yaml.safe_load(payload.get("additional_context", "") or "") or {}
+    ruler_words = load_lang_config(book_language(ctx), allow_en_fallback=True).get("ruler_words", [])
     verdicts = resolve_verdicts(
-        rows, verdict_from_payload(payload, VERDICT_STAGE), quote_surface(paths.processing), persons
+        rows,
+        verdict_from_payload(payload, VERDICT_STAGE),
+        quote_surface(paths.processing),
+        roster,
+        ruler_words,
     )
     (paths.processing / ARTIFACT).write_text(
         json.dumps({"version": ARTIFACT_VERSION, "verdicts": verdicts}, ensure_ascii=False, indent=2),

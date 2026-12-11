@@ -31,14 +31,18 @@ def parse_place_verdict(
     name: str,
     aliases: list[str],
     book_text: str,
-    persons: dict[str, str],
+    roster: dict[str, dict[str, str]],
+    ruler_words: list[str],
 ) -> dict:
     """This place's verified facts, from the agent's reply; ``{}`` when none holds.
 
     Each claim is judged alone, so one ungrounded fact never costs the others. Its
     quote must be verbatim in the book, name this place, and name the value. A
-    ruler or resident must also be on the PERSON roster (``persons``, folded
-    surface -> canonical name), which is what makes it a live link.
+    ruler or resident must also be a PERSON of the wiki and a country a PLACE
+    (``roster``, type -> folded surface -> canonical name), which is what makes it
+    a live link and keeps the Wizard Oz from passing for the Land of Oz. A ruler's
+    quote must say so (``ruler_words``): "travel to the Land of the South and ask
+    Glinda" names both and states nothing (STU-2240).
     """
     if isinstance(payload, str):
         try:
@@ -62,9 +66,11 @@ def parse_place_verdict(
         value = str(claim.get("value") or "").strip() if isinstance(claim, dict) else ""
         if not quote or not quote_names_value(quote, value):
             continue
-        # A kingdom is not in itself.
-        if fact == "country" and canonical_key(value) in own_keys:
-            continue
+        if fact == "country":
+            value = grounded_name(value, quote, roster["PLACE"])
+            # A kingdom is not in itself.
+            if not value or canonical_key(value) in own_keys:
+                continue
         facts[fact] = {"value": value, "quote": quote}
 
     for fact in PEOPLE_FACTS:
@@ -72,7 +78,9 @@ def parse_place_verdict(
         people: dict[str, dict] = {}
         for claim in claims if isinstance(claims, list) else []:
             quote = grounded_quote(claim)
-            person = grounded_name(claim.get("value"), quote, persons) if quote else None
+            person = grounded_name(claim.get("value"), quote, roster["PERSON"]) if quote else None
+            if fact == "ruler" and person and not any(quote_names_value(quote, w) for w in ruler_words):
+                continue
             if person:
                 people.setdefault(person, {"value": person, "quote": quote})
         if people:
