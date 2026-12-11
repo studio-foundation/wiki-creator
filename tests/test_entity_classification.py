@@ -1437,3 +1437,119 @@ def test_without_chapter_text_nothing_is_offstage():
     entities, registries = _offstage_entities()
     enriched = classify_entities(entities, registries)
     assert all(e["offstage"] is False for e in enriched)
+
+
+# --- Multi-word names counted in the chapter text (STU-2277) ---
+
+
+def _classify_one(name, aliases, raw, extracted, chapter_texts, **kwargs) -> dict:
+    entity = {"canonical_name": name, "aliases": aliases, "type": "PERSON",
+              "source_ids": ["e1"], "relevant": True}
+    persons = _pf({"e1": {"raw_mentions": [raw], "mentions_by_chapter": extracted}})
+    return classify_entities(
+        [entity], {"PERSON": persons}, chapter_texts=chapter_texts, **kwargs
+    )[0]
+
+
+_SHAGGY_TEXT = {"C01": "The shaggy man sat. " * 12, "C02": "So did the shaggy\nman. " * 8,
+                "C03": "Nobody came."}
+
+
+def test_multi_word_name_counts_its_lowercase_mentions_in_the_text():
+    e = _classify_one("Shaggy Man", [], "Shaggy Man", {"C01": ["a", "b"]}, _SHAGGY_TEXT)
+    assert (e["total_mentions"], e["chapters_present"]) == (20, 2)
+
+
+def test_overlapping_aliases_count_one_occurrence_once():
+    e = _classify_one(
+        "The Shaggy Man", ["Shaggy Man"], "Shaggy Man", {"C01": ["a", "b"]}, _SHAGGY_TEXT
+    )
+    assert (e["total_mentions"], e["chapters_present"]) == (20, 2)
+
+
+def test_multi_word_name_matches_whole_words_only():
+    e = _classify_one("Shaggy Man", [], "Shaggy Man", {}, {"C01": "A shaggy mane. Unshaggy man."})
+    assert e["total_mentions"] == 0
+
+
+@pytest.mark.parametrize("name", ["King", "The King"])
+def test_one_word_name_keeps_its_extracted_count(name):
+    e = _classify_one(
+        name, [], name, {"C01": ["a", "b"]}, {"C01": "the king " * 20, "C02": "The King."},
+        determiners=_EN["determiners"],
+    )
+    assert (e["total_mentions"], e["chapters_present"]) == (2, 1)
+
+
+def test_one_word_alias_adds_its_extracted_count_to_the_text_count():
+    entity = {"canonical_name": "Shaggy Man", "aliases": ["Shags"], "type": "PERSON",
+              "source_ids": ["e1", "e2"], "relevant": True}
+    persons = _pf({
+        "e1": {"raw_mentions": ["Shaggy Man"], "mentions_by_chapter": {"C01": ["a", "b"]}},
+        "e2": {"raw_mentions": ["Shags"], "mentions_by_chapter": {"C03": ["c"]}},
+    })
+    e = classify_entities([entity], {"PERSON": persons}, chapter_texts=_SHAGGY_TEXT)[0]
+    assert (e["total_mentions"], e["chapters_present"]) == (21, 3)
+
+
+def test_multi_word_name_spelled_otherwise_in_the_text_keeps_its_extracted_count():
+    e = _classify_one(
+        "Tin Woodman", [], "Tin Woodman", {"C01": ["a", "b"]}, {"C01": "The Tin-Woodman."}
+    )
+    assert (e["total_mentions"], e["chapters_present"]) == (2, 1)
+
+
+def test_without_chapter_text_a_multi_word_name_keeps_its_extracted_count():
+    e = _classify_one("Shaggy Man", [], "Shaggy Man", {"C01": ["a", "b"]}, None)
+    assert (e["total_mentions"], e["chapters_present"]) == (2, 1)
+
+
+def test_multi_word_name_is_not_counted_in_frontmatter():
+    e = _classify_one("Shaggy Man", [], "Shaggy Man", {"C01": ["a", "b"]},
+                      {**_SHAGGY_TEXT, "toc": "The Shaggy Man. " * 5}, frontmatter_ids={"toc"})
+    assert (e["total_mentions"], e["chapters_present"]) == (20, 2)
+
+
+def test_offstage_still_reads_frontmatter():
+    entities, registries = _offstage_entities()
+    enriched = classify_entities(
+        entities, registries, chapter_texts={"C01": _MOCK_TURTLE_CHAPTER}, frontmatter_ids={"C01"}
+    )
+    assert enriched[0]["offstage"] is True
+
+
+def test_run_studio_mode_leaves_tagged_sections_out_of_the_count(monkeypatch, classification_tmp_env):
+    """chapters.json drops the frontmatter flag: the stage reads it from epub_data.json."""
+    import io
+    import json
+    import yaml
+    from scripts.entity_classification import run_studio_mode
+
+    tmp_path, processing_dir = classification_tmp_env
+    (processing_dir / "chapters.json").write_text(
+        json.dumps({"chapters": {"toc": "The Shaggy Man.", "c01": "The shaggy man sat."}})
+    )
+    (processing_dir / "epub_data.json").write_text(
+        json.dumps({"chapters": [{"id": "toc", "frontmatter": True}, {"id": "c01"}]})
+    )
+    entities = [{"canonical_name": "Shaggy Man", "type": "PERSON", "aliases": [],
+                 "source_ids": [], "relevant": True}]
+    payload = {
+        "additional_context": yaml.dump({"file_path": str(tmp_path / "books" / "testbook.epub")}),
+        "previous_outputs": {
+            "alias-resolution": {"entities": entities, "narrator": None},
+            "relationship-extraction": {
+                "entities": entities, "relationships": [], "stats": {}, "narrator": None,
+            },
+        },
+        "all_stage_outputs": {},
+    }
+    monkeypatch.setattr(
+        "sys.stdin", io.TextIOWrapper(io.BytesIO(json.dumps(payload).encode()), encoding="utf-8")
+    )
+    captured = io.StringIO()
+    monkeypatch.setattr("sys.stdout", captured)
+    run_studio_mode()
+
+    entity = json.loads(captured.getvalue())["entities"][0]
+    assert (entity["total_mentions"], entity["chapters_present"]) == (1, 1)

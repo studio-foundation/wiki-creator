@@ -33,17 +33,19 @@ import os
 import re
 import sys
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 import yaml
 
 from wiki_creator import studio_io
-from wiki_creator.canonicalize import is_person_title
+from wiki_creator.canonicalize import canonical_tokens, is_person_title
+from wiki_creator.chapters import is_frontmatter_chapter
 from wiki_creator.entity_taxonomy import full_registry_files, resolution_types
 from wiki_creator.lang import load_lang_config, infer_language
 from wiki_creator.quoted_speech import is_offstage, quoted_spans_by_chapter
 from wiki_creator.registry import normalize_name as _normalize_name
+from wiki_creator.roster import fold_typography
 from wiki_creator.types import ClassifiedBundle, ClassifiedEntity, Relationship
 
 _VALID_TYPES = set(resolution_types())
@@ -91,10 +93,37 @@ def _count_entry(entry, chapters: set[str]) -> int:
     return total
 
 
+def _multi_word_surfaces(entity: dict, determiners: Iterable[str]) -> set[str]:
+    """The entity's names of two words or more, a leading article not counted:
+    "the king" is the common noun "king", not a name.
+    """
+    names = [entity.get("canonical_name", ""), *entity.get("aliases", [])]
+    return {
+        fold_typography(name).strip()
+        for name in names
+        if name and len(canonical_tokens(name, determiners)) > 1
+    }
+
+
+def _count_in_text(surfaces: set[str], folded_texts: Mapping[str, str]) -> dict[str, int]:
+    """{chapter_id: occurrences} of any surface, overlapping ones counted once."""
+    if not surfaces:
+        return {}
+    alternatives = "|".join(
+        r"\s+".join(re.escape(word) for word in surface.split())
+        for surface in sorted(surfaces, key=len, reverse=True)
+    )
+    pattern = re.compile(rf"(?<!\w)(?:{alternatives})(?!\w)")
+    counts = {ch: len(pattern.findall(text)) for ch, text in folded_texts.items()}
+    return {ch: n for ch, n in counts.items() if n}
+
+
 def get_total_mentions(
     entity: dict,
     registries: Mapping[str, dict],
     surface_index: dict[str, list[dict]] | None = None,
+    folded_texts: Mapping[str, str] | None = None,
+    determiners: Iterable[str] = (),
 ) -> tuple[int, int]:
     """Return (total_mentions, chapters_present) for a resolved entity.
 
@@ -107,10 +136,29 @@ def get_total_mentions(
     ``registries`` maps entity_type → its ``*_full.json`` mention registry; it is
     derived from the taxonomy (STU-586), so a new NER type is counted by
     construction rather than dropping to 0 behind a hardcoded four-type table.
+
+    With ``folded_texts`` (chapter text through ``fold_typography``), a multi-word
+    name is counted in the text instead: the extractor misses a lowercase epithet
+    (STU-2277). The extracted count is its floor, for a name the text spells
+    another way.
     """
     total = 0
     chapters: set[str] = set()
     counted: set[int] = set()
+    multi_word = _multi_word_surfaces(entity, determiners) if folded_texts else set()
+    multi_word_keys = {_surface_key(s) for s in multi_word}
+    multi_word_extracted = 0
+
+    def count(entry) -> None:
+        nonlocal total, multi_word_extracted
+        counted.add(id(entry))
+        n = _count_entry(entry, chapters)
+        keys = {_surface_key(raw) for raw in entry.raw_mentions or []}
+        if keys and keys <= multi_word_keys:
+            multi_word_extracted += n
+        else:
+            total += n
+
     for sid in entity.get("source_ids", []):
         # Primary lookup by current type, fallback across registries for retagged entities.
         entry = registries.get(entity.get("type", ""), {}).get(sid)
@@ -121,8 +169,7 @@ def get_total_mentions(
                     entry = candidate
                     break
         if entry is not None and id(entry) not in counted:
-            counted.add(id(entry))
-            total += _count_entry(entry, chapters)
+            count(entry)
 
     if surface_index:
         surfaces = {_surface_key(entity.get("canonical_name", ""))}
@@ -132,8 +179,11 @@ def get_total_mentions(
             for entry in surface_index.get(key, []):
                 if id(entry) in counted:
                     continue
-                counted.add(id(entry))
-                total += _count_entry(entry, chapters)
+                count(entry)
+
+    in_text = _count_in_text(multi_word, folded_texts or {})
+    chapters.update(in_text)
+    total += max(sum(in_text.values()), multi_word_extracted)
 
     return total, len(chapters)
 
@@ -261,6 +311,8 @@ def classify_entities(
     role_patterns=None,
     geo_suffixes=None,
     chapter_texts: Mapping[str, str] | None = None,
+    determiners: Iterable[str] = (),
+    frontmatter_ids: Iterable[str] = (),
 ) -> list[dict]:
     """Enrich entities with total_mentions, chapters_present, importance, offstage.
 
@@ -269,8 +321,11 @@ def classify_entities(
         registries: {entity_type: *_full.json registry}, derived from the taxonomy
         notability: book.input.yaml `notability` block; None yields the defaults
         chapter_texts: {chapter_id: content} from chapters.json — the offstage
-            signal (STU-716) reads the book text, not the extracted mentions;
-            without it no entity is offstage and tiers are unchanged.
+            signal (STU-716) and a multi-word name's count (STU-2277) read the
+            book text, not the extracted mentions; without it no entity is
+            offstage and the counts are the extracted ones.
+        determiners: the language's articles, which do not make a name multi-word.
+        frontmatter_ids: chapters extraction skips, so a name is not counted there.
 
     Returns:
         Same list with 4 new fields per entity.
@@ -281,12 +336,18 @@ def classify_entities(
     surface_index = build_surface_index(*registries.values())
     chapter_texts = chapter_texts or {}
     quoted = quoted_spans_by_chapter(chapter_texts)
+    skipped = set(frontmatter_ids)
+    folded_texts = {
+        ch: fold_typography(text) for ch, text in chapter_texts.items() if ch not in skipped
+    }
     mention_data: list[tuple[str, str, int, int, bool]] = []
     for entity in entities:
         if not entity.get("relevant", True):
             mention_data.append((entity["canonical_name"], entity.get("type", "OTHER"), 0, 0, False))
             continue
-        total, chapters = get_total_mentions(entity, registries, surface_index)
+        total, chapters = get_total_mentions(
+            entity, registries, surface_index, folded_texts, determiners
+        )
         surfaces = [entity.get("canonical_name", ""), *entity.get("aliases", [])]
         offstage = is_offstage(surfaces, chapter_texts, quoted)
         mention_data.append(
@@ -702,15 +763,24 @@ def _load_entity_files(processing_dir: Path) -> dict[str, dict]:
     return registries
 
 
+def _load_frontmatter_ids(processing_dir: Path) -> set[str]:
+    """Ids section-filter tagged in epub_data.json; chapters.json drops the flag."""
+    path = processing_dir / "epub_data.json"
+    if not path.exists():
+        return set()
+    chapters = json.loads(path.read_text(encoding="utf-8")).get("chapters", [])
+    return {ch["id"] for ch in chapters if is_frontmatter_chapter(ch)}
+
+
 def _load_chapter_texts(processing_dir: Path) -> dict[str, str]:
     """{chapter_id: content} from chapters.json, empty when it is missing.
 
-    Absent chapter text means no offstage signal (STU-716), never a failure —
-    a stale artifact set must still classify.
+    Absent chapter text means no offstage signal (STU-716) and extracted counts
+    only (STU-2277), never a failure — a stale artifact set must still classify.
     """
     path = processing_dir / "chapters.json"
     if not path.exists():
-        print(f"[WARN] {path.name} not found — no offstage signal", file=sys.stderr)
+        print(f"[WARN] {path.name} not found — no offstage signal, extracted counts only", file=sys.stderr)
         return {}
     chapters = json.loads(path.read_text(encoding="utf-8")).get("chapters", {})
     if isinstance(chapters, list):
@@ -772,6 +842,7 @@ def run_studio_mode() -> None:
     person_cue_words = frozenset(lang_cfg.get("person_cue_words", []))
     place_cue_words = frozenset(lang_cfg.get("place_cue_words", []))
     pronouns = frozenset(lang_cfg.get("pronouns", []))
+    determiners = tuple(lang_cfg.get("determiners", []))
 
     # Book-specific classification hints from book YAML
     classification = book_input.get("classification", {})
@@ -827,6 +898,8 @@ def run_studio_mode() -> None:
         role_patterns=role_patterns,
         geo_suffixes=geo_suffixes,
         chapter_texts=chapter_texts,
+        determiners=determiners,
+        frontmatter_ids=_load_frontmatter_ids(paths.processing),
     )
 
     from collections import Counter
