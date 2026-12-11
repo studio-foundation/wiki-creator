@@ -591,11 +591,14 @@
     "pays", "royaume", "empire", "nation", "contrée", "terre", "terres", "état",
     "république", "duché", "principauté"
   ],
-  "ruler_words": [
+  "ruler_titles": [
     "roi", "reine", "seigneur", "dame", "prince", "princesse", "duc", "duchesse",
     "baron", "baronne", "comte", "comtesse", "empereur", "impératrice",
     "souverain", "souveraine", "monarque", "chef", "cheffe", "maire",
-    "gouverneur", "gouverneure", "président", "présidente", "dirige", "dirigeait",
+    "gouverneur", "gouverneure", "président", "présidente"
+  ],
+  "ruler_words": [
+    "rois", "reines", "dirige", "dirigeait",
     "dirigent", "dirigeaient", "diriger", "dirigea", "dirigèrent",
     "régna", "régnèrent", "gouverna", "gouvernèrent",
     "règne", "règnent", "régnait", "régnaient", "régner", "gouverne",
