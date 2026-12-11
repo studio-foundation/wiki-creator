@@ -67,10 +67,11 @@ def parse_place_verdict(
         if not quote or not quote_names_value(quote, value):
             continue
         if fact == "country":
-            value = grounded_name(value, quote, roster["PLACE"])
+            country = grounded_name(value, quote, roster["PLACE"])
             # A kingdom is not in itself.
-            if not value or canonical_key(value) in own_keys:
+            if not country or canonical_key(country) in own_keys:
                 continue
+            value = country
         facts[fact] = {"value": value, "quote": quote}
 
     for fact in PEOPLE_FACTS:
@@ -78,7 +79,9 @@ def parse_place_verdict(
         people: dict[str, dict] = {}
         for claim in claims if isinstance(claims, list) else []:
             quote = grounded_quote(claim)
-            person = grounded_name(claim.get("value"), quote, roster["PERSON"]) if quote else None
+            if not quote:
+                continue
+            person = grounded_name(claim.get("value"), quote, roster["PERSON"])
             if fact == "ruler" and person and not any(quote_names_value(quote, w) for w in ruler_words):
                 continue
             if person:
