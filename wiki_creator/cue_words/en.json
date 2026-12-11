@@ -391,13 +391,26 @@
     "duke",
     "lord",
     "sir",
-    "emperor"
+    "emperor",
+    "archduke",
+    "baron",
+    "count",
+    "earl",
+    "marquess",
+    "marquis",
+    "viscount"
   ],
   "feminine_ranks": [
     "queen",
     "princess",
     "lady",
-    "empress"
+    "empress",
+    "archduchess",
+    "baroness",
+    "countess",
+    "duchess",
+    "marchioness",
+    "viscountess"
   ],
   "geographic_keywords": [
     "street",
