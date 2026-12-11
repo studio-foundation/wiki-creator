@@ -18,6 +18,8 @@ from scripts.entity_clustering import (
     load_title_prefixes,
     load_masculine_titles,
     load_feminine_titles,
+    load_name_connectors,
+    load_ranks,
 )
 
 # All title/gender vocabulary lives in the lang packs (STU-518); the "Angel's Game"
@@ -582,6 +584,44 @@ def test_should_cluster_still_merges_variants(name1, name2):
 
 def test_should_cluster_blocks_names_differing_by_a_short_word():
     assert should_cluster("Land of Ev", "Land of Oz", _EN_TITLES, _EN_MASC, _EN_FEM) is False
+
+
+@pytest.mark.parametrize("language, name1, name2, expected", [
+    ("en", "King of Ev", "Prince of Ev", False),
+    ("en", "the King of Ev", "Prince of the Ev", False),
+    ("en", "the King of Ev", "King of Ev", True),
+    ("en", "Lord Captain of Ev", "Captain of Ev", True),
+    ("en", "Captain Westfall", "Lord Westfall", True),
+    ("en", "Lord Westfall of Ev", "Captain Westfall", True),
+    ("en", "Mr. de Winter", "Captain de Winter", True),
+    ("en", "Mr de Winter", "Captain de Winter", True),
+    ("en", "Miss de Winter", "Lady de Winter", True),
+    ("fr", "Comte de Ev", "Roi de Ev", False),
+    ("fr", "le Prince d'Ev", "le Roi d\u2019Ev", False),
+    ("fr", "Monsieur le comte de Ev", "Comte de Ev", True),
+    ("fr", "M. de Ev", "Comte de Ev", True),
+    ("fr", "Capitaine Vidal", "Seigneur Vidal", True),
+])
+def test_should_cluster_ranks_of_one_land(language, name1, name2, expected):
+    """STU-2279: in a title of a place, only the rank tells two people apart."""
+    assert should_cluster(
+        name1, name2, load_title_prefixes(language), load_masculine_titles(language),
+        load_feminine_titles(language), load_ranks(language), load_name_connectors(language),
+    ) is expected
+
+
+@pytest.mark.parametrize("language, king, other", [
+    ("en", "King of Ev", "Prince of Ev"),
+    ("fr", "Roi de Ev", "Comte de Ev"),
+])
+def test_build_clusters_keeps_two_ranks_of_one_land_apart(language, king, other):
+    entities = {
+        "e1": {"type": "PERSON", "raw_mentions": [king], "first_seen": "ch01"},
+        "e2": {"type": "PERSON", "raw_mentions": [other], "first_seen": "ch02"},
+    }
+    clusters, unclustered = build_clusters(entities, language=language)
+    assert clusters == []
+    assert set(unclustered) == {"e1", "e2"}
 
 
 def test_build_clusters_king_and_queen_before_a_name_are_not_its_spouses():

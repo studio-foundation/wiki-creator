@@ -69,6 +69,8 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   Ranks (`king`/`queen`) live in their own `masculine_ranks`/`feminine_ranks` keys
   (STU-2271): they refuse the merge too, but the couple reading of "M. et Mme
   Loiseau" must not see them, since "the King and Queen Lucy" names one queen.
+  Two ranks of one gender over a land ("King of Ev" / "Prince of Ev") stay apart
+  too (STU-2279); "M. de X" is no rank, since M. de X can be the count of X.
 
 
 - A species is not a role (STU-559): `pure_title` merged **the Shade into a sword

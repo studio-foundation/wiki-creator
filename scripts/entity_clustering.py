@@ -159,6 +159,16 @@ def load_feminine_titles(language: str | None = None) -> frozenset[str]:
     return _extend_from_lang(titles, "feminine_ranks", language)
 
 
+def load_ranks(language: str | None = None) -> frozenset[str]:
+    """Return the titles that rank a person ("king", "comte"), without the
+    honorifics of `title_prefixes`: "M. de Bréville" may be the count."""
+    ranks = _extend_from_lang(frozenset(), "person_cue_words", language)
+    ranks |= load_masculine_titles(language) | load_feminine_titles(language)
+    honorifics = _extend_from_lang(frozenset(), "title_prefixes", language)
+    # Folded so "mr." also removes the undotted "mr" of the rank lists.
+    return fold_vocabulary(ranks) - fold_vocabulary(honorifics)
+
+
 def _extend_from_lang(base: frozenset[str], key: str, language: str | None) -> frozenset[str]:
     if not language:
         return base
@@ -222,6 +232,43 @@ def has_conflicting_gender_title(
     masc1, fem1 = bool(t1 & masculine), bool(t1 & feminine)
     masc2, fem2 = bool(t2 & masculine), bool(t2 & feminine)
     return (masc1 and fem2) or (fem1 and masc2)
+
+
+def _land_ranks(
+    name: str,
+    ranks: frozenset[str],
+    connectors: frozenset[str],
+    title_prefixes: frozenset[str] = TITLE_PREFIXES,
+) -> frozenset[str]:
+    """Return the ranks of a name that is a title of a place ("King of Ev",
+    "Roi d'Ev"); empty when a person's own name follows the titles."""
+    ranks_n, connectors_n = fold_vocabulary(ranks), fold_vocabulary(connectors)
+    titles = fold_vocabulary(title_prefixes) | ranks_n
+    found: set[str] = set()
+    after_connector = False
+    for token in fold_tokens(re.sub(r"['’]", "' ", name)):
+        if token in connectors_n:
+            after_connector = True
+        elif token in titles:
+            after_connector = False
+            found.update({token} & ranks_n)
+        else:
+            return frozenset(found) if after_connector else frozenset()
+    return frozenset()
+
+
+def has_conflicting_land_rank(
+    name1: str,
+    name2: str,
+    ranks: frozenset[str],
+    connectors: frozenset[str],
+    title_prefixes: frozenset[str] = TITLE_PREFIXES,
+) -> bool:
+    """Block merge of two titles of a place that share no rank ("King of Ev" /
+    "Prince of Ev"): only the rank tells the two people apart."""
+    r1 = _land_ranks(name1, ranks, connectors, title_prefixes)
+    r2 = _land_ranks(name2, ranks, connectors, title_prefixes)
+    return bool(r1 and r2) and r1.isdisjoint(r2)
 
 
 # A bare word or an initial: trailing punctuation or a possessive ends the name.
@@ -513,10 +560,14 @@ def should_cluster(
     title_prefixes: frozenset[str] = TITLE_PREFIXES,
     masculine_titles: frozenset[str] = MASCULINE_TITLES,
     feminine_titles: frozenset[str] = FEMININE_TITLES,
+    ranks: frozenset[str] = frozenset(),
+    name_connectors: frozenset[str] = frozenset(),
 ) -> bool:
     """Combined matching with pre-filter rules for obvious wrong merges."""
     # Rule 1: conflicting gender titles → definitely different people
     if has_conflicting_gender_title(name1, name2, title_prefixes, masculine_titles, feminine_titles):
+        return False
+    if has_conflicting_land_rank(name1, name2, ranks, name_connectors, title_prefixes):
         return False
     return should_cluster_tokens(name1, name2, title_prefixes) or should_cluster_jw(name1, name2, title_prefixes)
 
@@ -576,6 +627,7 @@ def build_clusters(
     name_connectors = load_name_connectors(language)
     masculine_titles = load_masculine_titles(language)
     feminine_titles = load_feminine_titles(language)
+    ranks = load_ranks(language)
     parent = {eid: eid for eid in entities}
 
     def find(x):
@@ -611,6 +663,8 @@ def build_clusters(
                         title_prefixes=title_prefixes,
                         masculine_titles=masculine_titles,
                         feminine_titles=feminine_titles,
+                        ranks=ranks,
+                        name_connectors=name_connectors,
                     ):
                         continue
                     # STU-473: don't let a PLACE fold into a PERSON's titled
