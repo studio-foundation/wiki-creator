@@ -20,6 +20,7 @@ import sys
 import yaml
 
 from scripts.entity_status import contexts_by_entity, verdict_from_payload
+from scripts.wiki_preparation import load_species_verdicts
 from wiki_creator import studio_io
 from wiki_creator.book_search import quote_surface
 from wiki_creator.entity_status import build_name_index, entity_rows
@@ -50,9 +51,11 @@ def resolve_verdicts(
     book_text: str,
     places: dict[str, str],
     lang_cfg: dict,
+    species: dict[str, dict] | None = None,
 ) -> dict[str, dict]:
     """Verified facts per character. Never raises: a missing map output, a failed
-    item and an ungrounded reply all leave that character out."""
+    item and an ungrounded reply all leave that character out. ``species`` is
+    entity-species' verdicts, so an occupation naming the character's kind drops."""
     results = map_output.get("results") if isinstance(map_output, dict) else None
     by_index = {
         r["index"]: r for r in results or [] if isinstance(r, dict) and isinstance(r.get("index"), int)
@@ -69,7 +72,8 @@ def resolve_verdicts(
         if result.get("status") != "success":
             continue
         facts = parse_person_verdict(
-            result.get("output"), row["name"], row["aliases"], book_text, places, lang_cfg
+            result.get("output"), row["name"], row["aliases"], book_text, places, lang_cfg,
+            str(((species or {}).get(row["name"]) or {}).get("species") or ""),
         )
         if facts:
             verdicts[row["name"]] = facts
@@ -99,6 +103,7 @@ def main() -> None:
         quote_surface(paths.processing),
         places,
         load_lang_config(book_language(ctx), allow_en_fallback=True),
+        load_species_verdicts(paths.processing),
     )
     (paths.processing / ARTIFACT).write_text(
         json.dumps({"version": ARTIFACT_VERSION, "verdicts": verdicts}, ensure_ascii=False, indent=2),
