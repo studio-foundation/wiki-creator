@@ -687,6 +687,8 @@ def test_build_clusters_noble_joint_intro_splits_untitled_spouse():
 def test_build_clusters_joint_intro_splits_lone_untitled_single():
     """STU-2253: on the real book spaCy yields only bare `Bréville`, a single
     no titled spouse conflicts with; the joint intro makes it both spouses."""
+    from wiki_creator.book_search import select_passages
+
     entities = {
         "e_bare": {"type": "PERSON", "raw_mentions": ["Bréville"], "first_seen": "ch01", "mention_count": 4},
         "e_bds":  {"type": "PERSON", "raw_mentions": ["Boule de Suif"], "first_seen": "ch01", "mention_count": 30},
@@ -699,6 +701,10 @@ def test_build_clusters_joint_intro_splits_lone_untitled_single():
     breville = [c for c in clusters if c["entity_ids"] == ["e_bare"]]
     assert sorted(c["canonical_candidate"] for c in breville) == ["Comte de Bréville", "Comtesse de Bréville"]
     assert all(c["entity_count"] == 1 and c["total_mentions"] == 4 for c in breville)
+    # "comte de Bréville" is nowhere in the text: without the bare surname the
+    # husband gets no passage.
+    for c in breville:
+        assert select_passages({"ch01": text}, {}, c["canonical_candidate"], c["all_mentions"], [])
     assert "e_bare" not in unclustered and "e_bds" in unclustered
 
 

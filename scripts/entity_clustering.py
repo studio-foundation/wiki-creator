@@ -696,9 +696,10 @@ def split_conflicting_first_names(
       cluster has bare-surname entities titled for one gender only splits the
       untitled ones off as the other spouse (STU-781).
     - An untitled single PERSON with a `couples` surname (nothing clustered
-      with it, so no titled spouse exists) becomes both spouses, named as the joint introduction names
-      them (STU-2253: spaCy yields only bare "Bréville" for "le comte et la
-      comtesse de Bréville"). Both keep its source id.
+      with it, so no titled spouse exists) becomes both spouses, named as the
+      joint introduction names them (STU-2253: spaCy yields only bare "Bréville"
+      for "le comte et la comtesse de Bréville"). Both keep its source id; the
+      bare surname goes to the husband, like the neutrals of the gender split.
     - If it's a tie, log a warning to stderr.
     - New sub-clusters get reassigned cluster_ids.
     """
@@ -823,9 +824,10 @@ def split_conflicting_first_names(
         ):
             continue
         del unclustered[eid]
-        for name in couples[surname]:
+        husband, wife = couples[surname]
+        for name, bare in ((husband, entity["raw_mentions"]), (wife, [])):
             spouse = _make_cluster(next_cluster_id(), [eid], entities, title_prefixes)
-            new_clusters.append({**spouse, "canonical_candidate": name, "all_mentions": [name]})
+            new_clusters.append({**spouse, "canonical_candidate": name, "all_mentions": [name, *bare]})
 
     return new_clusters, unclustered
 
