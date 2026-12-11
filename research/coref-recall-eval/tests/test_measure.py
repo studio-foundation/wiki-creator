@@ -35,10 +35,10 @@ def test_an_unlinked_paragraph_is_charged_to_coref_or_to_its_cap():
     assert outcome(ORIGINAL, ORIGINAL, cap=5) == "past the coref cap"
 
 
-def test_a_linked_paragraph_sharing_its_words_with_another_mention_is_dropped():
+def test_a_linked_paragraph_sharing_its_words_with_another_mention_is_a_hit():
     original = {"c1": "The Duke was locked away in a tower.\n\nHe was away in a tower."}
     resolved = {"c1": "The Duke was locked away in a tower.\n\nThe Duke was away in a tower."}
-    assert outcome(original, resolved) == "dropped as a duplicate"
+    assert outcome(original, resolved) == "hit"
 
 
 def test_a_linked_paragraph_the_budget_cannot_hold_is_charged_to_the_budget():
