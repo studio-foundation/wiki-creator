@@ -20,14 +20,19 @@ DEFAULT_MAX_EVENTS_PER_CHAPTER = 3
 DEFAULT_MAX_TOKENS = 1500
 
 
+def _narrative_key(event: dict) -> tuple[int, str]:
+    tail = str(event.get("event_id", "")).rpartition("_")[2]
+    return (int(tail) if tail.isdigit() else 10**9, str(event.get("description", "")).casefold())
+
+
 def select_events(
     events: list[dict],
     max_per_chapter: int = DEFAULT_MAX_EVENTS_PER_CHAPTER,
 ) -> list[dict]:
     """All events ordered by chapter, capped to the ``max_per_chapter`` most
     salient beats of each chapter (``max_per_chapter <= 0`` keeps everything).
-    Within a chapter the kept events stay in the Event Layer's stable order
-    (description casefold) rather than salience order, so the prompt reads
+    Within a chapter the kept events are in narrative order (the number ending
+    ``event_id``), not salience or description order, so the prompt reads
     chronologically.
     """
     by_chapter: dict[int, list[dict]] = {}
@@ -45,9 +50,7 @@ def select_events(
                     str(e.get("description", "")).casefold(),
                 ),
             )[:max_per_chapter]
-        chapter_events = sorted(
-            chapter_events, key=lambda e: str(e.get("description", "")).casefold()
-        )
+        chapter_events = sorted(chapter_events, key=_narrative_key)
         selected.extend(chapter_events)
     return selected
 
