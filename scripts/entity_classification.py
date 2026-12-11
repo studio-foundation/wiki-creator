@@ -336,6 +336,11 @@ def _collect_context_sentences(
     return snippets
 
 
+def _keyword_hits(keywords, text: str) -> int:
+    """Number of distinct keywords present in text as whole words."""
+    return sum(1 for kw in keywords if re.search(rf"\b{re.escape(kw)}\b", text))
+
+
 def _normalize_entity_type(
     entity: dict,
     registries: Mapping[str, dict],
@@ -392,9 +397,9 @@ def _normalize_entity_type(
     ).lower()
     text = f"{lowered} {context}"
 
-    geo_hits = sum(1 for kw in _geo if kw in text)
-    event_hits = sum(1 for kw in _evt if kw in text)
-    concept_hits = sum(1 for kw in _concept if kw in text)
+    geo_hits = _keyword_hits(_geo, text)
+    event_hits = _keyword_hits(_evt, text)
+    concept_hits = _keyword_hits(_concept, text)
 
     # Conservative PERSON retag: only with explicit geopolitical evidence.
     if current_type == "PERSON":
@@ -409,7 +414,12 @@ def _normalize_entity_type(
 
     if concept_hits >= 2 and concept_hits >= geo_hits:
         return "OTHER"
-    if current_type in {"ORG", "PLACE", "OTHER"} and event_hits >= 2 and event_hits > geo_hits:
+    # A party held in a place fills its sentences with event words, so a PLACE
+    # also needs one in its own name (STU-2273).
+    may_be_event = current_type in {"ORG", "OTHER"} or (
+        current_type == "PLACE" and _keyword_hits(_evt, lowered) > 0
+    )
+    if may_be_event and event_hits >= 2 and event_hits > geo_hits:
         return "EVENT"
     if current_type in {"ORG", "PLACE", "OTHER"} and geo_hits >= 2 and geo_hits >= event_hits:
         return "PLACE"
