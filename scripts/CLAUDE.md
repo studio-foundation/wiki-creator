@@ -1073,9 +1073,15 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   PERSONs to `principal`, 10 now. A change to how mentions are counted moves
   the pooled distribution, so re-cut these after one. `PLACE`/`ORG` get `per_type`
   cuts because their distributions differ from PERSON's (inheritance PLACE
-  `53/13/3`, ORG `292/116/14` from only 13 pooled ORGs; hollow_star_saga PLACE
-  `13/8/4`, ORG `12/5/3`); `EVENT`/`OTHER` take `fallback_absolute`: 13 pooled
-  EVENT entities across 6 tomes is too few to cut a threshold from.
+  `53/13/3`, ORG `292/116/3`; hollow_star_saga PLACE `13/8/4`, ORG `12/5/3`).
+  Inheritance has only 13 pooled ORGs, as few as its 13 EVENTs. ORG keeps its
+  own principal/secondary cuts because its counts (14 to 378) sit above
+  PERSON's: the fallback would put 12 of the 13 at secondary or above, against
+  7 with its own cuts. Its figurant cut is
+  pinned to the series floor (3), because a p10 of 13 samples is just the
+  smallest count seen (14) and would drop any later ORG below it. EVENT counts
+  (3 to 20) sit inside PERSON's range, so `EVENT`/`OTHER` take
+  `fallback_absolute`.
   The metric that justifies the change is **inversions** — the same character
   ranked LOWER in the tome where it is mentioned MORE. Percentile produced 11
   in inheritance (`Elva` 52 mentions → `secondary` vs 12 → `principal`) and 4 in
