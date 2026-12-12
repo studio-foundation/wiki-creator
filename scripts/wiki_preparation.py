@@ -613,6 +613,11 @@ def build_entity_bundle(
         if isinstance(verdict, dict) and verdict.get("status") == "deceased"
     }
 
+    # STU-2297: a collated entity has no page, so an infobox fact naming it would be a dead link.
+    paged = entities_by_name if paged_names is None else {
+        name: e for name, e in entities_by_name.items() if name in paged_names
+    }
+
     def _other(r: dict) -> str | None:
         return r["entity_b"] if r.get("entity_a") in own_names else r.get("entity_a")
 
@@ -631,10 +636,10 @@ def build_entity_bundle(
         "status": (status_verdicts or {}).get(canonical_name, {}).get("status", DEFAULT_STATUS),
         "affiliation": (affiliation_verdicts or {}).get(canonical_name, {}).get("affiliation"),
         "species": (species_verdicts or {}).get(canonical_name, {}).get("species"),
-        "place_facts": place_slots((place_facts or {}).get(canonical_name), entities_by_name),
-        "person_facts": person_slots((person_facts or {}).get(canonical_name), entities_by_name),
-        "org_facts": org_slots((org_facts or {}).get(canonical_name), entities_by_name),
-        "members": org_members(entity, entities_by_name, affiliation_verdicts, determiners),
+        "place_facts": place_slots((place_facts or {}).get(canonical_name), paged),
+        "person_facts": person_slots((person_facts or {}).get(canonical_name), paged),
+        "org_facts": org_slots((org_facts or {}).get(canonical_name), paged),
+        "members": org_members(entity, paged, affiliation_verdicts, determiners),
         "death_agent": (status_verdicts or {}).get(canonical_name, {}).get("agent"),
         "death_place": (status_verdicts or {}).get(canonical_name, {}).get("place"),
         "total_mentions": entity.get("total_mentions", 0),

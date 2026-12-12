@@ -236,6 +236,21 @@ def test_a_residence_that_is_not_a_place_on_the_wiki_is_dropped():
     assert "residence" not in _bundle(VERDICT, etype="ORG")["person_facts"]
 
 
+def test_a_residence_on_a_collated_place_renders_no_link():
+    """STU-2297: a collated place has no page, so its link would be dead."""
+    bundle = build_entity_bundle(
+        entity={"canonical_name": "Maren", "type": "PERSON", "importance": "principal"},
+        relationships=[], registries={},
+        entities_by_name={"Oldford Town": {"canonical_name": "Oldford Town", "type": "PLACE"}},
+        person_facts={"Maren": VERDICT},
+        paged_names={"Maren"},
+    )
+    page = {"infobox_fields": {}}
+    gwp._bind_batch_fields(page, bundle, {})
+    assert "residence" not in page["infobox_fields"]
+    assert not any("[[" in str(v) for v in page["infobox_fields"].values())
+
+
 def test_an_undecided_character_clears_the_writers_guess():
     page = {"infobox_fields": dict.fromkeys(PERSON_FACTS, "a guess")}
     gwp._bind_batch_fields(page, _bundle(None), {})
