@@ -73,6 +73,14 @@ def test_a_title_states_a_gender():
     assert parse_person_verdict(reply, "Mrs. Beaver", [], text, {}, EN)["gender"]["value"] == "female"
 
 
+@pytest.mark.parametrize("lang, quote", [
+    ("en", "Miss Wren came in."), ("es", "La señorita Wren entró."), ("fr", "Mlle Wren entra."),
+])
+def test_a_feminine_rank_states_female(lang, quote):
+    reply = {"gender": {"value": "female", "quote": quote}}
+    assert parse_person_verdict(reply, "Wren", [], quote, {}, load_lang_config(lang))
+
+
 @pytest.mark.parametrize("quote, grounded", [
     ("Élise m'a souri.", False),         # an elided "m'" is not the title "M."
     ("Élise s'assit, on lui parla.", False),  # "lui" is either gender

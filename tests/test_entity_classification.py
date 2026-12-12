@@ -104,6 +104,22 @@ def test_get_total_mentions_sums_across_chapters():
     assert chapters == 3
 
 
+def test_get_total_mentions_counts_every_span_not_the_stored_passages():
+    persons = _pf({"e1": {
+        "raw_mentions": ["Toto"],
+        "mentions_by_chapter": {"ch01": ["a", "b", "c"]},
+        "mention_spans_by_chapter": {"ch01": [{"surface": "Toto", "start": i, "end": i + 4} for i in range(10)]},
+    }})
+    total, chapters = get_total_mentions({"type": "PERSON", "source_ids": ["e1"]}, {"PERSON": persons})
+    assert (total, chapters) == (10, 1)
+
+
+def test_get_total_mentions_without_spans_counts_passages():
+    persons = _pf({"e1": {"raw_mentions": ["Toto"], "mentions_by_chapter": {"ch01": ["a", "b", "c"]}}})
+    total, chapters = get_total_mentions({"type": "PERSON", "source_ids": ["e1"]}, {"PERSON": persons})
+    assert (total, chapters) == (3, 1)
+
+
 def test_get_total_mentions_multiple_source_ids():
     # entity_001 has 5 mentions, entity_002 has 1 — combined entity has 6
     entity = {"type": "PERSON", "source_ids": ["entity_001", "entity_002"]}

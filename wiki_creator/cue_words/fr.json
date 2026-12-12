@@ -443,7 +443,6 @@
     "madame",
     "doña",
     "señora",
-    "señorita",
     "comtesse",
     "vicomtesse",
     "baronne",
@@ -455,7 +454,8 @@
     "prince",
     "seigneur",
     "sir",
-    "empereur"
+    "empereur",
+    "archiduc"
   ],
   "feminine_ranks": [
     "mlle",
@@ -463,7 +463,9 @@
     "reine",
     "princesse",
     "dame",
-    "impératrice"
+    "impératrice",
+    "archiduchesse",
+    "señorita"
   ],
   "geographic_keywords": [
     "rue",

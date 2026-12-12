@@ -547,6 +547,7 @@ def test_should_cluster_blocks_opposite_ranks_fr(masculine, feminine):
     ("Príncipe de Ev", "Princesa de Ev"),
     ("Duque de Ev", "Duquesa de Ev"),
     ("Caballero de Ev", "Dama de Ev"),
+    ("Señor Dufour", "Señorita Dufour"),
 ])
 def test_should_cluster_blocks_opposite_ranks_es(masculine, feminine):
     assert should_cluster(
@@ -567,6 +568,20 @@ def test_build_clusters_m_and_mlle_before_a_surname_are_not_spouses():
     clusters, unclustered = build_clusters(
         entities, language="fr", book_text="M. et Mlle Dufour entrèrent.",
     )
+    assert [set(c["entity_ids"]) for c in clusters] == [{"e1", "e2"}]
+    assert unclustered == {}
+
+
+@pytest.mark.parametrize("language, titled, text", [
+    ("en", "Miss Dufour", "Mr. and Miss Dufour came in."),
+    ("es", "Señorita Dufour", "El señor y la señorita Dufour entraron."),
+])
+def test_build_clusters_a_man_and_a_miss_before_a_surname_are_not_spouses(language, titled, text):
+    entities = {
+        "e1": {"type": "PERSON", "raw_mentions": ["Dufour"], "first_seen": "ch01"},
+        "e2": {"type": "PERSON", "raw_mentions": [titled], "first_seen": "ch02"},
+    }
+    clusters, unclustered = build_clusters(entities, language=language, book_text=text)
     assert [set(c["entity_ids"]) for c in clusters] == [{"e1", "e2"}]
     assert unclustered == {}
 
@@ -601,6 +616,12 @@ def test_should_cluster_blocks_names_differing_by_a_short_word():
     ("fr", "Monsieur le comte de Ev", "Comte de Ev", True),
     ("fr", "M. de Ev", "Comte de Ev", True),
     ("fr", "Capitaine Vidal", "Seigneur Vidal", True),
+    ("en", "Baron of Ev", "King of Ev", False),
+    ("en", "Count of Ev", "King of Ev", False),
+    ("en", "Countess of Ev", "Duchess of Ev", False),
+    ("en", "Baron Westfall", "Westfall", True),
+    ("en", "Count Westfall", "Westfall", True),
+    ("fr", "Archiduc de Ev", "Roi de Ev", False),
 ])
 def test_should_cluster_ranks_of_one_land(language, name1, name2, expected):
     """STU-2279: in a title of a place, only the rank tells two people apart."""
@@ -622,6 +643,22 @@ def test_build_clusters_keeps_two_ranks_of_one_land_apart(language, king, other)
     clusters, unclustered = build_clusters(entities, language=language)
     assert clusters == []
     assert set(unclustered) == {"e1", "e2"}
+
+
+@pytest.mark.parametrize("king, prince", [
+    ("Roi de Ev", "Prince de Ev"),
+    ("Roi d'Ev", "Prince d'Ev"),
+])
+def test_build_clusters_french_place_does_not_join_its_rulers(king, prince):
+    """STU-2284: `de` is also a French determiner; the guard must still see it."""
+    entities = {
+        "e_place": {"type": "PLACE", "raw_mentions": ["Ev"], "first_seen": "ch01"},
+        "e_king": {"type": "PERSON", "raw_mentions": [king], "first_seen": "ch01"},
+        "e_prince": {"type": "PERSON", "raw_mentions": [prince], "first_seen": "ch02"},
+    }
+    clusters, unclustered = build_clusters(entities, language="fr")
+    assert clusters == []
+    assert set(unclustered) == {"e_place", "e_king", "e_prince"}
 
 
 def test_build_clusters_king_and_queen_before_a_name_are_not_its_spouses():

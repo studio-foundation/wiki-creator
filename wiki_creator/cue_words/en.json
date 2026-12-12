@@ -382,8 +382,7 @@
   "feminine_titles": [
     "mrs.",
     "ms.",
-    "mrs",
-    "miss"
+    "mrs"
   ],
   "masculine_ranks": [
     "king",
@@ -391,13 +390,27 @@
     "duke",
     "lord",
     "sir",
-    "emperor"
+    "emperor",
+    "archduke",
+    "baron",
+    "count",
+    "earl",
+    "marquess",
+    "marquis",
+    "viscount"
   ],
   "feminine_ranks": [
     "queen",
     "princess",
     "lady",
-    "empress"
+    "empress",
+    "archduchess",
+    "baroness",
+    "countess",
+    "duchess",
+    "marchioness",
+    "viscountess",
+    "miss"
   ],
   "geographic_keywords": [
     "street",
