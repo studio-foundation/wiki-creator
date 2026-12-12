@@ -87,7 +87,7 @@ A pack may omit these; the consumer degrades to an empty collection.
 | `masculine_titles` | clustering | Gendered honorifics marking a masculine title (`m.`, `monsieur`, Spanish `don`/`señor`) — used to block a masculine/feminine merge. No hardcoded default; each pack declares its own. |
 | `feminine_titles` | clustering | Gendered honorifics marking a feminine title (`mme`, `madame`, Spanish `doña`/`señora`). Counterpart of `masculine_titles`. |
 | `masculine_ranks` | clustering | Gendered titles of rank (`king`, `lord`). Block a merge like `masculine_titles`, but introduce no couple: "the King and Queen Lucy" are not a Mr. and Mrs. Lucy. |
-| `feminine_ranks` | clustering | Counterpart of `masculine_ranks` (`queen`, `lady`). Also holds an unmarried woman's title (`mlle`): "M. et Mlle Dufour" are not spouses. |
+| `feminine_ranks` | clustering, person facts | Counterpart of `masculine_ranks` (`queen`, `lady`). Also holds an unmarried woman's title (`mlle`, `miss`, `señorita`): "M. et Mlle Dufour" are not spouses. Person facts read it as female gender evidence. |
 | `geographic_keywords` | verify-entity-types | Place-type nouns (`rue`, `église`, Spanish `calle`/`plaza`) that mark a name as obviously geographic, skipping the LLM type check. Absent → the check never short-circuits. |
 | `demonyms` | extraction | Masculine singular demonyms (`prussien`, `français`); a capitalized one (or its `-s` plural) on a non-PERSON span is retyped FACTION (STU-787). For a model with no NORP label (French); absent → no retype. |
 

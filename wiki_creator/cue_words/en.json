@@ -382,8 +382,7 @@
   "feminine_titles": [
     "mrs.",
     "ms.",
-    "mrs",
-    "miss"
+    "mrs"
   ],
   "masculine_ranks": [
     "king",
@@ -397,7 +396,8 @@
     "queen",
     "princess",
     "lady",
-    "empress"
+    "empress",
+    "miss"
   ],
   "geographic_keywords": [
     "street",
