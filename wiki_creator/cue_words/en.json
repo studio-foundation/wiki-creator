@@ -382,8 +382,7 @@
   "feminine_titles": [
     "mrs.",
     "ms.",
-    "mrs",
-    "miss"
+    "mrs"
   ],
   "masculine_ranks": [
     "king",
@@ -410,7 +409,8 @@
     "countess",
     "duchess",
     "marchioness",
-    "viscountess"
+    "viscountess",
+    "miss"
   ],
   "geographic_keywords": [
     "street",

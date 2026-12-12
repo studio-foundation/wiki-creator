@@ -443,7 +443,6 @@
     "madame",
     "doña",
     "señora",
-    "señorita",
     "comtesse",
     "vicomtesse",
     "baronne",
@@ -465,7 +464,8 @@
     "princesse",
     "dame",
     "impératrice",
-    "archiduchesse"
+    "archiduchesse",
+    "señorita"
   ],
   "geographic_keywords": [
     "rue",

@@ -352,8 +352,7 @@
   ],
   "feminine_titles": [
     "doña",
-    "señora",
-    "señorita"
+    "señora"
   ],
   "masculine_ranks": [
     "príncipe",
@@ -365,7 +364,8 @@
     "princesa",
     "reina",
     "duquesa",
-    "dama"
+    "dama",
+    "señorita"
   ],
   "editorial_stance_markers": {
     "meta_narrative": [
