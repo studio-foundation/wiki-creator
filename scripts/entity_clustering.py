@@ -526,7 +526,8 @@ def is_place_titled_toponym(
     Empty `connectors` (unknown language) → never fires."""
     if not connectors:
         return False
-    person_tokens = tokenize_name(person_name, title_prefixes)
+    # Unstripped: a connector like French `de` is also a strippable determiner (STU-2284).
+    person_tokens = fold_tokens(re.sub(r"['’]", "' ", person_name))
     place_tokens = set(tokenize_name(place_name, title_prefixes))
     connectors_n = fold_vocabulary(connectors)
     if not place_tokens:
