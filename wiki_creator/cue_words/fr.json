@@ -454,7 +454,8 @@
     "prince",
     "seigneur",
     "sir",
-    "empereur"
+    "empereur",
+    "archiduc"
   ],
   "feminine_ranks": [
     "mlle",
@@ -463,6 +464,7 @@
     "princesse",
     "dame",
     "impératrice",
+    "archiduchesse",
     "señorita"
   ],
   "geographic_keywords": [

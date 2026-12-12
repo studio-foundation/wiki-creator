@@ -616,6 +616,12 @@ def test_should_cluster_blocks_names_differing_by_a_short_word():
     ("fr", "Monsieur le comte de Ev", "Comte de Ev", True),
     ("fr", "M. de Ev", "Comte de Ev", True),
     ("fr", "Capitaine Vidal", "Seigneur Vidal", True),
+    ("en", "Baron of Ev", "King of Ev", False),
+    ("en", "Count of Ev", "King of Ev", False),
+    ("en", "Countess of Ev", "Duchess of Ev", False),
+    ("en", "Baron Westfall", "Westfall", True),
+    ("en", "Count Westfall", "Westfall", True),
+    ("fr", "Archiduc de Ev", "Roi de Ev", False),
 ])
 def test_should_cluster_ranks_of_one_land(language, name1, name2, expected):
     """STU-2279: in a title of a place, only the rank tells two people apart."""
