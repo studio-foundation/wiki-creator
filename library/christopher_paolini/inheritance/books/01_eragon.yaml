@@ -24,15 +24,16 @@ min_mentions_absolute: 3
 # the percentile default the same character could rank LOWER while being
 # mentioned MORE (11 such inversions across the series); a global cut makes
 # that impossible by construction.
-# EVENT/OTHER take fallback_absolute: too few samples (7 EVENT pooled over the
-# whole series) to cut a threshold from, and on this series the type holds only
-# misclassifications.
+# EVENT/OTHER take fallback_absolute: too few samples (13 EVENT pooled over the
+# whole series) to cut a threshold from. ORG's figurant cut is pinned to the
+# series floor (3), not its p10: with 13 pooled ORGs the p10 is just the
+# smallest count seen, and would drop any later ORG under it.
 notability:
   strategy: absolute
   fallback_absolute: { principal: 126, secondary: 18, figurant: 3 }
   per_type:
     PLACE: { principal: 53, secondary: 13, figurant: 3 }
-    ORG: { principal: 292, secondary: 116, figurant: 14 }
+    ORG: { principal: 292, secondary: 116, figurant: 3 }
 
 generation:
   chapter_summary:
