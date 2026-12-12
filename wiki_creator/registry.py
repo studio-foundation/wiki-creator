@@ -324,7 +324,9 @@ class Registry:
           and its decisions are re-emitted against the new id;
         * aliases / mentions / ``books`` provenance are **unioned**; mentions
           carrying one of the incoming ``book_id`` are replaced (re-running a
-          tome replaces its contribution instead of duplicating it);
+          tome replaces its contribution instead of duplicating it), and the
+          aliases only that tome supplied leave a record its new registry no
+          longer puts them on (STU-2281);
         * every alias newly attached to an existing record is justified by a
           ``MergeDecision(strategy="series_accumulation")`` — invariants hold
           (``validate()`` passes after every accumulation).
@@ -339,6 +341,7 @@ class Registry:
             "matched": [],
             "added": [],
             "aliases_added": {},
+            "aliases_removed": {},
             "decisions_added": [],
             "warnings": [],
         }
@@ -357,6 +360,8 @@ class Registry:
             delta["warnings"].append(message)
             if message not in self.warnings:
                 self.warnings.append(message)
+
+        self._retract_own_aliases(book, incoming_books, delta)
 
         # Invariant-1 ownership is casefold; identity matching is the more
         # tolerant match_key (casefold ⊂ the key, so a casefold collision always
@@ -457,6 +462,62 @@ class Registry:
             )
 
         return delta
+
+    def _retract_own_aliases(
+        self, book: "Registry", incoming_books: list[str], delta: dict
+    ) -> None:
+        """Drop from each series record the aliases only the re-run tome supplied
+        and its new registry no longer places on that entity (STU-2281).
+
+        The entity the new registry places them on is the incoming record holding
+        the series canonical name, else the one sharing the most names with it.
+        Only a record the re-run tome holds alone is touched: the registry keeps
+        no per-book alias provenance, and another tome may hold an alias it never
+        mentions, so a shared record keeps every alias. The canonical name never
+        leaves.
+        """
+        incoming_set = set(incoming_books)
+        if not incoming_set:
+            return
+        incoming_keys = [
+            {self.match_key(a) for a in record.aliases} - {""} for record in book.entities
+        ]
+        dropped: set[str] = set()
+        for record in self.entities:
+            if not record.books or not set(record.books) <= incoming_set:
+                continue
+            canonical_key = self.match_key(record.canonical_name)
+            record_keys = {self.match_key(a) for a in record.aliases}
+            anchor = next((keys for keys in incoming_keys if canonical_key in keys), None)
+            if anchor is None:
+                anchor = max(incoming_keys, key=lambda keys: len(keys & record_keys), default=None)
+            if anchor is None or not anchor & record_keys:
+                continue
+
+            removed = [
+                alias
+                for alias in record.aliases
+                if alias != record.canonical_name and self.match_key(alias) not in anchor
+            ]
+            if not removed:
+                continue
+
+            record.aliases = [a for a in record.aliases if a not in removed]
+            kept_slugs = {entity_slug(a) for a in record.aliases}
+            gone_slugs = {entity_slug(a) for a in removed} - kept_slugs
+            kept = []
+            for d_id in record.decisions:
+                decision = self.decisions.get(d_id)
+                if decision is not None and decision.inputs[1] in gone_slugs:
+                    dropped.add(d_id)
+                else:
+                    kept.append(d_id)
+            record.decisions = kept
+            delta["aliases_removed"][record.entity_id] = removed
+
+        referenced = {d_id for r in self.entities for d_id in r.decisions}
+        for d_id in dropped - referenced:
+            del self.decisions[d_id]
 
     def _warn_pre_split_records(self, warn: Callable[[str], None]) -> None:
         """Name the series records an earlier run split on the weaker key.
