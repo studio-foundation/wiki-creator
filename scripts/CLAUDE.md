@@ -1065,13 +1065,17 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
 - Absolute notability on the multi-tome series (STU-513): `inheritance` and
   `hollow_star_saga` pin `strategy: absolute`; every other book keeps the
   percentile default. The cuts are the 0.90/0.60/0.10 percentiles of the
-  **series-pooled** mention distribution (inheritance PERSON `41/9/3` from 527
-  entities over 6 tomes; hollow_star_saga `40/10/3` from 280 over 4), so a
-  mention count means the same tier in every tome. `PLACE`/`ORG` get `per_type`
+  **series-pooled** mention distribution (inheritance PERSON `126/18/3` from 496
+  entities over 6 tomes; hollow_star_saga `83/20/3` from 280 over 4), so a
+  mention count means the same tier in every tome. Re-cut in STU-2287 from the
+  post-STU-2282 counts (a one-word name counts every mention): the STU-513 cuts
+  (inheritance `41/9/3`, hollow_star_saga `40/10/3`) promoted 32 of Eldest's
+  PERSONs to `principal`, 10 now. A change to how mentions are counted moves
+  the pooled distribution, so re-cut these after one. `PLACE`/`ORG` get `per_type`
   cuts because their distributions differ from PERSON's (inheritance PLACE
-  `48/16/3`, ORG `63/6/3`); `EVENT`/`OTHER` take `fallback_absolute` — 7 pooled
-  EVENT entities across 6 tomes is too few to cut a threshold from, and on this
-  series every one of them is a misclassification (`Katrina`, a PERSON).
+  `53/13/3`, ORG `292/116/14` from only 13 pooled ORGs; hollow_star_saga PLACE
+  `13/8/4`, ORG `12/5/3`); `EVENT`/`OTHER` take `fallback_absolute`: 13 pooled
+  EVENT entities across 6 tomes is too few to cut a threshold from.
   The metric that justifies the change is **inversions** — the same character
   ranked LOWER in the tome where it is mentioned MORE. Percentile produced 11
   in inheritance (`Elva` 52 mentions → `secondary` vs 12 → `principal`) and 4 in
@@ -1082,7 +1086,7 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   — a step function always has a boundary, and two close counts can straddle it.
   `04.5_tales-of-alagaesia` is an anthology (top character peaks at 29 mentions
   where the novels reach 310) and takes the series cuts like every other tome,
-  which leaves it `0/5/41` on PERSON — no principal page. Exempting it to
+  which leaves it `2/11/24` on PERSON (`0/5/41` under the STU-513 cuts). Exempting it to
   `percentile` was tried and reverted: its own p90 sits at 8, so it promoted
   entities the novels rank lower and **re-introduced 9 inversions**, all against
   it (`Angela` 12 mentions → `principal` there vs 40 → `secondary` in
