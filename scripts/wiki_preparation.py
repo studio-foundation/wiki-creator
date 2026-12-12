@@ -581,6 +581,7 @@ def build_entity_bundle(
     person_facts: dict[str, dict] | None = None,
     org_facts: dict[str, dict] | None = None,
     determiners: list[str] | None = None,
+    paged_names: set[str] | None = None,
 ) -> dict:
     canonical_name = entity["canonical_name"]
     chapter_numbers = chapter_numbers or {}
@@ -611,6 +612,10 @@ def build_entity_bundle(
         name for name, verdict in (status_verdicts or {}).items()
         if isinstance(verdict, dict) and verdict.get("status") == "deceased"
     }
+
+    def _other(r: dict) -> str | None:
+        return r["entity_b"] if r.get("entity_a") in own_names else r.get("entity_a")
+
     return {
         "canonical_name": canonical_name,
         "type": entity.get("type", "OTHER"),
@@ -643,9 +648,9 @@ def build_entity_bundle(
                 **r,
                 "confidence": relationship_confidence(r),
                 "revealed_at_chapter": relation_revealed_at(r),
-                "other_deceased": (
-                    r["entity_b"] if r.get("entity_a") in own_names else r.get("entity_a")
-                ) in deceased_names,
+                "other_deceased": _other(r) in deceased_names,
+                # STU-2293: the index and infobox link the other party only if it gets a page.
+                "other_paged": paged_names is None or _other(r) in paged_names,
             }
             for r in entity_relationships
         ],
@@ -943,6 +948,7 @@ def main() -> None:
             file=sys.stderr,
         )
 
+    paged_names = {e["canonical_name"] for e in dedicated if e.get("canonical_name")}
     entity_bundles = [
         build_entity_bundle(
             e,
@@ -963,6 +969,7 @@ def main() -> None:
             person_facts=person_facts,
             org_facts=org_facts,
             determiners=lang_cfg.get("determiners") or [],
+            paged_names=paged_names,
         )
         for e in dedicated
     ]

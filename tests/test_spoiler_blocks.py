@@ -100,6 +100,23 @@ def test_relationship_index_lines_content_and_order():
     ]
 
 
+def test_relationship_index_lines_do_not_link_an_entity_without_a_page():
+    # STU-2293: Evanna falls under the page threshold, so a link to her is dead.
+    entity = {
+        "canonical_name": "Queen",
+        "relationships": [
+            {"entity_a": "Queen", "entity_b": "Evanna", "relationship_type": "family",
+             "chapters": [16], "other_paged": False},
+            {"entity_a": "Queen", "entity_b": "Ozma", "relationship_type": "family",
+             "chapters": [3], "other_paged": True},
+        ],
+    }
+    assert relationship_index_lines(entity, lang="en") == [
+        "* Evanna — Family (ch.16)",
+        "* [[Ozma]] — Family (ch.3)",
+    ]
+
+
 def test_relationship_index_lines_localizes_canonical_token():
     entity = {
         "canonical_name": "Celaena",

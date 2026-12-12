@@ -91,7 +91,8 @@ def relationship_infobox_fields(entity: dict, book_config: dict | None = None) -
         sub_role = rel.get("sub_role_a") if other_is_a else rel.get("sub_role_b")
         qualifier = f" ({sub_role_label(sub_role, lang)})" if sub_role else ""
         deceased = f" {_DECEASED_MARK}" if rel.get("other_deceased") else ""
-        entry = f"[[{other}]]{qualifier}{deceased}"
+        name = f"[[{other}]]" if rel.get("other_paged", True) else other
+        entry = f"{name}{qualifier}{deceased}"
         buckets[bucket].append((count, other, entry))
     fields: dict[str, str] = {}
     for token in INFOBOX_BUCKET_TOKENS:
