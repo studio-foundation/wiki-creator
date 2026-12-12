@@ -299,6 +299,26 @@ def test_build_entity_bundle_stamps_other_deceased():
     assert by_other == {"Nehemia": True, "Chaol": False}
 
 
+def test_build_entity_bundle_stamps_other_paged():
+    """STU-2293: a relation to an entity that gets no page is marked, so the
+    generated link lists write it as plain text instead of a dead link."""
+    entity = {"canonical_name": "Queen", "type": "PERSON", "importance": "principal"}
+    relationships = [
+        {"entity_a": "Queen", "entity_b": "Ozma", "relationship_type": "family"},
+        {"entity_a": "Evanna", "entity_b": "Queen", "relationship_type": "family"},
+    ]
+
+    bundle = build_entity_bundle(
+        entity, relationships, _registries(), {"Queen": entity},
+        paged_names={"Queen", "Ozma"},
+    )
+    by_other = {
+        (r["entity_b"] if r["entity_a"] == "Queen" else r["entity_a"]): r["other_paged"]
+        for r in bundle["relationships"]
+    }
+    assert by_other == {"Ozma": True, "Evanna": False}
+
+
 def test_build_entity_bundle_related_context_empty_without_relationships():
     registries = _registries()
     entity = {

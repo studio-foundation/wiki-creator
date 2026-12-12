@@ -168,7 +168,8 @@ def relationship_index_lines(
         other = rel["entity_b"] if rel.get("entity_a") in own else rel["entity_a"]
         lo, hi = min(chapters), max(chapters)
         span = f"ch.{lo}" if lo == hi else f"ch.{lo}→ch.{hi}"
-        line = f"* [[{other}]] — {rtype} ({span})"
+        name = f"[[{other}]]" if rel.get("other_paged", True) else other
+        line = f"* {name} — {rtype} ({span})"
         if book_title:
             line += citation_ref(book_title, lo, lang=lang)
         rows.append((lo, line))
