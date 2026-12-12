@@ -151,6 +151,7 @@ def binding_passage(
     determiners: Iterable[str],
     *,
     comma: bool = False,
+    connectors: Iterable[str] = (),
 ) -> str | None:
     """The shown passage that sets one side's name right against the other's.
 
@@ -158,9 +159,16 @@ def binding_passage(
     is too weak here: two characters who meet always share one, so it would revive
     exactly the false merges STU-2009 refuses. Only "Polly the Rainbow's Daughter" or
     "Polychrome — the Rainbow's Daughter" counts. A comma is also how lists
-    and vocatives read, so it counts (``comma``) only in a quote the judge chose.
+    and vocatives read, so it counts (``comma``) only in a quote the judge chose,
+    and never after another list item ("Dorothy, Polly, the Rainbow's Daughter").
+    A bare space also reads a double object ("showed Dorothy the Scarecrow"), so it
+    counts only after punctuation or one of ``connectors`` (STU-2286), and not after
+    a connector closing a list a lowercase word governs ("showed Toto and Dorothy
+    the Scarecrow", "showed the dog and Dorothy the Scarecrow"). No form binds
+    a name followed by a possessive ("gave Polly the Emperor's crown").
     """
-    articles = "|".join(map(re.escape, sorted(determiners, key=len, reverse=True)))
+    dets = {d.casefold() for d in determiners}
+    articles = "|".join(map(re.escape, sorted(dets, key=len, reverse=True)))
     if not articles:
         return None
     lead = re.compile(rf"(?:{articles})\s+", re.IGNORECASE)
@@ -172,12 +180,54 @@ def binding_passage(
     a, b = alternation(side_a), alternation(side_b)
     if not a or not b:
         return None
-    between = rf"\s*(?:—|–|--|\s{'|,' if comma else ''})\s*(?:{articles})\s+"
-    apposition = re.compile(
-        rf"(?<!\w)(?:(?:{a}){between}(?:{b})|(?:{b}){between}(?:{a}))(?!\w)",
-        re.IGNORECASE,
-    )
-    return next((s for s in snippets if apposition.search(s)), None)
+    allowed = {c.casefold() for c in connectors}
+    word_before = re.compile(r"([^\W\d_]+)\s+$")
+
+    def governed_list(before: str) -> bool:
+        tokens = re.findall(r"[\w'’-]+|[^\w\s]", before)[:-1]
+        items = 0
+        while tokens:
+            if tokens[-1] == "," or tokens[-1][:1].isupper():
+                items += tokens.pop() != ","
+                continue
+            # "the dog", "the old dog": a lowercase item opens on a determiner.
+            head = next((i for i in (-2, -3) if len(tokens) >= -i
+                         and tokens[i].casefold() in dets
+                         and all(t[:1].islower() for t in tokens[i:])), None)
+            if head is None:
+                break
+            del tokens[head:]
+            items += 1
+        return bool(items and tokens and tokens[-1][:1].islower()
+                    and tokens[-1].casefold() not in allowed)
+
+    joins = {"dash": r"\s*(?:—|–|--)\s*", "space": r"\s+"}
+    if comma:
+        joins["comma"] = r"\s*,\s*"
+    pairs = {
+        form: re.compile(
+            rf"(?<!\w)(?:(?:{a}){join}(?:{articles})\s+(?:{b})"
+            rf"|(?:{b}){join}(?:{articles})\s+(?:{a}))(?!\w)(?!['’]s(?!\w))",
+            re.IGNORECASE,
+        )
+        for form, join in joins.items()
+    }
+
+    def binds(snippet: str) -> bool:
+        for form, pair in pairs.items():
+            for match in pair.finditer(snippet):
+                before = snippet[: match.start()]
+                if form == "comma" and before.rstrip().endswith(","):
+                    continue
+                word = word_before.search(before)
+                if form == "space" and word and (
+                    word[1].casefold() not in allowed or governed_list(before)
+                ):
+                    continue
+                return True
+        return False
+
+    return next((s for s in snippets if binds(s)), None)
 
 
 def roster_rows(
