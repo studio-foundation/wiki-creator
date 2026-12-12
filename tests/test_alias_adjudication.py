@@ -135,6 +135,24 @@ def test_a_double_object_does_not_bind_two_people():
     ) is None
 
 
+def test_a_coordinated_double_object_does_not_bind_two_people():
+    for passage in (
+        "Ozma showed Toto and Dorothy the Scarecrow.",
+        "Ozma showed Toto, Betsy and Dorothy the Scarecrow.",
+    ):
+        assert binding_passage(
+            ["Dorothy"], ["The Scarecrow"], [passage], ARTICLES,
+            comma=True, connectors=CONNECTORS,
+        ) is None
+
+
+def test_a_list_after_a_connector_still_binds():
+    passage = "He went to Oz and Polly the Rainbow's Daughter danced."
+    assert binding_passage(
+        ["Polly"], ["The Rainbow's Daughter"], [passage], ARTICLES, connectors=CONNECTORS
+    ) == passage
+
+
 def test_two_characters_who_share_a_passage_are_not_bound():
     shared = [
         "Polly danced in, and Ozma rose to greet the Rainbow's Daughter.",
