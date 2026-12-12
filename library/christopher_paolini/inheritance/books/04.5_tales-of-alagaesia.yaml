@@ -29,10 +29,10 @@ min_mentions_absolute: 3
 # misclassifications.
 notability:
   strategy: absolute
-  fallback_absolute: { principal: 41, secondary: 9, figurant: 3 }
+  fallback_absolute: { principal: 126, secondary: 18, figurant: 3 }
   per_type:
-    PLACE: { principal: 48, secondary: 16, figurant: 3 }
-    ORG: { principal: 63, secondary: 6, figurant: 3 }
+    PLACE: { principal: 53, secondary: 13, figurant: 3 }
+    ORG: { principal: 292, secondary: 116, figurant: 14 }
 
 generation:
   chapter_summary:
