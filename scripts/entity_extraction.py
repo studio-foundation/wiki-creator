@@ -36,6 +36,7 @@ from spacy.tokens import Span
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 from wiki_creator import studio_io
+from wiki_creator.canonicalize import canonical_tokens, fold_tokens, fold_vocabulary
 from wiki_creator.chapters import is_frontmatter_chapter
 from wiki_creator.coverage import log_drop
 from wiki_creator.entity_taxonomy import (
@@ -219,6 +220,8 @@ def _load_single_cue_words_file(language: str) -> dict[str, frozenset[str]]:
         "surname_titles": frozenset(data.get("surname_titles", [])),
         "name_connectors": frozenset(data.get("name_connectors", [])),
         "non_group_person_nouns": frozenset(data.get("non_group_person_nouns", [])),
+        "ranks": frozenset(data.get("masculine_ranks", []) + data.get("feminine_ranks", [])),
+        "determiners": frozenset(data.get("determiners", [])),
     }
 
 
@@ -232,6 +235,7 @@ def _load_cue_words(language: str) -> dict[str, frozenset[str]]:
             for key in (
                 "place_cue_words", "person_cue_words", "place_prepositions", "event_suffixes",
                 "demonyms", "surname_titles", "name_connectors", "non_group_person_nouns",
+                "ranks", "determiners",
             )
         }
     if language in {"en", "fr", "es"}:
@@ -719,7 +723,90 @@ def extract_entities(
     if retag_from_context:
         for entity in entities["entities"].values():
             entity["type"] = _retag_entity_type_from_context(entity, cue_words=cue_words)
+    _attribute_bare_ranks(entities["entities"], chapters, cue_words)
     return entities
+
+
+def _paragraph_of(text: str, offset: int) -> int:
+    return text.count("\n\n", 0, offset)
+
+
+def _attribute_bare_ranks(
+    entities: dict, chapters: list[dict], cue_words: dict[str, frozenset[str]] | None
+) -> None:
+    """Hand each mention of a bare rank ("King", "the Princess") to the one named
+    holder of that rank in its paragraph, or else in the nearest preceding
+    paragraph of its chapter naming one (STU-2295). The bare word stands for
+    whichever ruler the scene is about, so it is never one character.
+
+    Two holders there: the mention is dropped, a missed attribution being better
+    than a wrong one (STU-538). No holder named before it in the chapter: it stays,
+    since the rank then names someone the book never names (the Mangaboo Princess).
+    """
+    ranks = fold_vocabulary((cue_words or {}).get("ranks", ()))
+    if not ranks:
+        return
+    determiners = (cue_words or {}).get("determiners", ())
+    persons = {eid: e for eid, e in entities.items() if e["type"] == "PERSON"}
+    bare: dict[str, str] = {}
+    holders: dict[str, set[str]] = {}
+    for eid, entity in persons.items():
+        tokens = canonical_tokens(entity["raw_mentions"][0], determiners)
+        if len(tokens) == 1 and tokens[0] in ranks:
+            bare[eid] = tokens[0]
+            continue
+        surface_tokens = {t for raw in entity["raw_mentions"] for t in fold_tokens(raw)}
+        for rank in surface_tokens & ranks:
+            holders.setdefault(rank, set()).add(eid)
+    texts = {c["id"]: c["content"] for c in chapters if "id" in c and "content" in c}
+    # Read before any span moves, so a mention handed to a holder never widens its reach.
+    named_in: dict[tuple[str, str], dict[int, set[str]]] = {}
+    for rank, rank_holders in holders.items():
+        for hid in rank_holders:
+            for chapter_id, spans in persons[hid]["mention_spans_by_chapter"].items():
+                by_paragraph = named_in.setdefault((rank, chapter_id), {})
+                for span in spans:
+                    by_paragraph.setdefault(
+                        _paragraph_of(texts.get(chapter_id, ""), span["start"]), set()
+                    ).add(hid)
+
+    for eid, rank in bare.items():
+        entity = entities[eid]
+        dropped = 0
+        for chapter_id, spans in list(entity["mention_spans_by_chapter"].items()):
+            by_paragraph = named_in.get((rank, chapter_id), {})
+            contexts = entity["mentions_by_chapter"].get(chapter_id, [])
+            kept, kept_contexts = [], []
+            for i, span in enumerate(spans):
+                paragraph = _paragraph_of(texts.get(chapter_id, ""), span["start"])
+                before = [p for p in by_paragraph if p <= paragraph]
+                if not before:
+                    kept.append(span)
+                    if i < len(contexts):
+                        kept_contexts.append(contexts[i])
+                    continue
+                in_scope = by_paragraph[max(before)]
+                if len(in_scope) == 1:
+                    holder = persons[next(iter(in_scope))]
+                    holder["mention_spans_by_chapter"].setdefault(chapter_id, []).append(span)
+                    holder["mention_count"] += 1
+                else:
+                    dropped += 1
+                entity["mention_count"] -= 1
+            if kept:
+                entity["mention_spans_by_chapter"][chapter_id] = kept
+                entity["mentions_by_chapter"][chapter_id] = kept_contexts
+            else:
+                del entity["mention_spans_by_chapter"][chapter_id]
+                entity["mentions_by_chapter"].pop(chapter_id, None)
+        log_drop(
+            "entity-extraction.bare_rank",
+            entity["raw_mentions"][0],
+            dropped,
+            "two named holders of the rank in scope",
+        )
+        if not entity["mention_spans_by_chapter"]:
+            del entities[eid]
 
 
 def split_entities(entities: dict) -> tuple[dict, dict]:

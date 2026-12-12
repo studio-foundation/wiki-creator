@@ -13,7 +13,7 @@ from scripts.entity_extraction import (
     _resolve_cue_words_language, _load_cue_words,
     _audit_ner_labels,
     _is_valid_span, _warn_if_no_pos_tagger,
-    _extend_leading_honorific, _retype_demonym,
+    _extend_leading_honorific, _retype_demonym, _attribute_bare_ranks,
 )
 from wiki_creator.chapters import is_frontmatter_chapter as _is_frontmatter_chapter
 
@@ -1572,3 +1572,78 @@ def test_named_groups_stay_factions(faction_nlp):
     assert _faction_types(faction_nlp, content) == {
         "Varden": "FACTION", "Urgals": "FACTION", "Elves": "FACTION", "Dwarves": "FACTION",
     }
+
+
+# --- bare rank attribution (STU-2295) ---
+
+RANK_CUES = {"ranks": frozenset({"king", "princess"}), "determiners": frozenset({"the"})}
+
+
+def _person(surface: str, chapters: dict[str, tuple[str, list[str]]]) -> dict:
+    """A PERSON entry whose spans sit at each ``(text, anchors)`` anchor of a chapter."""
+    spans = {
+        cid: [{"surface": surface, "start": text.index(a), "end": text.index(a) + len(surface)}
+              for a in anchors]
+        for cid, (text, anchors) in chapters.items()
+    }
+    return {
+        "type": "PERSON",
+        "raw_mentions": [surface],
+        "first_seen": next(iter(chapters)),
+        "mention_count": sum(len(v) for v in spans.values()),
+        "mentions_by_chapter": {cid: [f"{cid} ctx {i}" for i in range(len(v))] for cid, v in spans.items()},
+        "mention_spans_by_chapter": spans,
+    }
+
+
+def test_bare_rank_goes_to_the_one_holder_in_its_paragraph():
+    text = "The Nome King laughed.\n\nThe King sat on his throne."
+    entities = {
+        "e1": _person("Nome King", {"c1": (text, ["Nome King"])}),
+        "e2": _person("King", {"c1": (text, ["King sat"])}),
+    }
+    _attribute_bare_ranks(entities, [{"id": "c1", "content": text}], RANK_CUES)
+    assert "e2" not in entities
+    assert entities["e1"]["mention_count"] == 2
+    assert [s["start"] for s in entities["e1"]["mention_spans_by_chapter"]["c1"]] == [
+        text.index("Nome King"), text.index("King sat"),
+    ]
+
+
+def test_bare_rank_with_two_holders_in_scope_is_dropped():
+    text = "The Nome King met King Evoldo.\n\nThe King was angry."
+    entities = {
+        "e1": _person("Nome King", {"c1": (text, ["Nome King"])}),
+        "e2": _person("King Evoldo", {"c1": (text, ["King Evoldo"])}),
+        "e3": _person("King", {"c1": (text, ["King was"])}),
+    }
+    _attribute_bare_ranks(entities, [{"id": "c1", "content": text}], RANK_CUES)
+    assert "e3" not in entities
+    assert entities["e1"]["mention_count"] == 1
+    assert entities["e2"]["mention_count"] == 1
+
+
+def test_bare_rank_with_no_holder_named_before_it_stays():
+    first = "The Princess of the Mangaboos spoke."
+    later = "The Princess bowed.\n\nPrincess Ozma waved.\n\nThe Princess smiled."
+    entities = {
+        "e1": _person("Princess Ozma", {"c2": (later, ["Princess Ozma"])}),
+        "e2": _person("Princess", {"c1": (first, ["Princess of"]),
+                                   "c2": (later, ["Princess bowed", "Princess smiled"])}),
+    }
+    _attribute_bare_ranks(
+        entities,
+        [{"id": "c1", "content": first}, {"id": "c2", "content": later}],
+        RANK_CUES,
+    )
+    assert entities["e2"]["mention_count"] == 2
+    assert entities["e2"]["mentions_by_chapter"] == {"c1": ["c1 ctx 0"], "c2": ["c2 ctx 0"]}
+    assert entities["e1"]["mention_count"] == 2
+
+
+def test_bare_rank_without_any_named_holder_is_untouched():
+    text = "The Princess of the Mangaboos spoke. The Princess left."
+    entities = {"e1": _person("Princess", {"c1": (text, ["Princess of", "Princess left"])})}
+    expected = {"e1": dict(entities["e1"])}
+    _attribute_bare_ranks(entities, [{"id": "c1", "content": text}], RANK_CUES)
+    assert entities == expected

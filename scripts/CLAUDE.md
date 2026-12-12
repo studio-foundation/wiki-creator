@@ -1775,3 +1775,13 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   supports nothing. `Registry.seed_table()` takes both filters as arguments and
   `accumulate` passes neither, so an existing record still matches. A PERSON
   cluster holding a proper name and a bare title is named by the proper one.
+
+- A bare rank is never one character (STU-2295): `extract_entities` hands each
+  mention of a one-word rank (`masculine_ranks`/`feminine_ranks`, "the King") to
+  the one PERSON surface carrying that rank ("Nome King", "Princess Langwidere")
+  named in its paragraph, else in the nearest preceding paragraph of its chapter
+  naming one. Two holders there drop the mention. No holder named before it in
+  the chapter keeps it on the bare entry: the ticket's "no named holder in the
+  book" would have dropped Dorothy and the Wizard's Mangaboo Princess, since
+  Princess Ozma is named at the end of that book. A moved span is appended after
+  the holder's own spans, so its contexts stay paired with its first spans.
