@@ -139,6 +139,8 @@ def test_a_coordinated_double_object_does_not_bind_two_people():
     for passage in (
         "Ozma showed Toto and Dorothy the Scarecrow.",
         "Ozma showed Toto, Betsy and Dorothy the Scarecrow.",
+        "Ozma showed the dog and Dorothy the Scarecrow.",
+        "Ozma showed the old dog, Toto and Dorothy the Scarecrow.",
     ):
         assert binding_passage(
             ["Dorothy"], ["The Scarecrow"], [passage], ARTICLES,

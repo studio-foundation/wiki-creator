@@ -164,10 +164,11 @@ def binding_passage(
     A bare space also reads a double object ("showed Dorothy the Scarecrow"), so it
     counts only after punctuation or one of ``connectors`` (STU-2286), and not after
     a connector closing a list a lowercase word governs ("showed Toto and Dorothy
-    the Scarecrow"). No form binds
+    the Scarecrow", "showed the dog and Dorothy the Scarecrow"). No form binds
     a name followed by a possessive ("gave Polly the Emperor's crown").
     """
-    articles = "|".join(map(re.escape, sorted(determiners, key=len, reverse=True)))
+    dets = {d.casefold() for d in determiners}
+    articles = "|".join(map(re.escape, sorted(dets, key=len, reverse=True)))
     if not articles:
         return None
     lead = re.compile(rf"(?:{articles})\s+", re.IGNORECASE)
@@ -185,8 +186,18 @@ def binding_passage(
     def governed_list(before: str) -> bool:
         tokens = re.findall(r"[\w'’-]+|[^\w\s]", before)[:-1]
         items = 0
-        while tokens and (tokens[-1] == "," or tokens[-1][:1].isupper()):
-            items += tokens.pop() != ","
+        while tokens:
+            if tokens[-1] == "," or tokens[-1][:1].isupper():
+                items += tokens.pop() != ","
+                continue
+            # "the dog", "the old dog": a lowercase item opens on a determiner.
+            head = next((i for i in (-2, -3) if len(tokens) >= -i
+                         and tokens[i].casefold() in dets
+                         and all(t[:1].islower() for t in tokens[i:])), None)
+            if head is None:
+                break
+            del tokens[head:]
+            items += 1
         return bool(items and tokens and tokens[-1][:1].islower()
                     and tokens[-1].casefold() not in allowed)
 
