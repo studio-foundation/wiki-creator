@@ -325,6 +325,20 @@ def test_a_country_the_book_calls_something_else_is_dropped(kind, kept):
     assert ("Teirm" in verdicts) is kept
 
 
+@pytest.mark.parametrize("kind, kept", [("reino", True), ("ciudad", False)])
+def test_the_spanish_pack_turns_the_country_gate_on(kind, kept):
+    text = f"Surda es un {kind}. El castillo de Teirm está en Surda."
+    rows = [{"name": "Teirm", "aliases": []}, {"name": "Surda", "aliases": []}]
+    map_output = {"results": [
+        {"index": 0, "status": "success", "output": {
+            "country": {"value": "Surda", "quote": "El castillo de Teirm está en Surda."}}},
+        {"index": 1, "status": "success", "output": {
+            "type": {"value": kind, "quote": f"Surda es un {kind}."}}},
+    ]}
+    verdicts = resolve_verdicts(rows, map_output, text, ROSTER, load_lang_config("es"))
+    assert ("Teirm" in verdicts) is kept
+
+
 def test_a_lang_pack_without_the_word_lists_turns_the_gates_off():
     text = "Surda is a city. Teirm is in Surda. Jeod knew Teirm."
     rows = [{"name": "Teirm", "aliases": []}, {"name": "Surda", "aliases": []}]
