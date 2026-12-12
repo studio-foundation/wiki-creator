@@ -635,8 +635,9 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   rest on two quotes instead, one saying the place is ruled and one giving the person
   a title (STU-2263), so the place's passages also hold the book's titled people. A `country` whose own `type`
   verdict is not one of `country_words` is dropped too: the Palace lies in the
-  Emerald City, a city. A lang pack without `ruler_words` or `country_words` (Spanish today) turns
-  that list's gate off.
+  Emerald City, a city. A lang pack without `ruler_words` (Spanish today) turns
+  that list's gate off. `entity-clustering` reads `country_words` too (STU-2294):
+  "Land of Ev" and "Kingdom of Ev" are one place, named by the form the book uses most.
 
 
 - **PERSON facts share the PLACE facts' shape (STU-783).** `person-facts` fills

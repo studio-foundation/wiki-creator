@@ -20,6 +20,7 @@ from scripts.entity_clustering import (
     load_feminine_titles,
     load_name_connectors,
     load_ranks,
+    load_country_words,
 )
 
 # All title/gender vocabulary lives in the lang packs (STU-518); the "Angel's Game"
@@ -629,6 +630,38 @@ def test_should_cluster_ranks_of_one_land(language, name1, name2, expected):
         name1, name2, load_title_prefixes(language), load_masculine_titles(language),
         load_feminine_titles(language), load_ranks(language), load_name_connectors(language),
     ) is expected
+
+
+@pytest.mark.parametrize("language, name1, name2, expected", [
+    ("en", "Land of Ev", "Kingdom of Ev", True),
+    ("en", "the Land of Ev", "Realm of Ev", True),
+    ("en", "Land of Ev", "Land of Oz", False),
+    ("en", "Land of Ev", "Kingdom of Oz", False),
+    ("fr", "le Pays d'Ev", "Royaume d’Ev", True),
+    ("fr", "Pays d'Ev", "Pays d'Oz", False),
+    ("es", "Tierra de Ev", "Reino de Ev", True),
+    ("es", "Tierra de Ev", "Tierra de Oz", False),
+])
+def test_should_cluster_generic_words_of_one_land(language, name1, name2, expected):
+    """STU-2294: a land's generic word does not tell two places apart; its name does."""
+    assert should_cluster(
+        name1, name2, load_title_prefixes(language), load_masculine_titles(language),
+        load_feminine_titles(language), load_ranks(language), load_name_connectors(language),
+        load_country_words(language),
+    ) is expected
+
+
+def test_build_clusters_joins_two_generic_words_of_one_land():
+    entities = {
+        "e_land": {"type": "PLACE", "raw_mentions": ["Land of Ev"], "first_seen": "ch01", "mention_count": 9},
+        "e_kingdom": {"type": "PLACE", "raw_mentions": ["Kingdom of Ev"], "first_seen": "ch02", "mention_count": 2},
+        "e_oz": {"type": "PLACE", "raw_mentions": ["Land of Oz"], "first_seen": "ch01", "mention_count": 30},
+        "e_king": {"type": "PERSON", "raw_mentions": ["King of Ev"], "first_seen": "ch03", "mention_count": 4},
+    }
+    clusters, unclustered = build_clusters(entities, language="en")
+    assert [sorted(c["entity_ids"]) for c in clusters] == [["e_kingdom", "e_land"]]
+    assert clusters[0]["canonical_candidate"] == "Land of Ev"
+    assert set(unclustered) == {"e_oz", "e_king"}
 
 
 @pytest.mark.parametrize("language, king, other", [

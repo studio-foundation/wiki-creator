@@ -169,6 +169,11 @@ def load_ranks(language: str | None = None) -> frozenset[str]:
     return fold_vocabulary(ranks) - fold_vocabulary(honorifics)
 
 
+def load_country_words(language: str | None = None) -> frozenset[str]:
+    """Return the generic words a land's name opens with ("kingdom", "royaume")."""
+    return _extend_from_lang(frozenset(), "country_words", language)
+
+
 def _extend_from_lang(base: frozenset[str], key: str, language: str | None) -> frozenset[str]:
     if not language:
         return base
@@ -269,6 +274,23 @@ def has_conflicting_land_rank(
     r1 = _land_ranks(name1, ranks, connectors, title_prefixes)
     r2 = _land_ranks(name2, ranks, connectors, title_prefixes)
     return bool(r1 and r2) and r1.isdisjoint(r2)
+
+
+def _land_name(
+    name: str,
+    country_words: frozenset[str],
+    connectors: frozenset[str],
+    title_prefixes: frozenset[str] = TITLE_PREFIXES,
+) -> tuple[str, ...]:
+    """Return the name a land carries after its generic word ("Land of Ev",
+    "le Royaume d'Ev" -> ("ev",)); empty when the name opens with no such word."""
+    tokens = fold_tokens(re.sub(r"['’]", "' ", name))
+    titles = fold_vocabulary(title_prefixes)
+    while tokens and tokens[0] in titles:
+        tokens = tokens[1:]
+    if len(tokens) > 2 and tokens[0] in fold_vocabulary(country_words) and tokens[1] in fold_vocabulary(connectors):
+        return tuple(tokens[2:])
+    return ()
 
 
 # A bare word or an initial: trailing punctuation or a possessive ends the name.
@@ -565,6 +587,7 @@ def should_cluster(
     feminine_titles: frozenset[str] = FEMININE_TITLES,
     ranks: frozenset[str] = frozenset(),
     name_connectors: frozenset[str] = frozenset(),
+    country_words: frozenset[str] = frozenset(),
 ) -> bool:
     """Combined matching with pre-filter rules for obvious wrong merges."""
     # Rule 1: conflicting gender titles → definitely different people
@@ -572,6 +595,9 @@ def should_cluster(
         return False
     if has_conflicting_land_rank(name1, name2, ranks, name_connectors, title_prefixes):
         return False
+    land = _land_name(name1, country_words, name_connectors, title_prefixes)
+    if land and land == _land_name(name2, country_words, name_connectors, title_prefixes):
+        return True
     return should_cluster_tokens(name1, name2, title_prefixes) or should_cluster_jw(name1, name2, title_prefixes)
 
 
@@ -631,6 +657,7 @@ def build_clusters(
     masculine_titles = load_masculine_titles(language)
     feminine_titles = load_feminine_titles(language)
     ranks = load_ranks(language)
+    country_words = load_country_words(language)
     parent = {eid: eid for eid in entities}
 
     def find(x):
@@ -668,6 +695,7 @@ def build_clusters(
                         feminine_titles=feminine_titles,
                         ranks=ranks,
                         name_connectors=name_connectors,
+                        country_words=country_words,
                     ):
                         continue
                     # STU-473: don't let a PLACE fold into a PERSON's titled
@@ -733,11 +761,12 @@ def build_clusters(
     ) if book_text else {}
     clusters_list, unclustered = split_conflicting_first_names(
         clusters_list, unclustered, entities, title_prefixes, masculine_titles, feminine_titles,
-        couples,
+        couples, country_words, name_connectors,
     )
     _prefer_proper_names(
         clusters_list, role_words, load_determiners(language), book_text, title_prefixes
     )
+    _prefer_frequent_land_name(clusters_list, entities, country_words, name_connectors, title_prefixes)
     clusters_list.sort(key=lambda c: c["total_mentions"], reverse=True)
     return clusters_list, unclustered
 
@@ -769,6 +798,29 @@ def _prefer_proper_names(
             cluster["canonical_candidate"] = max(
                 proper, key=lambda m: (_canonical_score(m, title_prefixes), m)
             )
+
+
+def _prefer_frequent_land_name(
+    clusters: list[dict],
+    entities: dict,
+    country_words: frozenset[str],
+    connectors: frozenset[str],
+    title_prefixes: frozenset[str],
+) -> None:
+    """Name a land by the form the book uses most ("Land of Ev" over a rarer
+    "Kingdom of Ev"), not the longest."""
+    for cluster in clusters:
+        land = _land_name(cluster["canonical_candidate"], country_words, connectors, title_prefixes)
+        if not land:
+            continue
+        weight: dict[str, int] = defaultdict(int)
+        for eid in cluster["entity_ids"]:
+            for mention in entities[eid].get("raw_mentions", []):
+                if _land_name(mention, country_words, connectors, title_prefixes) == land:
+                    weight[mention] += _entity_weight(entities[eid])
+        cluster["canonical_candidate"] = max(
+            weight, key=lambda m: (weight[m], _canonical_score(m, title_prefixes), m)
+        )
 
 
 def _apply_seed_unions(
@@ -854,6 +906,8 @@ def split_conflicting_first_names(
     masculine_titles: frozenset[str] = MASCULINE_TITLES,
     feminine_titles: frozenset[str] = FEMININE_TITLES,
     couples: dict[str, tuple[str, str]] | None = None,
+    country_words: frozenset[str] = frozenset(),
+    name_connectors: frozenset[str] = frozenset(),
 ) -> tuple[list[dict], dict]:
     """
     Rule 2 post-processing: split clusters where multiple full-name entities
@@ -905,6 +959,9 @@ def split_conflicting_first_names(
         for eid in cluster["entity_ids"]:
             mention = entities[eid]["raw_mentions"][0] if entities[eid].get("raw_mentions") else eid
             surname, firsts = extract_surname_and_firstname(mention, title_prefixes)
+            # "Land" and "Kingdom" of Ev are no two first names of an "Ev" (STU-2294).
+            if _land_name(mention, country_words, name_connectors, title_prefixes):
+                firsts = []
             if not surname or not firsts:
                 # Determine gender from title prefix
                 titles = extract_leading_titles(mention, title_prefixes)
