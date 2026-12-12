@@ -97,6 +97,14 @@ def retarget_links(text: str, resolve: Callable[[str], str | None]) -> str:
     return _LINK_RE.sub(rewrite, text)
 
 
+def unlink_missing(text: str, titles: Iterable[str]) -> str:
+    """Write every content link in ``text`` whose target is none of ``titles`` as
+    plain text, its label kept (STU-2298): the writer links any relation partner
+    it is shown, paged or not."""
+    known = {_resolve_key(title) for title in titles}
+    return retarget_links(text, lambda target: None if _resolve_key(target) in known else "")
+
+
 def find_dead_links(
     pages: Iterable[tuple[str, str]], allowlist: Iterable[str] = ()
 ) -> list[DeadLink]:
