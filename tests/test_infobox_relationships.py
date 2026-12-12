@@ -63,6 +63,15 @@ def test_deceased_marker():
     assert fields == {"family": "[[Sister]] †"}
 
 
+def test_entity_without_a_page_is_not_linked():
+    # STU-2293: a link to an entity under the page threshold would be dead.
+    fields = relationship_infobox_fields(_entity([
+        {"entity_a": "Alice", "entity_b": "Evanna", "relationship_type": "family",
+         "other_paged": False},
+    ]))
+    assert fields == {"family": "Evanna"}
+
+
 def test_ordered_by_cooccurrence_then_name():
     fields = relationship_infobox_fields(_entity([
         {"entity_a": "Alice", "entity_b": "Low", "relationship_type": "friend",
