@@ -815,9 +815,17 @@ def _prefer_frequent_land_name(
             continue
         weight: dict[str, int] = defaultdict(int)
         for eid in cluster["entity_ids"]:
-            for mention in entities[eid].get("raw_mentions", []):
-                if _land_name(mention, country_words, connectors, title_prefixes) == land:
-                    weight[mention] += _entity_weight(entities[eid])
+            # An entity's weight is its whole count, so it backs one form, not each it holds.
+            form = next(
+                (
+                    m
+                    for m in entities[eid].get("raw_mentions", [])
+                    if _land_name(m, country_words, connectors, title_prefixes) == land
+                ),
+                None,
+            )
+            if form:
+                weight[form] += _entity_weight(entities[eid])
         cluster["canonical_candidate"] = max(
             weight, key=lambda m: (weight[m], _canonical_score(m, title_prefixes), m)
         )

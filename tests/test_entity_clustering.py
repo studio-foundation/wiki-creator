@@ -664,6 +664,16 @@ def test_build_clusters_joins_two_generic_words_of_one_land():
     assert set(unclustered) == {"e_oz", "e_king"}
 
 
+def test_build_clusters_counts_an_entity_holding_both_land_forms_once():
+    entities = {
+        "e_both": {"type": "PLACE", "raw_mentions": ["Land of Ev", "Kingdom of Ev"], "first_seen": "ch01", "mention_count": 5},
+        "e_kingdom": {"type": "PLACE", "raw_mentions": ["Kingdom of Ev"], "first_seen": "ch02", "mention_count": 4},
+        "e_land": {"type": "PLACE", "raw_mentions": ["Land of Ev"], "first_seen": "ch03", "mention_count": 2},
+    }
+    clusters, _ = build_clusters(entities, language="en")
+    assert clusters[0]["canonical_candidate"] == "Land of Ev"
+
+
 @pytest.mark.parametrize("language, king, other", [
     ("en", "King of Ev", "Prince of Ev"),
     ("fr", "Roi de Ev", "Comte de Ev"),
