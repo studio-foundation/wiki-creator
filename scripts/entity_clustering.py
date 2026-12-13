@@ -1005,7 +1005,9 @@ def split_conflicting_first_names(
         cluster_counter[0] += 1
         return f"cluster_{cluster_counter[0]:03d}"
 
-    for cluster in clusters:
+    pending = list(clusters)
+    while pending:
+        cluster = pending.pop(0)
         if cluster["entity_count"] < 2:
             new_clusters.append(cluster)
             continue
@@ -1053,8 +1055,21 @@ def split_conflicting_first_names(
             conflicting_surname = surname
             sorted_groups = sorted(distinct_groups.items(), key=lambda x: -len(x[1]))
 
-            # Assign bare-surname entities to the largest first-name group
-            if bare_surname_eids:
+            # A bare given name joins the one group it names ("Aureliano"); one
+            # naming no group or several stays alone ("Ursula"). Only the bare
+            # surname itself goes to the largest group.
+            to_largest = []
+            for eid, _gender in bare_surname_eids:
+                mention = entities[eid]["raw_mentions"][0] if entities[eid].get("raw_mentions") else eid
+                tokens = set(tokenize_name(mention, title_prefixes))
+                named = [eids for firsts_set, eids in sorted_groups if tokens & firsts_set]
+                if len(named) == 1:
+                    named[0].append(eid)
+                elif surname in tokens and not named:
+                    to_largest.append(eid)
+                else:
+                    new_clusters.append(_make_cluster(next_cluster_id(), [eid], entities, title_prefixes))
+            if to_largest:
                 if len(sorted_groups) >= 2 and len(sorted_groups[0][1]) == len(sorted_groups[1][1]):
                     print(
                         f"Warning: ambiguous bare-surname cluster for '{surname}' "
@@ -1062,7 +1077,7 @@ def split_conflicting_first_names(
                         f"logging for LLM resolution",
                         file=sys.stderr,
                     )
-                sorted_groups[0][1].extend(eid for eid, _gender in bare_surname_eids)
+                sorted_groups[0][1].extend(to_largest)
 
             for _firsts_set, eids in sorted_groups:
                 new_clusters.append(_make_cluster(next_cluster_id(), eids, entities, title_prefixes))
@@ -1076,7 +1091,7 @@ def split_conflicting_first_names(
                     continue
                 orphan_eids = [eid for _, eid in other_entries]
                 if orphan_eids:
-                    new_clusters.append(_make_cluster(next_cluster_id(), orphan_eids, entities, title_prefixes))
+                    pending.append(_make_cluster(next_cluster_id(), orphan_eids, entities, title_prefixes))
 
         if not split_happened:
             # Check for gender conflict among bare-surname entities when no
