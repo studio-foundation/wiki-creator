@@ -286,3 +286,11 @@ def test_render_page_unlinks_a_relation_partner_outside_the_page_set():
     assert "[[Nehemia]]" not in content
     assert "Nehemia" in content
     assert "[[Category:Personnages]]" in content
+
+
+def test_render_page_reports_each_unlinked_target_on_stderr(capsys):
+    page = {**_page(), "content": "## Relations\n\n**[[Chaol]]** — amoureux.\n\n**[[Nehemia]]** — amie."}
+    render_page(page, LABELS, lang="fr", linkable=["Celaena", "Chaol"])
+    err = capsys.readouterr().err
+    assert f"unlinked on {page['title']}: [[Nehemia]]" in err
+    assert "[[Chaol]]" not in err
