@@ -1624,7 +1624,7 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   cross-tome arbitration point — an `entity_type` disagreement between tomes,
   previously hardcoded to "earlier tome wins"). Since STU-2314 the record keeps
   each tome's latest type (`book_types`) and the majority wins, so a re-run tome
-  corrects its own past vote; the policy now only breaks a tie. Both consumers are pinned by a
+  corrects its own past vote, and abstains on a record it no longer holds; the policy now only breaks a tie. Both consumers are pinned by a
   wiring test (`test_parse_epub_reads_the_source_the_canon_declares`,
   `test_write_registry_cross_tome_override_follows_canon`) — unwire either and a
   test fails; without them the whole feature was deletable with the suite green.
