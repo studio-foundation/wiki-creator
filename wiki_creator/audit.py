@@ -196,13 +196,23 @@ def validate_ground_truth(
 def _find_page_entry(title: str, entries: list[GtEntry]) -> GtEntry | None:
     # Bidirectional: the page title can be a bare token ("Elena") while the GT
     # aliases are full names ("Elena Galathynius") — and the reverse (STU-465).
+    # An exact alias wins, then the longest alias inside the title: in a family
+    # of homonyms "José Arcadio" is inside "José Arcadio Buendia".
+    t = title.lower()
+    best, best_len = None, 0
     for entry in entries:
-        if any(
-            a.lower() in title.lower()
-            or (len(title) >= 4 and title.lower() in a.lower())
-            for a in entry.canonical_aliases
-        ):
-            return entry
+        for a in entry.canonical_aliases:
+            al = a.lower()
+            if al == t:
+                return entry
+            if al in t and len(al) > best_len:
+                best, best_len = entry, len(al)
+    if best:
+        return best
+    if len(title) >= 4:
+        for entry in entries:
+            if any(t in a.lower() for a in entry.canonical_aliases):
+                return entry
     return None
 
 
@@ -260,11 +270,16 @@ def _validate_page(
     # the page. Look at the closest GT entity named BEFORE the occurrence.
     def _attributed_entity(pos: int, window: int = 60) -> str | None:
         seg = tl[max(0, pos - window):pos]
-        best_off, best_ent = -1, None
+        # Rank by where the alias ends, then by length: "Ursula" inside
+        # "Amaranta Ursula" ends at the same place and loses to the longer name.
+        best, best_ent = (-1, 0), None
         for alias_lower, ent in lookup.items():
             off = seg.rfind(alias_lower)
-            if off > best_off:
-                best_off, best_ent = off, ent
+            if off < 0:
+                continue
+            key = (off + len(alias_lower), len(alias_lower))
+            if key > best:
+                best, best_ent = key, ent
         return best_ent
 
     page_entity = entry.entity if entry else None
