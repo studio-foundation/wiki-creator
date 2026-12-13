@@ -188,9 +188,9 @@ def test_an_unclustered_entity_is_not_named_by_its_all_caps_heading():
 def test_a_merged_character_takes_its_most_frequent_surface_over_a_rare_honorific():
     """STU-2300: Oz tome 04 published the Wizard as "Mr. Wizard"."""
     entities = {
-        "e1": {"type": "PERSON", "raw_mentions": ["THE WIZARD", "The Wizard"], "first_seen": "ch01", "mention_count": 9},
-        "e2": {"type": "PERSON", "raw_mentions": ["Mr. Wizard"], "first_seen": "ch05", "mention_count": 6},
-        "e3": {"type": "PERSON", "raw_mentions": ["Wizard"], "first_seen": "ch02", "mention_count": 144},
+        "e1": {"type": "PERSON", "raw_mentions": ["THE WIZARD", "The Wizard"], "first_seen": "ch01"},
+        "e2": {"type": "PERSON", "raw_mentions": ["Mr. Wizard"], "first_seen": "ch05"},
+        "e3": {"type": "PERSON", "raw_mentions": ["Wizard"], "first_seen": "ch02"},
     }
     clusters, _ = build_clusters(
         entities, language="en",
@@ -773,6 +773,18 @@ def test_build_clusters_joint_intro_en_splits_untitled_spouse():
     text = "There lived Mr. and Mrs. Beaver by the dam. Beaver smiled."
     clusters, unclustered = build_clusters(entities, language="en", book_text=text)
     assert _cluster_of(clusters, unclustered, "e_mr") != _cluster_of(clusters, unclustered, "e_bare")
+
+
+def test_a_couple_split_husband_keeps_his_titled_name():
+    """STU-2300 must not re-pick the name STU-781 gives an untitled spouse."""
+    entities = {"e_bare": {"type": "PERSON", "raw_mentions": ["Loiseau"], "first_seen": "ch01"}}
+    clusters, _ = build_clusters(entities, language="fr", book_text=_LOISEAU_TEXT)
+    assert "M. Loiseau" in {c["canonical_candidate"] for c in clusters}
+
+    entities = {"e_bare": {"type": "PERSON", "raw_mentions": ["Beaver"], "first_seen": "ch01"}}
+    text = "There lived Mr. and Mrs. Beaver by the dam. Beaver smiled."
+    clusters, _ = build_clusters(entities, language="en", book_text=text)
+    assert "Mr. Beaver" in {c["canonical_candidate"] for c in clusters}
 
 
 def test_build_clusters_titled_and_bare_merge_without_joint_intro():

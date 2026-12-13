@@ -767,7 +767,9 @@ def build_clusters(
         couples,
     )
     for cluster in clusters_list:
-        if cluster["type"] == "PERSON":
+        surfaces = {m for eid in cluster["entity_ids"] for m in entities[eid].get("raw_mentions", [])}
+        # A couple split names a spouse by a surface no entity carries ("M. Loiseau", STU-781).
+        if cluster["type"] == "PERSON" and cluster["canonical_candidate"] in surfaces:
             cluster["canonical_candidate"] = _pick_canonical(
                 cluster["all_mentions"],
                 _surface_weights(cluster["entity_ids"], entities, book_text),
