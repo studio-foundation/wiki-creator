@@ -169,7 +169,8 @@ def binding_passage(
     the Scarecrow", "showed the dog and Dorothy the Scarecrow"). No form binds
     a name followed by a possessive ("gave Polly the Emperor's crown").
     A passage giving one name as the other's binds too (STU-2308): ``renamings``
-    are the language's templates for it ("isn't {a}, it's {b}"), ``...`` a gap.
+    are the language's templates for it ("isn't {a}, it's {b}"), ``...`` a gap of at most 120 characters, so two
+    clauses far apart in one snippet do not bind.
     """
     dets = {d.casefold() for d in determiners}
     articles = "|".join(map(re.escape, sorted(dets, key=len, reverse=True)))
@@ -224,7 +225,7 @@ def binding_passage(
         re.compile(
             "".join(
                 slot(x if part == "{a}" else y) if part in ("{a}", "{b}")
-                else ".*?" if part.strip() == "..."
+                else ".{0,120}?" if part.strip() == "..."
                 else re.sub(r"(?:\\ )+", r"\\s+", re.escape(part))
                 for part in re.split(r"(\{a\}|\{b\}|\s*\.\.\.\s*)", normalize(template))
                 if part

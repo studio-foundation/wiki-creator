@@ -190,6 +190,15 @@ def test_a_name_someone_else_made_into_another_binds_them():
     ) == passage
 
 
+def test_a_renaming_gap_does_not_span_far_apart_clauses():
+    filler = " They walked on through the long grass and the bright fields." * 3
+    passage = f"\"Bill is my name,\" said the hen.{filler} \"I shall call you Billina.\""
+    assert binding_passage(
+        ["Bill"], ["Billina"], [passage], ARTICLES,
+        connectors=CONNECTORS, renamings=RENAMINGS,
+    ) is None
+
+
 def test_a_french_renaming_binds_the_pair():
     renamings = load_lang_config("fr")["renamings"]
     for passage in (
