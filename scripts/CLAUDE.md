@@ -311,6 +311,11 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   more hole the STU-2009 gate leaves open: a quote that lists the two names ("Bert and
   Bill stopped fighting", "King Dox of Foxville and King Kik-a-bray") names both sides,
   so it merged. A quote that joins them with a coordination connector now merges nothing.
+  `select_snippets` ranks a window around every mention span (`SPAN_WINDOW_CHARS` each
+  side, over `chapters.json`), not the three contexts extraction keeps per chapter
+  (STU-2307): Ozma of Oz's `Bill` kept three naming no one, and Dorothy renames her
+  `Billina` 354 characters past the last kept one. An artifact without spans falls back
+  to the contexts.
 
 
 - Entity status (STU-488, retrieval mechanism replaced by STU-753 then STU-2018,
