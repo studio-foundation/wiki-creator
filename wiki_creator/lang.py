@@ -76,6 +76,7 @@ OPTIONAL_KEYS = frozenset(
         "pipeline_metric_terms",
         "demonyms",
         "self_introductions",
+        "renamings",
     }
 )
 

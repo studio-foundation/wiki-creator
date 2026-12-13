@@ -12,6 +12,7 @@ from wiki_creator.alias_adjudication import (
     save_merge_cache,
     select_snippets,
 )
+from wiki_creator.lang import load_lang_config
 
 
 def _entity(name, aliases=()):
@@ -162,6 +163,34 @@ def test_two_characters_who_share_a_passage_are_not_bound():
         "Dorothy, Polly, the Rainbow's Daughter",
     ]
     assert binding_passage(["Polly"], ["The Rainbow's Daughter"], shared, ARTICLES) is None
+
+
+RENAMINGS = load_lang_config("en")["renamings"]
+BILLINA = [
+    "\"It isn't Bill, it's Billina; and you're talking slang, which is very undig'n'fied,\""
+    " said Dorothy, reprovingly.",
+    "So Bill I've always been called, and Bill is my name.\" \"But it's all wrong, you know,\""
+    " declared Dorothy, earnestly; \"and, if you don't mind, I shall call you 'Billina.' ...\"",
+]
+
+
+def test_a_passage_giving_one_name_as_the_other_binds_them():
+    for passage in BILLINA:
+        assert binding_passage(
+            ["Bill"], ["Billina", "BILLINA"], [passage], ARTICLES,
+            connectors=CONNECTORS, renamings=RENAMINGS,
+        ) == passage
+
+
+def test_a_renaming_needs_both_names():
+    assert binding_passage(
+        ["Garzhvog"], ["Uluthrek"], ["\"Why did Garzhvog call you Uluthrek?\""], ARTICLES,
+        connectors=CONNECTORS, renamings=RENAMINGS,
+    ) is None
+    assert binding_passage(
+        ["Bill"], ["Billina"], ["Bill and Billina walked on."], ARTICLES,
+        connectors=CONNECTORS, renamings=RENAMINGS,
+    ) is None
 
 
 def test_selection_is_capped():
