@@ -749,6 +749,24 @@ def test_build_clusters_king_and_queen_before_a_name_are_not_its_spouses():
     assert unclustered == {}
 
 
+def test_build_clusters_keeps_two_generals_apart():
+    # Emerald City of Oz (STU-2313): the bare rank glued every "General X" into one cluster.
+    entities = {
+        "blug": {"type": "PERSON", "raw_mentions": ["General Blug"], "first_seen": "ch01"},
+        "guph": {"type": "PERSON", "raw_mentions": ["General Guph"], "first_seen": "ch01"},
+        "guph_bare": {"type": "PERSON", "raw_mentions": ["Guph"], "first_seen": "ch02"},
+        "rank": {"type": "PERSON", "raw_mentions": ["General"], "first_seen": "ch01"},
+        "captain": {"type": "PERSON", "raw_mentions": ["Captain General"], "first_seen": "ch05"},
+    }
+    clusters, unclustered = build_clusters(entities, language="en")
+
+    assert _cluster_of(clusters, unclustered, "blug") != _cluster_of(clusters, unclustered, "guph")
+    assert _cluster_of(clusters, unclustered, "rank") not in {
+        _cluster_of(clusters, unclustered, "blug"), _cluster_of(clusters, unclustered, "guph"),
+    }
+    assert _cluster_of(clusters, unclustered, "guph") == _cluster_of(clusters, unclustered, "guph_bare")
+
+
 def test_build_clusters_mr_mrs_beaver_not_remarried():
     """STU-585: the transitive trap — bare `Beaver` absorbs `Mr Beaver`, then must
     refuse `Mrs Beaver` (a couple differs only by the honorific)."""
