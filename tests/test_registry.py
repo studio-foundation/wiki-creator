@@ -1372,3 +1372,47 @@ def test_accumulate_rerun_keeps_an_alias_another_tome_holds_without_mentioning()
     series.validate()
     assert delta["aliases_removed"] == {}
     assert series.lookup("King of Ev").aliases == ["King of Ev", "Queen of Ev"]
+
+
+# --- A re-run tome corrects its own entity type (STU-2314) -------------------
+
+
+def test_accumulate_rerun_tome_corrects_its_own_entity_type():
+    series = Registry()
+    series.accumulate(_book_registry("05-road", [{"canonical": "Fairyland", "type": "EVENT"}]))
+    series.accumulate(_book_registry("05-road", [{"canonical": "Fairyland", "type": "PLACE"}]))
+    series.validate()
+    assert series.lookup("Fairyland").entity_type == "PLACE"
+
+
+def test_accumulate_rerun_corrects_a_type_written_before_per_tome_types():
+    series = Registry()
+    series.accumulate(_book_registry("05-road", [{"canonical": "Fairyland", "type": "EVENT"}]))
+    raw = series.to_dict()
+    del raw["entities"][0]["book_types"]
+    series = Registry.from_dict(raw)
+    series.accumulate(_book_registry("05-road", [{"canonical": "Fairyland", "type": "PLACE"}]))
+    assert series.lookup("Fairyland").entity_type == "PLACE"
+
+
+def test_accumulate_entity_type_follows_the_majority_of_tomes():
+    series = Registry()
+    series.accumulate(_book_registry("01-wizard", [{"canonical": "Fairyland", "type": "PLACE"}]))
+    series.accumulate(_book_registry("02-land", [{"canonical": "Fairyland", "type": "PLACE"}]))
+    series.accumulate(_book_registry("05-road", [{"canonical": "Fairyland", "type": "EVENT"}]))
+    assert series.lookup("Fairyland").entity_type == "PLACE"
+
+    series = Registry()
+    series.accumulate(_book_registry("01-wizard", [{"canonical": "Fairyland", "type": "EVENT"}]))
+    series.accumulate(_book_registry("02-land", [{"canonical": "Fairyland", "type": "PLACE"}]))
+    series.accumulate(_book_registry("05-road", [{"canonical": "Fairyland", "type": "PLACE"}]))
+    assert series.lookup("Fairyland").entity_type == "PLACE"
+
+
+def test_accumulate_per_tome_types_round_trip_through_save_load(tmp_path):
+    series = Registry()
+    series.accumulate(_book_registry("05-road", [{"canonical": "Fairyland", "type": "EVENT"}]))
+    path = tmp_path / "registry.json"
+    series.save(path)
+    loaded = Registry.load(path)
+    assert loaded.lookup("Fairyland").book_types == {"05-road": "EVENT"}
