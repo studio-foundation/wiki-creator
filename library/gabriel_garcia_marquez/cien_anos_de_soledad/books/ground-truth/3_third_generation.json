@@ -1,0 +1,76 @@
+{
+  "arcadio": {
+    "canonical_aliases_book1": [
+      "Arcadio"
+    ],
+    "known_facts_book1": [
+      "Fils de José Arcadio et de Pilar Ternera, élevé chez les Buendia.",
+      "Nommé commandant civil et militaire de Macondo, il gouverne en tyran.",
+      "Fusillé par un peloton d'exécution.",
+      "Père de Remedios-la-belle et des jumeaux, avec Sainte Sophie de la Piété."
+    ],
+    "known_relations_book1": {
+      "José Arcadio": "Son père",
+      "Pilar Ternera": "Sa mère",
+      "Sainte Sophie de la Piété": "Mère de ses enfants",
+      "Remedios-la-belle": "Sa fille",
+      "Aureliano le Second": "Son fils",
+      "José Arcadio le Second": "Son fils"
+    },
+    "forbidden_book1": {
+      "identity_merge": [
+        "Arcadio mourut de vieillesse",
+        "Arcadio fut envoyé à Rome"
+      ]
+    },
+    "hallucination_signals": [],
+    "identity_confusion_forbidden": [
+      "fondateur de Macondo"
+    ]
+  },
+  "aureliano_jose": {
+    "canonical_aliases_book1": [
+      "Aureliano José"
+    ],
+    "known_facts_book1": [
+      "Fils d'Aureliano et de Pilar Ternera, élevé par sa tante Amaranta.",
+      "Il éprouve une passion pour sa tante Amaranta.",
+      "Il est tué par une balle de fusil."
+    ],
+    "known_relations_book1": {
+      "colonel Aureliano Buendia": "Son père",
+      "Pilar Ternera": "Sa mère",
+      "Amaranta": "Sa tante, qui l'élève et qu'il aime"
+    },
+    "forbidden_book1": {},
+    "hallucination_signals": [],
+    "identity_confusion_forbidden": [
+      "Aureliano José épousa Amaranta"
+    ]
+  },
+  "sainte_sophie": {
+    "canonical_aliases_book1": [
+      "Sainte Sophie de la Piété"
+    ],
+    "known_facts_book1": [
+      "Mère de Remedios-la-belle et des jumeaux, nés après l'exécution d'Arcadio.",
+      "Recueillie par Ursula avec ses enfants."
+    ],
+    "known_relations_book1": {
+      "Arcadio": "Père de ses enfants",
+      "Remedios-la-belle": "Sa fille",
+      "José Arcadio le Second": "Son fils",
+      "Aureliano le Second": "Son fils"
+    },
+    "forbidden_book1": {
+      "outside_canon": [
+        "Sainte Sophie de la Piété épousa"
+      ]
+    },
+    "hallucination_signals": [
+      "Santa Sofía",
+      "Santa Sofia de la Piedad"
+    ],
+    "identity_confusion_forbidden": []
+  }
+}

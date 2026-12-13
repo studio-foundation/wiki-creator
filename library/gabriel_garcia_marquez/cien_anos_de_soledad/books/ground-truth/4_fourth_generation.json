@@ -1,0 +1,139 @@
+{
+  "remedios_la_belle": {
+    "canonical_aliases_book1": [
+      "Remedios-la-belle"
+    ],
+    "known_facts_book1": [
+      "Fille d'Arcadio et de Sainte Sophie de la Piété, baptisée Remedios.",
+      "Héritière de la pure beauté de sa mère.",
+      "S'élève dans les airs en emportant les draps de Fernanda et quitte le monde."
+    ],
+    "known_relations_book1": {
+      "Arcadio": "Son père",
+      "Sainte Sophie de la Piété": "Sa mère",
+      "José Arcadio le Second": "Son frère",
+      "Aureliano le Second": "Son frère"
+    },
+    "forbidden_book1": {
+      "identity_merge": [
+        "Remedios-la-belle épousa",
+        "Remedios-la-belle mourut empoisonnée"
+      ]
+    },
+    "hallucination_signals": [
+      "Remedios la bella",
+      "Remedios the Beauty"
+    ],
+    "identity_confusion_forbidden": [
+      "femme du colonel Aureliano Buendia",
+      "fille de don Apolinar Moscote"
+    ]
+  },
+  "jose_arcadio_le_second": {
+    "canonical_aliases_book1": [
+      "José Arcadio le Second"
+    ],
+    "known_facts_book1": [
+      "Jumeau d'Aureliano le Second, fils d'Arcadio et de Sainte Sophie de la Piété.",
+      "Il élève des coqs de combat.",
+      "Il survit au massacre de la gare et affirme qu'ils étaient plus de trois mille.",
+      "Il passe ses dernières années à lire les parchemins de Melquiades.",
+      "À l'enterrement, les cercueils des jumeaux sont confondus et chacun est enterré dans la tombe de l'autre."
+    ],
+    "known_relations_book1": {
+      "Aureliano le Second": "Son frère jumeau",
+      "Arcadio": "Son père",
+      "Sainte Sophie de la Piété": "Sa mère",
+      "Petra Cotes": "Son amante, avant d'être supplanté par son frère"
+    },
+    "forbidden_book1": {
+      "identity_merge": [
+        "José Arcadio le Second épousa Fernanda",
+        "José Arcadio le Second jouait de l'accordéon"
+      ]
+    },
+    "hallucination_signals": [
+      "José Arcadio Segundo"
+    ],
+    "identity_confusion_forbidden": [
+      "mari de Fernanda",
+      "père de Meme"
+    ]
+  },
+  "aureliano_le_second": {
+    "canonical_aliases_book1": [
+      "Aureliano le Second"
+    ],
+    "known_facts_book1": [
+      "Jumeau de José Arcadio le Second, fils d'Arcadio et de Sainte Sophie de la Piété.",
+      "Virtuose de l'accordéon et grand fêtard.",
+      "Épouse Fernanda del Carpio mais retourne vivre auprès de Petra Cotes, sa concubine.",
+      "Sa fortune multiplie le bétail, attribuée à l'influence de Petra Cotes."
+    ],
+    "known_relations_book1": {
+      "José Arcadio le Second": "Son frère jumeau",
+      "Fernanda del Carpio": "Sa femme",
+      "Petra Cotes": "Sa concubine",
+      "Meme": "Sa fille",
+      "Amaranta Ursula": "Sa fille"
+    },
+    "forbidden_book1": {
+      "identity_merge": [
+        "Aureliano le Second survécut au massacre"
+      ]
+    },
+    "hallucination_signals": [
+      "Aureliano Segundo"
+    ],
+    "identity_confusion_forbidden": [
+      "trente-deux soulèvements",
+      "colonel Aureliano le Second",
+      "Aureliano le Second épousa Petra Cotes"
+    ]
+  },
+  "fernanda": {
+    "canonical_aliases_book1": [
+      "Fernanda del Carpio",
+      "Fernanda"
+    ],
+    "known_facts_book1": [
+      "Désignée comme la plus belle des cinq mille plus belles femmes du pays, élevée pour être reine.",
+      "Épouse Aureliano le Second et impose ses lois à la maison.",
+      "Mère de José Arcadio, de Meme et d'Amaranta Ursula."
+    ],
+    "known_relations_book1": {
+      "Aureliano le Second": "Son mari",
+      "Meme": "Sa fille",
+      "Amaranta Ursula": "Sa fille",
+      "Petra Cotes": "La concubine de son mari"
+    },
+    "forbidden_book1": {
+      "identity_merge": [
+        "Fernanda épousa José Arcadio le Second"
+      ]
+    },
+    "hallucination_signals": [],
+    "identity_confusion_forbidden": [
+      "fille de Sainte Sophie de la Piété"
+    ]
+  },
+  "petra_cotes": {
+    "canonical_aliases_book1": [
+      "Petra Cotes"
+    ],
+    "known_facts_book1": [
+      "Concubine d'Aureliano le Second, après avoir été l'amante de son jumeau.",
+      "Son amour passe pour faire proliférer les bêtes d'Aureliano le Second."
+    ],
+    "known_relations_book1": {
+      "Aureliano le Second": "Son amant",
+      "José Arcadio le Second": "Son premier amant",
+      "Fernanda del Carpio": "La femme de son amant"
+    },
+    "forbidden_book1": {},
+    "hallucination_signals": [],
+    "identity_confusion_forbidden": [
+      "Petra Cotes épousa Aureliano le Second"
+    ]
+  }
+}

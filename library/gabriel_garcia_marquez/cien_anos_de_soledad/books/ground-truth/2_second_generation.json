@@ -1,0 +1,170 @@
+{
+  "colonel_aureliano_buendia": {
+    "canonical_aliases_book1": [
+      "colonel Aureliano Buendia",
+      "Aureliano Buendia"
+    ],
+    "known_facts_book1": [
+      "Fut à l'origine de trente-deux soulèvements armés et autant de fois vaincu.",
+      "De dix-sept femmes différentes, il eut dix-sept fils, tous exterminés la même nuit.",
+      "Échappa à quatorze attentats, à soixante-trois embuscades et à un peloton d'exécution.",
+      "Fabrique des petits poissons en or dans son atelier de Macondo.",
+      "Meurt la tête rentrée dans les épaules, le front contre le tronc du châtaignier."
+    ],
+    "known_relations_book1": {
+      "José Arcadio Buendia": "Son père",
+      "Ursula": "Sa mère",
+      "José Arcadio": "Son frère aîné, qui le sauve du peloton d'exécution",
+      "Amaranta": "Sa sœur",
+      "Remedios Moscote": "Sa femme, morte jeune",
+      "Pilar Ternera": "Mère de son fils Aureliano José",
+      "Aureliano José": "Son fils",
+      "Gerineldo Marquez": "Son compagnon d'armes"
+    },
+    "forbidden_book1": {
+      "identity_merge": [
+        "colonel Aureliano Buendia fut fusillé",
+        "colonel Aureliano Buendia épousa Petra Cotes",
+        "colonel Aureliano Buendia déchiffra les parchemins"
+      ]
+    },
+    "hallucination_signals": [
+      "Aureliano Buendía"
+    ],
+    "identity_confusion_forbidden": [
+      "frère de Meme",
+      "neveu d'Amaranta Ursula"
+    ]
+  },
+  "jose_arcadio": {
+    "_note": "The first son. His later homonym (Fernanda's son, sent to Rome) is deliberately not an entry: a bare 'José Arcadio' cannot tell them apart.",
+    "canonical_aliases_book1": [
+      "José Arcadio"
+    ],
+    "known_facts_book1": [
+      "Fils aîné de José Arcadio Buendia et d'Ursula, trop grand pour son âge.",
+      "Part avec les gitans et revient des années plus tard, le corps couvert de tatouages.",
+      "Épouse Rebecca contre la volonté de la famille.",
+      "Meurt d'un coup de pistolet : un filet de sang traverse le village jusqu'à Ursula."
+    ],
+    "known_relations_book1": {
+      "José Arcadio Buendia": "Son père",
+      "Ursula": "Sa mère",
+      "Rebecca": "Sa femme",
+      "Pilar Ternera": "Mère de son fils Arcadio",
+      "Arcadio": "Son fils"
+    },
+    "forbidden_book1": {
+      "identity_merge": [
+        "José Arcadio fut envoyé à Rome",
+        "José Arcadio fut ordonné prêtre"
+      ]
+    },
+    "hallucination_signals": [],
+    "identity_confusion_forbidden": [
+      "fils de Fernanda del Carpio",
+      "devienne pape",
+      "doublons de quatre",
+      "frère de Meme"
+    ]
+  },
+  "amaranta": {
+    "canonical_aliases_book1": [
+      "Amaranta"
+    ],
+    "known_facts_book1": [
+      "Fille de José Arcadio Buendia et d'Ursula, rivale de Rebecca auprès de Pietro Crespi.",
+      "Reste vierge toute sa vie et porte une bande noire à la main.",
+      "Élève son neveu Aureliano José.",
+      "Tisse son propre linceul."
+    ],
+    "known_relations_book1": {
+      "Ursula": "Sa mère",
+      "Rebecca": "Sa sœur adoptive et rivale",
+      "Pietro Crespi": "Le fiancé qu'elle repousse",
+      "Aureliano José": "Son neveu, qu'elle élève"
+    },
+    "forbidden_book1": {
+      "identity_merge": [
+        "Amaranta partit pour Bruxelles"
+      ]
+    },
+    "hallucination_signals": [],
+    "identity_confusion_forbidden": [
+      "Amaranta revint d'Europe",
+      "Amaranta épousa Pietro Crespi"
+    ]
+  },
+  "rebecca": {
+    "canonical_aliases_book1": [
+      "Rebecca"
+    ],
+    "known_facts_book1": [
+      "Orpheline envoyée chez les Buendia, cousine au second degré d'Ursula.",
+      "Ne mange que la terre humide du patio et la chaux des murs.",
+      "Épouse José Arcadio, son frère adoptif."
+    ],
+    "known_relations_book1": {
+      "Ursula": "Sa mère adoptive",
+      "José Arcadio": "Son mari",
+      "Amaranta": "Sa sœur adoptive et rivale",
+      "Pietro Crespi": "Son premier fiancé"
+    },
+    "forbidden_book1": {
+      "outside_canon": [
+        "fille biologique d'Ursula"
+      ]
+    },
+    "hallucination_signals": [],
+    "identity_confusion_forbidden": [
+      "Rebecca épousa Pietro Crespi"
+    ]
+  },
+  "pilar_ternera": {
+    "canonical_aliases_book1": [
+      "Pilar Ternera"
+    ],
+    "known_facts_book1": [
+      "Lit l'avenir dans les cartes.",
+      "Mère d'Arcadio, fils de José Arcadio, et d'Aureliano José, fils d'Aureliano.",
+      "Meurt dans son fauteuil à bascule en rotin."
+    ],
+    "known_relations_book1": {
+      "José Arcadio": "Père de son fils Arcadio",
+      "colonel Aureliano Buendia": "Père de son fils Aureliano José",
+      "Arcadio": "Son fils",
+      "Aureliano José": "Son fils"
+    },
+    "forbidden_book1": {},
+    "hallucination_signals": [],
+    "identity_confusion_forbidden": [
+      "Pilar Ternera épousa José Arcadio",
+      "Pilar Ternera épousa Aureliano"
+    ]
+  },
+  "remedios_moscote": {
+    "canonical_aliases_book1": [
+      "Remedios Moscote"
+    ],
+    "known_facts_book1": [
+      "Fille du corrégidor don Apolinar Moscote, encore fillette quand Aureliano demande sa main.",
+      "Épouse Aureliano Buendia.",
+      "Meurt empoisonnée par son propre sang, enceinte de jumeaux."
+    ],
+    "known_relations_book1": {
+      "colonel Aureliano Buendia": "Son mari",
+      "Apolinar Moscote": "Son père"
+    },
+    "forbidden_book1": {
+      "identity_merge": [
+        "Remedios Moscote monta au ciel",
+        "Remedios Moscote s'éleva dans les airs"
+      ]
+    },
+    "hallucination_signals": [],
+    "identity_confusion_forbidden": [
+      "fille de Sainte Sophie de la Piété",
+      "emportant les draps"
+    ]
+  }
+}
