@@ -1362,3 +1362,30 @@ def test_book_inputs_leave_this_tome_and_the_bare_titles_out_of_the_seed(tmp_pat
     ).save(series / "registry.json")
     inputs = _book_inputs({"file_path": str(series / "books" / "02-ozma.epub"), "language": "en"})
     assert set(inputs["seed"]) == {"ozma"}
+
+
+def test_build_clusters_keeps_a_family_apart_when_a_surname_bridges_it():
+    """A bare given name joins the one split group it names, else stays alone,
+    and a second surname conflict in the same cluster splits too."""
+    names = [
+        "Aureliano Buendia", "José Arcadio Buendia", "Amaranta Buendia", "Buendia",
+        "Aureliano", "José", "Amaranta", "Ursula", "Aurelito", "Amaranta Ursula",
+        "José Arcadio le Second", "Aureliano le Second", "José Arcadio",
+    ]
+    entities = {
+        f"e{i}": {"type": "PERSON", "raw_mentions": [n], "first_seen": "ch01"}
+        for i, n in enumerate(names)
+    }
+    clusters, unclustered = build_clusters(entities, language="fr")
+    groups = [set(c["all_mentions"]) for c in clusters] + [
+        set(e["raw_mentions"]) for e in unclustered.values()
+    ]
+
+    def group_of(name):
+        return next(g for g in groups if name in g)
+
+    assert group_of("Aureliano") == group_of("Aureliano Buendia")
+    assert group_of("Amaranta") == group_of("Amaranta Buendia")
+    for alone in ("Ursula", "Aurelito"):
+        assert group_of(alone) == {alone}
+    assert group_of("José Arcadio le Second") != group_of("Aureliano le Second")
