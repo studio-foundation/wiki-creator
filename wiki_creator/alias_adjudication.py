@@ -30,6 +30,8 @@ from wiki_creator.canonicalize import fold_tokens
 
 SNIPPETS_PER_ENTITY = 5
 SNIPPET_CHARS = 300
+# Ozma of Oz renames "Bill" to "Billina" 354 characters past the last Bill span.
+SPAN_WINDOW_CHARS = 2 * SNIPPET_CHARS
 
 _WHITESPACE_RE = re.compile(r"\s+")
 _WORD_RE = re.compile(r"\w+")
@@ -56,6 +58,19 @@ def _clip(snippet: str, start: int, end: int) -> str:
     if low:
         low = min(start, snippet.find(" ", low) + 1)
     return snippet[low:low + SNIPPET_CHARS]
+
+
+def mention_windows(spans_by_chapter: dict, chapters: dict[str, str]) -> list[str]:
+    """The text around every mention span, cut from the chapter its offsets index.
+
+    Extraction keeps only three contexts per chapter, so a name whose kept contexts
+    name no one else still sits next to another name further on (STU-2307).
+    """
+    return [
+        chapters[chapter][max(0, span.start - SPAN_WINDOW_CHARS):span.end + SPAN_WINDOW_CHARS]
+        for chapter, spans in spans_by_chapter.items() if chapter in chapters
+        for span in spans
+    ]
 
 
 def select_snippets(
@@ -110,7 +125,9 @@ def select_snippets(
         named.add(row[1])
     shown: dict[int, str] = {}
     for (_, _, index), _, text in [*first_of_each, *rest]:
-        shown.setdefault(index, text)
+        # Overlapping mention windows clip to the same passage.
+        if text not in shown.values():
+            shown.setdefault(index, text)
     return list(shown.values())[:SNIPPETS_PER_ENTITY]
 
 
