@@ -268,6 +268,26 @@ def test_stage_keeps_a_merge_whose_quote_names_both_sides(monkeypatch, book):
     assert len(result["entities"]) == 2
 
 
+def test_stage_skips_a_merge_whose_quote_names_only_a_rank_of_one_side(monkeypatch, book, capsys):
+    # Emerald City of Oz (STU-2313): clustering had glued "Captain General" onto General Blug.
+    epub, processing = book
+    entities = [
+        {"canonical_name": "General Blug", "type": "PERSON", "aliases": ["Captain General"],
+         "source_ids": ["g1"], "relevant": True},
+        {"canonical_name": "Omby Amby", "type": "PERSON", "aliases": [],
+         "source_ids": ["g2"], "relevant": True},
+    ]
+    _seed_cache(processing, [{
+        "a": "General Blug", "b": "Omby Amby",
+        "quote": "The escort included Omby Amby, the Captain General of Ozma's army.",
+        "reason": "Title tied to named character",
+    }], entities)
+    result = _run(monkeypatch, _payload(epub, entities))
+
+    assert len(result["entities"]) == 2
+    assert "quote does not name General Blug" in capsys.readouterr().err
+
+
 def _pair(a, b):
     return [{"canonical_name": name, "type": "PERSON", "aliases": [],
              "source_ids": [f"p{i}"], "relevant": True} for i, name in enumerate((a, b))]
