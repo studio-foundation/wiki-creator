@@ -77,6 +77,7 @@ OPTIONAL_KEYS = frozenset(
         "demonyms",
         "self_introductions",
         "renamings",
+        "head_noun_types",
     }
 )
 

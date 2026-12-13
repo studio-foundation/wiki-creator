@@ -50,6 +50,52 @@
     "inside",
     "outside"
   ],
+  "head_noun_types": {
+    "EVENT": [
+      "battle",
+      "siege",
+      "war",
+      "massacre",
+      "skirmish",
+      "duel"
+    ],
+    "ORG": [
+      "council",
+      "councils",
+      "courts",
+      "guild",
+      "guilds",
+      "senate",
+      "parliament",
+      "assembly"
+    ],
+    "FACTION": [
+      "clan",
+      "clans",
+      "tribe",
+      "tribes",
+      "legion",
+      "army",
+      "armies",
+      "brotherhood",
+      "sisterhood",
+      "order"
+    ],
+    "OTHER": [
+      "crown",
+      "sword",
+      "blade",
+      "dagger",
+      "amulet",
+      "scepter",
+      "sceptre",
+      "talisman",
+      "chalice",
+      "circlet",
+      "tiara",
+      "grimoire"
+    ]
+  },
   "event_suffixes": [
     "ball",
     "festival",

@@ -58,6 +58,7 @@ from wiki_creator.canonicalize import (
     takes_definite_article,
 )
 from wiki_creator.book_search import full_text, load_chapters
+from wiki_creator.canon import series_aliases
 from wiki_creator.entity_taxonomy import resolution_types
 from wiki_creator.paths import book_paths_from_epub, book_paths_from_yaml
 from wiki_creator.registry import Registry
@@ -1233,6 +1234,7 @@ def _book_inputs(ctx: dict) -> dict:
         seed = Registry.load_seed_table(
             paths.series_registry, load_determiners(language),
             book_id=paths.processing.name, roles=role_words,
+            confirmed=series_aliases(paths.series_canon),
         )
         if seed:
             print(

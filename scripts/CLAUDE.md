@@ -314,6 +314,11 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   A shown passage giving one name as the other's ("It isn't Bill, it's Billina", "I shall
   call you 'Billina'", "my name's Bill ... made it Billina") binds the pair too (STU-2308), by the lang pack's `renamings`
   templates: the local model quoted the line naming only Bill, and no apposition form saw it.
+  `select_snippets` ranks a window around every mention span (`SPAN_WINDOW_CHARS` each
+  side, over `chapters.json`), not the three contexts extraction keeps per chapter
+  (STU-2307): Ozma of Oz's `Bill` kept three naming no one, and Dorothy renames her
+  `Billina` 354 characters past the last kept one. An artifact without spans falls back
+  to the contexts.
 
 
 - Entity status (STU-488, retrieval mechanism replaced by STU-753 then STU-2018,
@@ -1781,6 +1786,15 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   supports nothing. `Registry.seed_table()` takes both filters as arguments and
   `accumulate` passes neither, so an existing record still matches. A PERSON
   cluster holding a proper name and a bare title is named by the proper one.
+
+- A series canon confirms aliases (STU-2302): `canon.yaml`'s `aliases` maps a
+  canonical name to its other names (Eragon's `Shadeslayer`, `Argetlam`), and
+  `Registry.load_seed_table(confirmed=...)` seats them in every tome's seed after
+  both STU-2276 filters, with or without a series registry. alias-resolution folds
+  every PERSON naming a known alias of one series entity before its pairwise
+  loop, which merges one candidate per entity: a tome with two known epithets kept
+  the second as its own entity. A member joins only when it brings a known alias
+  the group lacks, so same-surface duplicates stay apart.
 
 - A bare rank is never one character (STU-2295): `extract_entities` hands each
   mention of a one-word rank (`masculine_ranks`/`feminine_ranks`, "the King") to

@@ -30,6 +30,7 @@ from wiki_creator.alias_adjudication import (
     binding_passage,
     is_shared_title,
     load_cached_merges,
+    mention_windows,
     parse_merge_verdict,
     roster_rows,
     save_merge_cache,
@@ -120,13 +121,25 @@ def judged_persons(
     return judged
 
 
-def judged_rows(persons: list[dict], mentions: dict, lang_cfg: dict) -> list[dict]:
+def judged_rows(
+    persons: list[dict], mentions: dict, lang_cfg: dict, chapters: dict[str, str]
+) -> list[dict]:
     """The roster both halves of the split key their cache on."""
     return roster_rows(
         persons,
-        {e["canonical_name"]: _gather_contexts(e, mentions) for e in persons},
+        {e["canonical_name"]: _snippet_candidates(e, mentions, chapters) for e in persons},
         lang_cfg.get("coordination_connectors", []),
     )
+
+
+def _snippet_candidates(entity: dict, mentions: dict, chapters: dict[str, str]) -> list[str]:
+    """A window around every mention, or the kept contexts on an artifact without spans."""
+    windows = [
+        window
+        for source_id in entity.get("source_ids", []) if source_id in mentions
+        for window in mention_windows(mentions[source_id].mention_spans_by_chapter, chapters)
+    ]
+    return windows or _gather_contexts(entity, mentions)
 
 
 def language_config(ctx: dict) -> dict:
@@ -411,6 +424,7 @@ def adjudicate_aliases(
     cache_path: Path,
     role_words: list[str],
     lang_cfg: dict,
+    chapters: dict[str, str],
 ) -> list[dict]:
     """Merge contextually-evidenced alias pairs, from cache or the call stage's verdict.
 
@@ -420,7 +434,7 @@ def adjudicate_aliases(
     if len(persons) < 2:
         return entities
 
-    rows = judged_rows(persons, persons_full, lang_cfg)
+    rows = judged_rows(persons, persons_full, lang_cfg, chapters)
     merges = load_cached_merges(cache_path, rows)
     if merges is None:
         if verdict_output is None:
@@ -481,6 +495,7 @@ def main() -> None:
         cache_path=paths.processing / "alias_adjudication.json",
         role_words=role_words,
         lang_cfg=lang_cfg,
+        chapters=chapter_variants(paths.processing)[0],
     )
 
     json.dump({**source, "entities": resolved}, sys.stdout, ensure_ascii=False)

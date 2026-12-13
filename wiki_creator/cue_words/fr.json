@@ -71,6 +71,49 @@
     "aux",
     "en"
   ],
+  "head_noun_types": {
+    "EVENT": [
+      "bataille",
+      "siège",
+      "guerre",
+      "massacre",
+      "escarmouche",
+      "duel"
+    ],
+    "ORG": [
+      "conseil",
+      "conseils",
+      "cours",
+      "guilde",
+      "guildes",
+      "sénat",
+      "parlement",
+      "assemblée"
+    ],
+    "FACTION": [
+      "clan",
+      "clans",
+      "tribu",
+      "tribus",
+      "légion",
+      "armée",
+      "armées",
+      "confrérie",
+      "ordre"
+    ],
+    "OTHER": [
+      "couronne",
+      "épée",
+      "lame",
+      "dague",
+      "amulette",
+      "sceptre",
+      "talisman",
+      "calice",
+      "diadème",
+      "grimoire"
+    ]
+  },
   "event_suffixes": [
     "bal",
     "festival",

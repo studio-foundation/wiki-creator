@@ -538,3 +538,45 @@ def test_a_title_merges_with_one_character_only(monkeypatch, road_book, capsys):
     assert "Polly" in _names(result)
     assert "Emperor" not in _names(result)
     assert "the title Emperor is already merged" in capsys.readouterr().err
+
+
+OZMA_CHAPTER = (
+    '"My name is Bill," said the yellow hen. "Bill! Why, that\'s a boy\'s name." '
+    + "The hen ruffled her feathers and looked about the coop for a long while. " * 5
+    + '"So Bill I\'ve always been called." "I shall call you \'Billina,\'" declared Dorothy.'
+)
+
+
+def _spanned(name, chapter, starts, contexts):
+    return {
+        **_full(name, {chapter: contexts}),
+        "mention_spans_by_chapter": {
+            chapter: [{"surface": name, "start": s, "end": s + len(name)} for s in starts]
+        },
+    }
+
+
+def test_the_roster_shows_a_mention_window_its_capped_contexts_never_reached(monkeypatch, book):
+    """Ozma of Oz: Bill's three kept contexts name no one; the renaming sits further on."""
+    epub, processing = book
+    bill = [i for i in range(len(OZMA_CHAPTER)) if OZMA_CHAPTER.startswith("Bill", i)
+            and not OZMA_CHAPTER.startswith("Billina", i)]
+    billina = OZMA_CHAPTER.index("Billina")
+    (processing / "chapters.json").write_text(
+        json.dumps({"chapters": {"C1": OZMA_CHAPTER}}), encoding="utf-8"
+    )
+    (processing / "persons_full.json").write_text(json.dumps({"persons_full": {
+        "b1": _spanned("Bill", "C1", bill[:2], ['"My name is Bill," said the yellow hen.']),
+        "b2": _spanned("Billina", "C1", [billina], ["I shall call you 'Billina.'"]),
+        "b3": _spanned("Dorothy", "C1", [OZMA_CHAPTER.index("Dorothy")], ["declared Dorothy."]),
+    }}), encoding="utf-8")
+    entities = [
+        {"canonical_name": name, "type": "PERSON", "aliases": [name], "source_ids": [sid],
+         "relevant": True}
+        for name, sid in (("Bill", "b1"), ("Billina", "b2"), ("Dorothy", "b3"))
+    ]
+
+    roster = _run(monkeypatch, _payload(epub, entities), module=pre_stage)["roster"]
+
+    bill_row = roster.split("## Bill\n")[1].split("## ")[0]
+    assert "call you 'Billina,'" in bill_row

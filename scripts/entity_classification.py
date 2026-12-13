@@ -408,6 +408,29 @@ def _keyword_hits(keywords, text: str) -> int:
     return sum(1 for kw in keywords if re.search(rf"\b{re.escape(kw)}\b", text))
 
 
+def head_noun_types(lang_cfg: Mapping) -> dict[str, str]:
+    """Flatten the pack's `head_noun_types` ({TYPE: [nouns]}) to {noun: TYPE}."""
+    return {
+        noun.lower(): entity_type
+        for entity_type, nouns in (lang_cfg.get("head_noun_types") or {}).items()
+        for noun in nouns
+    }
+
+
+def _name_head(lowered: str, connectors, determiners) -> tuple[str, int]:
+    """The head noun of a name and its token count: the word before the first
+    connector ("Battle of X" -> battle), else the last word ("Fae High Council")."""
+    tokens = [t for t in re.split(r"[\s'’]+", lowered) if t]
+    while tokens and tokens[0] in determiners:
+        tokens = tokens[1:]
+    if not tokens:
+        return "", 0
+    for i, token in enumerate(tokens[1:], start=1):
+        if token in connectors:
+            return tokens[i - 1], len(tokens)
+    return tokens[-1], len(tokens)
+
+
 def _normalize_entity_type(
     entity: dict,
     registries: Mapping[str, dict],
@@ -418,6 +441,9 @@ def _normalize_entity_type(
     person_cue_words=None,
     place_cue_words=None,
     pronouns=None,
+    head_nouns: Mapping[str, str] | None = None,
+    name_connectors=None,
+    determiners=None,
 ) -> str:
     """Deterministic type normalization for common extraction confusions."""
     _geo = geo_keywords if geo_keywords is not None else frozenset()
@@ -427,6 +453,9 @@ def _normalize_entity_type(
     _person_cue = person_cue_words if person_cue_words is not None else frozenset()
     _place_cue = place_cue_words if place_cue_words is not None else frozenset()
     _pronouns = pronouns if pronouns is not None else frozenset()
+    _heads = head_nouns or {}
+    _determiners = frozenset(d.lower() for d in (determiners or ()))
+    _connectors = frozenset(c.lower().rstrip("'’") for c in (name_connectors or ()))
 
     name = str(entity.get("canonical_name", "") or "").strip()
     if not name:
@@ -436,6 +465,20 @@ def _normalize_entity_type(
     current_type = str(entity.get("type", "OTHER") or "OTHER").upper()
 
     if lowered in _concept:
+        return "OTHER"
+
+    # A named thing's head noun says what it is, whatever the extractor
+    # guessed: "Battle of the Burning Plains" is an event even though "plains"
+    # is a landform, a "Fae High Council" is no person. A bare head ("Battle",
+    # "Crown") is a common noun, not a name, so event and object heads need a
+    # qualifier; a group head stands alone ("Courts").
+    head, n_tokens = _name_head(lowered, _connectors, _determiners)
+    head_type = _heads.get(head)
+    if head_type == "EVENT" and n_tokens >= 2:
+        return "EVENT"
+    if head_type in {"ORG", "FACTION"} and current_type in {"PERSON", "OTHER"}:
+        return head_type
+    if head_type == "OTHER" and n_tokens >= 2 and current_type == "PERSON":
         return "OTHER"
     # A landform noun in the name is a strong PLACE signal regardless of the
     # current type: "Red Desert" mis-tagged EVENT, "White Fang Mountains" a
@@ -848,6 +891,7 @@ def run_studio_mode() -> None:
     place_cue_words = frozenset(lang_cfg.get("place_cue_words", []))
     pronouns = frozenset(lang_cfg.get("pronouns", []))
     determiners = tuple(lang_cfg.get("determiners", []))
+    head_nouns = head_noun_types(lang_cfg)
 
     # Book-specific classification hints from book YAML
     classification = book_input.get("classification", {})
@@ -870,6 +914,9 @@ def run_studio_mode() -> None:
             person_cue_words=person_cue_words,
             place_cue_words=place_cue_words,
             pronouns=pronouns,
+            head_nouns=head_nouns,
+            name_connectors=lang_cfg.get("name_connectors", []),
+            determiners=determiners,
         )
 
     # Apply persisted LLM type corrections (STU-302).

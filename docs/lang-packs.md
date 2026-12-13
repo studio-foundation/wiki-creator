@@ -40,7 +40,8 @@ no error). The English fallback still exists but is **opt-in per call**: pass
 
 You should not need to read pipeline code: the tables below say what each list
 feeds. All values are plain JSON lists **except** `editorial_stance_markers`,
-which is an object of three lists.
+which is an object of three lists, and `head_noun_types`, an object of lists
+keyed by entity type.
 
 ## Required keys
 
@@ -90,6 +91,7 @@ A pack may omit these; the consumer degrades to an empty collection.
 | `feminine_ranks` | clustering, person facts | Counterpart of `masculine_ranks` (`queen`, `lady`). Also holds an unmarried woman's title (`mlle`, `miss`, `señorita`): "M. et Mlle Dufour" are not spouses. Person facts read it as female gender evidence. |
 | `geographic_keywords` | verify-entity-types | Place-type nouns (`rue`, `église`, Spanish `calle`/`plaza`) that mark a name as obviously geographic, skipping the LLM type check. Absent → the check never short-circuits. |
 | `demonyms` | extraction | Masculine singular demonyms (`prussien`, `français`); a capitalized one (or its `-s` plural) on a non-PERSON span is retyped FACTION (STU-787). For a model with no NORP label (French); absent → no retype. |
+| `head_noun_types` | classification (STU-2303) | Object `{TYPE: [nouns]}`: a name whose head noun (the word before the first `name_connectors` particle, else the last word) is listed takes that type. `EVENT` (`battle`) always wins on a name of two words or more; `ORG`/`FACTION` (`council`, `clan`) retype a PERSON or OTHER; `OTHER` (`crown`) demotes a PERSON of two words or more. Absent → no retype. |
 
 ## The required/optional split
 
