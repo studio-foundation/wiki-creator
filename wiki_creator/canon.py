@@ -51,6 +51,9 @@ class Canon:
     # the hub's own defaults (``series_hub.HUB_RECURRENCE_TIER/SHARE``) apply.
     recurrence_tier: str | None = None
     recurrence_share: float | None = None
+    # STU-2302: names a reader confirms as one entity across the series,
+    # (canonical name, its other names), seeded into every tome's resolution.
+    aliases: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
     def resolve_source(self, slug: str) -> CanonSource | None:
         """The authoritative source for book ``slug``, or None when undeclared."""
@@ -111,6 +114,25 @@ def _parse_source(raw: object, path: Path) -> CanonSource:
         book=str(raw.get("book") or Path(source_path).stem),
         authority=authority,
     )
+
+
+def _parse_aliases(raw: object, path: Path) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    if raw is None:
+        return ()
+    if not isinstance(raw, dict):
+        raise ValueError(f"canon: aliases in {path} must map a name to its other names")
+    parsed = []
+    for name, others in raw.items():
+        if not isinstance(others, list) or not all(isinstance(o, str) and o for o in others):
+            raise ValueError(f"canon: aliases of '{name}' in {path} must be a list of names")
+        parsed.append((str(name), tuple(others)))
+    return tuple(parsed)
+
+
+def series_aliases(path: Path | str) -> dict[str, tuple[str, ...]]:
+    """The confirmed aliases a series ``canon.yaml`` declares, {} without one."""
+    canon = load_canon(path)
+    return dict(canon.aliases) if canon else {}
 
 
 def load_canon(path: Path | str) -> Canon | None:
@@ -182,6 +204,7 @@ def load_canon(path: Path | str) -> Canon | None:
         recurrence_share = float(recurrence_share)
 
     return Canon(
+        aliases=_parse_aliases(block.get("aliases"), path),
         primary_source=primary_source,
         sources=sources,
         series_dir=path.parent,

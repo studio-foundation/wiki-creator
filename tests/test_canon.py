@@ -2,7 +2,7 @@
 import pytest
 import yaml
 
-from wiki_creator.canon import load_canon, resolve_book_source
+from wiki_creator.canon import load_canon, resolve_book_source, series_aliases
 from wiki_creator.studio_io import PROJECT_ROOT
 
 
@@ -253,3 +253,29 @@ def test_shipped_throne_of_glass_canon_agrees_with_its_book_yaml() -> None:
 
     book = yaml.safe_load((series / "books" / "01-throne-of-glass.yaml").read_text())
     assert canon.source_path(source) == PROJECT_ROOT / book["file_path"]
+
+
+def test_canon_aliases_are_read_per_canonical_name(tmp_path) -> None:
+    """STU-2302: a reader confirms a character's epithets once for the series."""
+    policy = _single_epub_policy() | {"aliases": {"Eragon": ["Shadeslayer", "Argetlam"]}}
+    path = _write_canon(tmp_path, policy)
+    assert series_aliases(path) == {"Eragon": ("Shadeslayer", "Argetlam")}
+
+
+def test_absent_canon_declares_no_aliases(tmp_path) -> None:
+    assert series_aliases(tmp_path / "canon.yaml") == {}
+
+
+@pytest.mark.parametrize("aliases", [["Shadeslayer"], {"Eragon": "Shadeslayer"}, {"Eragon": [""]}])
+def test_malformed_canon_aliases_raise(tmp_path, aliases) -> None:
+    path = _write_canon(tmp_path, _single_epub_policy() | {"aliases": aliases})
+    with pytest.raises(ValueError, match="aliases"):
+        load_canon(path)
+
+
+def test_shipped_inheritance_canon_confirms_the_epithets() -> None:
+    aliases = series_aliases(
+        PROJECT_ROOT / "library" / "christopher_paolini" / "inheritance" / "canon.yaml"
+    )
+    assert {"Shadeslayer", "Argetlam"} <= set(aliases["Eragon"])
+    assert "Bjartskular" in aliases["Saphira"]

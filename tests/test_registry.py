@@ -1297,6 +1297,61 @@ def test_load_seed_table_forwards_the_book_and_the_roles(tmp_path):
     assert set(table) == {"queen of ev"}
 
 
+
+# --- Confirmed series aliases (STU-2302) --------------------------------------
+
+
+def test_load_seed_table_seats_canon_aliases_without_a_series_registry(tmp_path):
+    table = Registry.load_seed_table(
+        tmp_path / "registry.json", confirmed={"Eragon": ["Argetlam"]}
+    )
+    assert table["argetlam"] is table["eragon"]
+
+
+def test_load_seed_table_joins_canon_aliases_to_the_series_record(tmp_path):
+    path = tmp_path / "registry.json"
+    series = Registry()
+    series.accumulate(_book_registry("01-eragon", [
+        {"canonical": "Eragon", "aliases": ["Shadeslayer"]},
+    ]))
+    series.save(path)
+    table = Registry.load_seed_table(
+        path, book_id="02-eldest", confirmed={"Eragon": ["Argetlam"]}
+    )
+    assert table["argetlam"] is table["shadeslayer"] is table["eragon"]
+
+
+def test_canon_name_spelled_off_the_registry_joins_its_record(tmp_path):
+    """The canon reaches the record through match_key, not only an exact
+    casefold alias, so it cannot split one character into two records."""
+    path = tmp_path / "registry.json"
+    series = Registry()
+    series.accumulate(_book_registry("01-oz", [
+        {"canonical": "Saw-Horse", "aliases": ["Wooden Horse"]},
+    ]))
+    series.save(path)
+    table = Registry.load_seed_table(
+        path, book_id="02-oz", confirmed={"Sawhorse": ["Horse of Wood"]}
+    )
+    assert table["horse of wood"] is table["wooden horse"]
+
+
+def test_canon_aliases_escape_the_own_tome_filter(tmp_path):
+    """STU-2276 keeps a tome's own past merge out of its seed; a canon alias is
+    a reader's, so the filter does not apply to it."""
+    path = tmp_path / "registry.json"
+    series = Registry()
+    series.accumulate(_book_registry("01-eragon", [
+        {"canonical": "Eragon", "aliases": ["Argetlam"]},
+    ]))
+    series.save(path)
+    assert "argetlam" not in Registry.load_seed_table(path, book_id="01-eragon")
+    table = Registry.load_seed_table(
+        path, book_id="01-eragon", confirmed={"Eragon": ["Argetlam"]}
+    )
+    assert table["argetlam"] is table["eragon"]
+
+
 # --- A re-run tome undoes its own merge (STU-2281) ---------------------------
 
 

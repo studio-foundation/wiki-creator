@@ -9,7 +9,8 @@
 # tome wins a conflicting entity_type, warning only). Byte-identical output.
 #
 # Consumed by scripts/parse_epub.py (resolves which source is read) and
-# scripts/write_registry.py (arbitrates cross-tome Registry.accumulate).
+# scripts/write_registry.py (arbitrates cross-tome Registry.accumulate);
+# `aliases` by scripts/entity_clustering.py and scripts/alias_resolution.py.
 canon:
   primary_source: epub
   sources:
@@ -48,3 +49,8 @@ canon:
     on_unresolved: flag          # flag (warn, fall back to primary) | fail (raise)
   cross_tome:
     later_tome_overrides: false
+  # Epithets the books give one character (STU-2302). Every tome reads
+  # them as that character, whether or not its own text links the two.
+  aliases:
+    Eragon: [Shadeslayer, Eragon Shadeslayer, Argetlam]
+    Saphira: [Bjartskular, Saphira Bjartskular, Brightscales]

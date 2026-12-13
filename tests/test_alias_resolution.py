@@ -1936,3 +1936,163 @@ def test_script_stdin_does_not_seed_a_tome_from_its_own_past_run(tmp_path: Path)
     )
     assert result.returncode == 0, result.stderr
     assert len(json.loads(result.stdout)["entities"]) == 2
+
+
+# --- Confirmed epithets across tomes (STU-2302) --------------------------------
+
+
+def _person(name: str, source_id: str) -> dict:
+    return {
+        "canonical_name": name,
+        "type": "PERSON",
+        "aliases": [name],
+        "source_ids": [source_id],
+        "relevant": True,
+    }
+
+
+_ERAGON_FULL = {
+    "e1": {
+        "type": "PERSON",
+        "raw_mentions": ["Eragon"],
+        "first_seen": "ch01",
+        "mention_count": 2,
+        "mentions_by_chapter": {"ch01": ["Eragon ran.", "Eragon spoke."]},
+    },
+}
+
+
+def _tome1_registry() -> "Registry":
+    """Tome 1 merged Shadeslayer into Eragon; the series registry carries it."""
+    from wiki_creator.registry import Registry
+
+    return Registry.from_dict({
+        "version": 1,
+        "entities": [{
+            "entity_id": "eragon",
+            "canonical_name": "Eragon",
+            "entity_type": "PERSON",
+            "aliases": ["Eragon", "Shadeslayer"],
+            "mentions": [
+                {"surface": "Eragon", "chapter_id": "ch01", "book_id": "01-book"},
+                {"surface": "Shadeslayer", "chapter_id": "ch09", "book_id": "01-book"},
+            ],
+            "decisions": ["d_shade"],
+            "books": ["01-book"],
+            "first_book": "01-book",
+        }],
+        "decisions": [{
+            "decision_id": "d_shade",
+            "strategy": "context_adjudication",
+            "inputs": ["eragon", "shadeslayer"],
+            "evidence": "Eragon Shadeslayer",
+            "confidence": "high",
+            "reversible": True,
+        }],
+        "warnings": [],
+    })
+
+
+def test_series_seed_folds_every_known_epithet_of_one_character():
+    """The pairwise loop merged one candidate per entity: with two known epithets
+    in a tome, the second stayed its own entity."""
+    seed = _tome1_registry().seed_table()
+    seed.update({"argetlam": seed["eragon"]})
+    entities = [
+        _person("Eragon", "e1"), _person("Shadeslayer", "e2"), _person("Argetlam", "e3"),
+    ]
+    result = resolve_aliases(entities, persons_full=_pf(_ERAGON_FULL), seed_lookup=seed)
+    assert [e["canonical_name"] for e in result["entities"]] == ["Eragon"]
+    merged = result["entities"][0]
+    assert {"Shadeslayer", "Argetlam"} <= set(merged["aliases"])
+    assert merged["alias_resolution"]["merged_from"] == ["Shadeslayer", "Argetlam"]
+    assert len(merged["alias_resolution"]["evidence"]) == 2
+    assert result["stats"]["merges_by_method"]["series_seed"] == 2
+
+
+def test_series_seed_fold_keeps_a_same_surface_duplicate_apart():
+    seed = _tome1_registry().seed_table()
+    entities = [_person("Eragon", "e1"), _person("Shadeslayer", "e2"), _person("Eragon", "e3")]
+    result = resolve_aliases(entities, persons_full=_pf(_ERAGON_FULL), seed_lookup=seed)
+    assert [e["canonical_name"] for e in result["entities"]] == ["Eragon", "Eragon"]
+
+
+def _classify_tome(tmp_path: Path, tome: str, entities: list[dict], monkeypatch) -> list[dict]:
+    """Run alias-resolution then entity-classification on ``tome`` of a series
+    whose registry and canon.yaml sit on disk; return the classified entities."""
+    import io
+    from scripts.entity_classification import run_studio_mode
+
+    series = tmp_path / "library" / "author" / "series"
+    book = series / "books" / f"{tome}.epub"
+    processing = series / "processing_output" / tome
+    processing.mkdir(parents=True, exist_ok=True)
+    for name in ("persons", "places", "orgs", "events"):
+        full = _ERAGON_FULL if name == "persons" else {}
+        (processing / f"{name}_full.json").write_text(json.dumps({f"{name}_full": full}))
+    context = f"file_path: {book}\n"
+    resolved = subprocess.run(
+        [sys.executable, "scripts/alias_resolution.py"],
+        input=json.dumps({
+            "previous_outputs": {"resolve-clusters": {"entities": entities, "narrator": None}},
+            "additional_context": context,
+        }),
+        capture_output=True,
+        text=True,
+        cwd=os.path.join(os.path.dirname(__file__), ".."),
+    )
+    assert resolved.returncode == 0, resolved.stderr
+    payload = {
+        "additional_context": context,
+        "previous_outputs": {
+            "alias-resolution": json.loads(resolved.stdout),
+            "relationship-extraction": {"entities": entities, "relationships": []},
+        },
+        "all_stage_outputs": {},
+    }
+    monkeypatch.setattr(
+        "sys.stdin", io.TextIOWrapper(io.BytesIO(json.dumps(payload).encode()), encoding="utf-8")
+    )
+    out = io.StringIO()
+    monkeypatch.setattr("sys.stdout", out)
+    run_studio_mode()
+    return json.loads(out.getvalue())["entities"]
+
+
+def _write_series(tmp_path: Path, *, registry: bool) -> None:
+    series = tmp_path / "library" / "author" / "series"
+    (series / "books").mkdir(parents=True)
+    (series / "canon.yaml").write_text(
+        "canon:\n"
+        "  primary_source: epub\n"
+        "  sources:\n"
+        "    - {id: one, type: epub, path: books/01-book.epub}\n"
+        "    - {id: two, type: epub, path: books/02-book.epub}\n"
+        "  aliases:\n"
+        "    Eragon: [Argetlam]\n",
+        encoding="utf-8",
+    )
+    if registry:
+        _tome1_registry().save(series / "registry.json")
+
+
+def test_tome2_files_confirmed_epithets_under_their_character(tmp_path: Path, monkeypatch):
+    """STU-2302: tome 1 confirmed Shadeslayer, canon.yaml confirms Argetlam;
+    tome 2 links neither to Eragon in its own text."""
+    _write_series(tmp_path, registry=True)
+    classified = _classify_tome(
+        tmp_path, "02-book",
+        [_person("Eragon", "e1"), _person("Shadeslayer", "e2"), _person("Argetlam", "e3")],
+        monkeypatch,
+    )
+    assert [e["canonical_name"] for e in classified] == ["Eragon"]
+    assert {"Shadeslayer", "Argetlam"} <= set(classified[0]["aliases"])
+
+
+def test_tome1_files_a_canon_epithet_with_no_series_registry(tmp_path: Path, monkeypatch):
+    _write_series(tmp_path, registry=False)
+    classified = _classify_tome(
+        tmp_path, "01-book", [_person("Eragon", "e1"), _person("Argetlam", "e3")], monkeypatch
+    )
+    assert [e["canonical_name"] for e in classified] == ["Eragon"]
+    assert "Argetlam" in classified[0]["aliases"]
