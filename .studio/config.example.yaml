@@ -9,10 +9,12 @@
 #
 #   export ANTHROPIC_API_KEY=sk-ant-...
 #
-# The project runs on two model tiers, each settable from a .env (see
+# The project runs on three model tiers, each settable from a .env (see
 # .env.example):
 #   - BULK  — the high-volume map fan-outs (chapter-summaries,
-#     discover/classify-relationships, wiki-pages). Driven by `defaults` below.
+#     discover/classify-relationships). Driven by `defaults` below.
+#   - PAGES — the page writer (wiki-page-item), pinned in its agent yaml via
+#     the STUDIO_PAGES env vars; claude-code unless set (STU-2321).
 #   - SMART — the verdict agents (section-filter, alias-adjudication,
 #     entity-status/affiliation/species, place-facts, person-facts, org-facts,
 #     relation-reconciliation), which pin
@@ -42,7 +44,7 @@ defaults:
   # numbers no longer describe your run. The STUDIO_BULK env vars let a .env retarget
   # it without editing this file; unset falls back to the pin.
   #
-  # The four BULK fan-out pipelines (chapter-summaries,
+  # The four fan-out pipelines (chapter-summaries,
   # discover/classify-relationships, wiki-pages) declare `batch: true` on
   # their map stage (STU-757) — Anthropic's Message Batches API bills every
   # token at 50% in exchange for up to 24h to finish. That only takes effect

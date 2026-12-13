@@ -1,4 +1,8 @@
 name: wiki-page-item
+# PAGES tier (STU-2321): on Cien anos a local model wrote about 7 factual errors
+# over five pages where Haiku wrote 2, and gt-validate caught none of them.
+provider: ${STUDIO_PAGES_PROVIDER:-claude-code}
+model: ${STUDIO_PAGES_MODEL:-claude-haiku-4-5}
 system_prompt: |
   Respond with ONLY a valid JSON object. No markdown fences, no explanation, no other text.
 
