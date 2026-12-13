@@ -27,6 +27,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from wiki_creator.canonicalize import fold_tokens
+from wiki_creator.roster import normalize
 
 SNIPPETS_PER_ENTITY = 5
 SNIPPET_CHARS = 300
@@ -169,6 +170,7 @@ def binding_passage(
     *,
     comma: bool = False,
     connectors: Iterable[str] = (),
+    renamings: Iterable[str] = (),
 ) -> str | None:
     """The shown passage that sets one side's name right against the other's.
 
@@ -183,6 +185,9 @@ def binding_passage(
     a connector closing a list a lowercase word governs ("showed Toto and Dorothy
     the Scarecrow", "showed the dog and Dorothy the Scarecrow"). No form binds
     a name followed by a possessive ("gave Polly the Emperor's crown").
+    A passage giving one name as the other's binds too (STU-2308): ``renamings``
+    are the language's templates for it ("isn't {a}, it's {b}"), ``...`` a gap of at most 120 characters, so two
+    clauses far apart in one snippet do not bind.
     """
     dets = {d.casefold() for d in determiners}
     articles = "|".join(map(re.escape, sorted(dets, key=len, reverse=True)))
@@ -230,7 +235,27 @@ def binding_passage(
         for form, join in joins.items()
     }
 
+    def slot(names: list[str]) -> str:
+        return rf"[\"']?(?<!\w)(?:{alternation([normalize(n) for n in names])})(?!\w)"
+
+    renamed = [
+        re.compile(
+            "".join(
+                slot(x if part == "{a}" else y) if part in ("{a}", "{b}")
+                else ".{0,120}?" if part.strip() == "..."
+                else re.sub(r"(?:\\ )+", r"\\s+", re.escape(part))
+                for part in re.split(r"(\{a\}|\{b\}|\s*\.\.\.\s*)", normalize(template))
+                if part
+            ),
+            re.IGNORECASE | re.DOTALL,
+        )
+        for template in renamings
+        for x, y in ((side_a, side_b), (side_b, side_a))
+    ]
+
     def binds(snippet: str) -> bool:
+        if any(pattern.search(normalize(snippet)) for pattern in renamed):
+            return True
         for form, pair in pairs.items():
             for match in pair.finditer(snippet):
                 before = snippet[: match.start()]

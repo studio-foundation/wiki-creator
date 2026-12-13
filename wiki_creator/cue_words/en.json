@@ -219,6 +219,11 @@
     "my name is",
     "call me"
   ],
+  "renamings": [
+    "isn't {a}, it's {b}",
+    "{a} is my name ... call you {b}",
+    "my name's {a} ... made it {b}"
+  ],
   "geo_keywords": [
     "kingdom",
     "country",

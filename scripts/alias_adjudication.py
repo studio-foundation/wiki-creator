@@ -238,6 +238,7 @@ def _binding_passage(
             *lang_cfg.get("coordination_connectors", []),
             *lang_cfg.get("place_prepositions", []),
         ],
+        renamings=lang_cfg.get("renamings", []),
     )
 
 

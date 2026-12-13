@@ -232,6 +232,11 @@
     "je m'appelle",
     "on m'appelle"
   ],
+  "renamings": [
+    "ce n'est pas {a}, c'est {b}",
+    "je m'appelle {a} ... vous appeler {b}",
+    "je m'appelle {a} ... t'appeler {b}"
+  ],
   "geo_keywords": [
     "royaume",
     "pays",
