@@ -35,7 +35,7 @@ from wiki_creator.spoiler_blocks import (
     gate_infobox_spoilers,
     spoiler_collapse_after,
 )
-from wiki_creator.wikilinks import unlink_missing
+from wiki_creator.wikilinks import find_dead_links, unlink_missing
 
 def _load_epub_data(paths: BookPaths) -> dict:
     """Fallback: read epub metadata directly from disk."""
@@ -114,6 +114,8 @@ def render_page(
     filename = page_filename(title) + ".wiki"
 
     if linkable is not None:
+        for dead in find_dead_links([(title, body)], linkable):
+            print(f"[wiki-export] unlinked on {dead.source}: [[{dead.target}]]", file=sys.stderr)
         body = unlink_missing(body, linkable)
 
     if entity_type in ("SYNOPSIS", "COLLATION"):
