@@ -839,11 +839,15 @@ class Registry:
             )
         for canonical, aliases in (confirmed or {}).items():
             names = [canonical, *aliases]
-            record = registry.lookup(canonical) or EntityRecord(
-                entity_id=entity_slug(canonical),
-                canonical_name=canonical,
-                entity_type="OTHER",
-                aliases=names,
+            record = (
+                table.get(registry.match_key(canonical))
+                or registry.lookup(canonical)
+                or EntityRecord(
+                    entity_id=entity_slug(canonical),
+                    canonical_name=canonical,
+                    entity_type="OTHER",
+                    aliases=names,
+                )
             )
             for name in names:
                 key = registry.match_key(name)

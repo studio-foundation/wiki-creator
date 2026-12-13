@@ -1321,6 +1321,21 @@ def test_load_seed_table_joins_canon_aliases_to_the_series_record(tmp_path):
     assert table["argetlam"] is table["shadeslayer"] is table["eragon"]
 
 
+def test_canon_name_spelled_off_the_registry_joins_its_record(tmp_path):
+    """The canon reaches the record through match_key, not only an exact
+    casefold alias, so it cannot split one character into two records."""
+    path = tmp_path / "registry.json"
+    series = Registry()
+    series.accumulate(_book_registry("01-oz", [
+        {"canonical": "Saw-Horse", "aliases": ["Wooden Horse"]},
+    ]))
+    series.save(path)
+    table = Registry.load_seed_table(
+        path, book_id="02-oz", confirmed={"Sawhorse": ["Horse of Wood"]}
+    )
+    assert table["horse of wood"] is table["wooden horse"]
+
+
 def test_canon_aliases_escape_the_own_tome_filter(tmp_path):
     """STU-2276 keeps a tome's own past merge out of its seed; a canon alias is
     a reader's, so the filter does not apply to it."""
