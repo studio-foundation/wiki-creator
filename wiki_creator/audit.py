@@ -146,8 +146,9 @@ REL_POLARITY = {
     "family": ("mother", "father", "sister", "brother", "aunt", "uncle", "cousin",
                "relative", "daughter", "son ", "parent", "spouse", "married",
                "belonging to", "niece", "nephew", "grandmother", "grandfather",
-               "mère", "père", "sœur", "frère", "tante", "oncle", "fille", "fils",
-               "neveu", "nièce", "grand-mère", "grand-père"),
+               # "père de", not "père": the bare word is also a priest's title.
+               "mère", "père de", "père d'", "sœur", "frère", "tante", "oncle",
+               "fille", "fils", "neveu", "nièce"),
 }
 
 _SIGNAL_PREFIXES = (

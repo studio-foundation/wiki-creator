@@ -264,3 +264,17 @@ def test_structured_family_rel_reads_a_french_forbidden_phrase(tmp_path):
     page = _page("Aureliano Babilonia", "", {"family": "[[Amaranta Ursula]]"})
     (r,) = audit.validate_ground_truth([page], entries, by_entity)
     assert any("STRUCTURED_REL [Aureliano Babilonia/family]" in v for v in r.violations)
+
+
+def test_priest_title_is_not_a_family_polarity_word(tmp_path):
+    entries, by_entity = _gt(tmp_path, {
+        "pere_nicanor": {"canonical_aliases_book1": ["père Nicanor"],
+                         "known_facts_book1": ["x"],
+                         "forbidden_book1": {"not_in_this_book": [
+                             "le père Nicanor exorcise Rebecca"]}},
+        "rebecca": {"canonical_aliases_book1": ["Rebecca"],
+                    "known_facts_book1": ["x"]},
+    })
+    page = _page("père Nicanor", "", {"family": "[[Rebecca]]"})
+    (r,) = audit.validate_ground_truth([page], entries, by_entity)
+    assert not any(v.startswith("STRUCTURED_REL") for v in r.violations)
