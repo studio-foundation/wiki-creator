@@ -12,6 +12,7 @@ from scripts.entity_clustering import (
     should_cluster,
     build_clusters,
     _canonical_score,
+    _single_canonical,
     extract_leading_titles,
     has_conflicting_gender_title,
     extract_surname_and_firstname,
@@ -172,6 +173,16 @@ def test_an_all_caps_heading_never_names_a_cluster_with_a_cased_spelling():
     }
     clusters, _ = build_clusters(entities, language="en")
     assert clusters[0]["canonical_candidate"] == "Murtagh"
+
+
+def test_a_possessive_s_is_not_a_name_token():
+    assert _canonical_score("Nausicaä Kraken", weight=3) > _canonical_score("Nausicaä\u200a's", weight=300)
+
+
+def test_an_unclustered_entity_is_not_named_by_its_all_caps_heading():
+    assert _single_canonical({"raw_mentions": ["MURTAGH", "Murtagh"]}, "e1") == "Murtagh"
+    assert _single_canonical({"raw_mentions": ["OZ"]}, "e1") == "OZ"
+    assert _single_canonical({"raw_mentions": []}, "e1") == "e1"
 
 
 def test_a_merged_character_takes_its_most_frequent_surface_over_a_rare_honorific():

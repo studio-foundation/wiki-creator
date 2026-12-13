@@ -201,11 +201,20 @@ def _canonical_score(
     and "Wizard" strip to one token, and raw-mention order chose between
     them), then the longest."""
     tokens = tokenize_name(mention, title_prefixes)
-    return (not mention.isupper(), len(tokens), weight, len(" ".join(tokens)))
+    # A one-letter token is a possessive's "s" ("Nausicaä 's") or an initial.
+    substantive = [t for t in tokens if len(t) > 1]
+    return (not mention.isupper(), len(substantive), weight, len(" ".join(tokens)))
 
 
-def _surface_weights(eids: list[str], entities: dict) -> dict[str, int]:
-    """Mentions behind each surface of a cluster, read off the entities carrying it."""
+def _surface_weights(eids: list[str], entities: dict, book_text: str = "") -> dict[str, int]:
+    """Mentions behind each surface of a cluster: its occurrences in the book,
+    else the mentions of the entities carrying it. The entity count credits a
+    rare surface with its entity's common one ("Nausicaä's" with "Nausicaä")."""
+    mentions = {m for eid in eids for m in entities[eid].get("raw_mentions", [])}
+    if book_text:
+        return {
+            m: len(re.findall(rf"(?<!\w){re.escape(m)}(?!\w)", book_text)) for m in mentions
+        }
     weights: dict[str, int] = defaultdict(int)
     for eid in eids:
         for mention in set(entities[eid].get("raw_mentions", [])):
@@ -217,6 +226,12 @@ def _pick_canonical(
     mentions: list[str], weights: dict[str, int], title_prefixes: frozenset[str]
 ) -> str:
     return max(mentions, key=lambda m: (_canonical_score(m, title_prefixes, weights.get(m, 0)), m))
+
+
+def _single_canonical(entity: dict, eid: str) -> str:
+    """An unclustered entity's name: its first cased surface ("MURTAGH" opens chapters)."""
+    mentions = entity.get("raw_mentions") or [eid]
+    return next((m for m in mentions if not m.isupper()), mentions[0])
 
 
 def extract_leading_titles(name: str, title_prefixes: frozenset[str] = TITLE_PREFIXES) -> frozenset[str]:
@@ -726,9 +741,7 @@ def build_clusters(
                 entity = entities[eid]
                 total_mentions += _entity_weight(entity)
 
-            canonical = _pick_canonical(
-                all_mentions, _surface_weights(members, entities), title_prefixes
-            )
+            canonical = max(all_mentions, key=lambda m: _canonical_score(m, title_prefixes))
 
             clusters_list.append({
                 "cluster_id": f"cluster_{cluster_counter:03d}",
@@ -753,6 +766,13 @@ def build_clusters(
         clusters_list, unclustered, entities, title_prefixes, masculine_titles, feminine_titles,
         couples,
     )
+    for cluster in clusters_list:
+        if cluster["type"] == "PERSON":
+            cluster["canonical_candidate"] = _pick_canonical(
+                cluster["all_mentions"],
+                _surface_weights(cluster["entity_ids"], entities, book_text),
+                title_prefixes,
+            )
     _prefer_proper_names(
         clusters_list, entities, role_words, load_determiners(language), book_text, title_prefixes
     )
@@ -787,7 +807,7 @@ def _prefer_proper_names(
         proper = [m for m in cluster["all_mentions"] if not is_title(m)]
         if proper:
             cluster["canonical_candidate"] = _pick_canonical(
-                proper, _surface_weights(cluster["entity_ids"], entities), title_prefixes
+                proper, _surface_weights(cluster["entity_ids"], entities, book_text), title_prefixes
             )
 
 
@@ -850,7 +870,7 @@ def _make_cluster(
         total_mentions += _entity_weight(entity)
 
     canonical = (
-        _pick_canonical(all_mentions, _surface_weights(eids, entities), title_prefixes)
+        max(all_mentions, key=lambda m: _canonical_score(m, title_prefixes))
         if all_mentions else eids[0]
     )
 
@@ -1178,7 +1198,7 @@ def run_live_mode(*, book_yaml: str | None = None) -> None:
         {
             "cluster_id": f"single_{eid}",
             "type": entity.get("type", "OTHER"),
-            "canonical_candidate": entity["raw_mentions"][0] if entity.get("raw_mentions") else eid,
+            "canonical_candidate": _single_canonical(entity, eid),
             "all_mentions": entity.get("raw_mentions", []),
             "entity_ids": [eid],
             "entity_count": 1,
@@ -1246,7 +1266,7 @@ def main() -> None:
         {
             "cluster_id": f"single_{eid}",
             "type": entity.get("type", "OTHER"),
-            "canonical_candidate": entity["raw_mentions"][0] if entity.get("raw_mentions") else eid,
+            "canonical_candidate": _single_canonical(entity, eid),
             "all_mentions": entity.get("raw_mentions", []),
             "entity_ids": [eid],
             "entity_count": 1,
