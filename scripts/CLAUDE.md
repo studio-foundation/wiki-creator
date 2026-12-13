@@ -312,7 +312,7 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   Bill stopped fighting", "King Dox of Foxville and King Kik-a-bray") names both sides,
   so it merged. A quote that joins them with a coordination connector now merges nothing.
   A shown passage giving one name as the other's ("It isn't Bill, it's Billina", "I shall
-  call you 'Billina'") binds the pair too (STU-2308), by the lang pack's `renamings`
+  call you 'Billina'", "my name's Bill ... made it Billina") binds the pair too (STU-2308), by the lang pack's `renamings`
   templates: the local model quoted the line naming only Bill, and no apposition form saw it.
 
 

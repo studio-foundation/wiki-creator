@@ -182,6 +182,31 @@ def test_a_passage_giving_one_name_as_the_other_binds_them():
         ) == passage
 
 
+def test_a_name_someone_else_made_into_another_binds_them():
+    passage = "\"My name's Bill, but the hens made it Billina when I hatched.\""
+    assert binding_passage(
+        ["Bill"], ["Billina"], [passage], ARTICLES,
+        connectors=CONNECTORS, renamings=RENAMINGS,
+    ) == passage
+
+
+def test_a_french_renaming_binds_the_pair():
+    renamings = load_lang_config("fr")["renamings"]
+    for passage in (
+        "« Ce n'est pas Bill, c'est Billina », dit Dorothée.",
+        "« Je m'appelle Bill, mais je vais vous appeler Billina », dit Dorothée.",
+        "« Je m'appelle Bill, et moi je vais t'appeler 'Billina'. »",
+    ):
+        assert binding_passage(
+            ["Bill"], ["Billina"], [passage], ARTICLES,
+            connectors=CONNECTORS, renamings=renamings,
+        ) == passage
+    assert binding_passage(
+        ["Bill"], ["Billina"], ["Bill et Billina marchaient."], ARTICLES,
+        connectors=CONNECTORS, renamings=renamings,
+    ) is None
+
+
 def test_a_renaming_needs_both_names():
     assert binding_passage(
         ["Garzhvog"], ["Uluthrek"], ["\"Why did Garzhvog call you Uluthrek?\""], ARTICLES,
