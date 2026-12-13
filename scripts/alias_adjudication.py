@@ -34,7 +34,7 @@ from wiki_creator.alias_adjudication import (
     save_merge_cache,
 )
 from wiki_creator.book_search import chapter_variants
-from wiki_creator.canonicalize import canonical_key, is_person_title
+from wiki_creator.canonicalize import canonical_key, is_bare_role, is_person_title
 from wiki_creator.entity_taxonomy import full_registry_files
 from wiki_creator.lang import infer_language, load_lang_config
 from wiki_creator.roster import quote_names_entity
@@ -134,21 +134,32 @@ def language_config(ctx: dict) -> dict:
     return load_lang_config(language) if language else {}
 
 
-def _unnamed_sides(quote: str, sides: dict[str, list[str]], lang_cfg: dict) -> list[str]:
+def _unnamed_sides(
+    quote: str, sides: dict[str, list[str]], lang_cfg: dict, role_words: list[str] = ()
+) -> list[str]:
     """The sides of a merge pair its quote does not name; empty when it binds them.
 
     ``sides`` maps each canonical name to its surfaces (canonical name first).
     Names also match with their leading article stripped (``The Witch`` in
     "the White Witch"). A first-person self-introduction naming one side
     ("I'm Neal") binds both: its speaker is the other side, never named.
+    A side with a proper name is named only by it: a rank it also carries
+    ("Captain General" beside "General Blug") is worn by others too (STU-2313).
     """
+    sides = {name: _proper_surfaces(surfaces, role_words, lang_cfg) for name, surfaces in sides.items()}
     if _self_introduced(quote, sides, lang_cfg):
         return []
     return [
         name for name, surfaces in sides.items()
-        if not quote_names_entity(quote, name, surfaces[1:])
+        if not quote_names_entity(quote, surfaces[0], surfaces[1:])
         and not _named(quote, surfaces, lang_cfg)
     ]
+
+
+def _proper_surfaces(surfaces: list[str], role_words: list[str], lang_cfg: dict) -> list[str]:
+    determiners = lang_cfg.get("determiners", [])
+    proper = [s for s in surfaces if not is_bare_role(s, role_words, determiners)]
+    return proper or surfaces
 
 
 def _named(quote: str, surfaces: list[str], lang_cfg: dict, intro: str = "") -> bool:
@@ -313,7 +324,7 @@ def _apply_merges(
                 file=sys.stderr,
             )
             continue
-        unnamed = _unnamed_sides(quote, sides, lang_cfg)
+        unnamed = _unnamed_sides(quote, sides, lang_cfg, role_words)
         if unnamed:
             quote = _binding_passage(
                 sides[name_a],
