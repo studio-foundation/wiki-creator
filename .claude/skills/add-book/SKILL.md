@@ -220,10 +220,12 @@ Five constraints, each learned from an observed false positive or false negative
    phrase. A wrong fact in the corpus turns a correct page into a violation. Adaptations
    and sequels contaminate memory hardest: the text says "the Hatter", not "the Mad
    Hatter".
-2. **Aliases are matched by bidirectional substring** (`a in title or title in a`).
-   Keep them short, untranslated and discriminating. When one alias contains another
-   (`Mouse` ⊂ `Dormouse`), put both entities in the **same file, shorter-binding one
-   first**, and give the shorter one a non-contained alias (`the Mouse`).
+2. **A page binds to an exact alias, then to the longest alias inside its title**,
+   then (titles of 4+ chars) to the first entity, in file order, with an alias
+   containing the title. Keep aliases short, untranslated and discriminating. When
+   one alias contains another (`Mouse` ⊂ `Dormouse`), both pages bind correctly;
+   only a bare title inside both (`Aureliano` inside two Aurelianos) falls back to
+   file order, so put the entity that bare title means first.
 3. **`forbidden` entries are discriminating phrases, not bare tokens.** The loader
    drops `len <= 4`, which is not enough: `Aren` matches `aren't`, `Bree` matches
    `breeze`. Write `Aren, Brom's ring`.
@@ -231,6 +233,10 @@ Five constraints, each learned from an observed false positive or false negative
    structured check fires only when a forbidden phrase names the page entity, the
    infobox slot target, and a polarity word (`friend`/`ally`/`enemy`/`married`/`sister`…).
    `Bill is an enemy of Alice` fires; `Bill` alone does not.
+   It fires on a correct slot too: a forbidden `X épousa Y` between two lovers who
+   never married flags the right `romance` slot. Keep a false marriage between
+   real lovers as an `identity_confusion_forbidden` phrase instead (16 such pairs
+   in *Cent ans de solitude*).
 5. **`hallucination_signals` are literal substrings, comma-free, never just the
    entity's own name.** A signal written as prose ("Any appearance of the Dodo
    outside chapter III") degrades to the character's name and fires on every page.
@@ -239,6 +245,9 @@ Then decide the corpus's own scope, and **write the omissions down**: an entity
 whose name is a bare numeral or a common word (Alice's three gardeners: Two, Five,
 Seven) must be left out — as aliases they poison the attribution lookup and silently
 suppress hits elsewhere. Omitted-with-a-reason beats a silent gap.
+A character who shares another's exact name (the second José Arcadio in *Cent ans
+de solitude*) cannot get an alias either: leave him out, and put his facts in the
+namesake's `forbidden`, so a page that merges the two is still caught.
 
 Finish with a `README.md` beside the JSONs, in the Alice shape:
 - table of file → entities, and the total count vs the book's whole named cast;

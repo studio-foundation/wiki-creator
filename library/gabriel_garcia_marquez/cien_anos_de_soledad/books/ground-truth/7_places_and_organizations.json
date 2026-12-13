@@ -1,0 +1,58 @@
+{
+  "macondo": {
+    "canonical_aliases_book1": ["Macondo"],
+    "known_facts_book1": [
+      "José Arcadio Buendia rêve en ce lieu d'une cité aux maisons dont les murs sont faits de miroirs.",
+      "La compagnie bananière s'y installe et entoure sa cité de barbelés.",
+      "La cité des miroirs doit être rasée par le vent et bannie de la mémoire des hommes quand Aureliano Babilonia achève de déchiffrer les parchemins."
+    ],
+    "known_relations_book1": {
+      "José Arcadio Buendia": "Son fondateur",
+      "compagnie bananière": "S'y installe"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Macondo, capitale de la Colombie"
+      ]
+    },
+    "hallucination_signals": ["Macondo en Colombie"],
+    "identity_confusion_forbidden": []
+  },
+  "riohacha": {
+    "canonical_aliases_book1": ["Riohacha"],
+    "known_facts_book1": [
+      "Antique cité de l'autre côté des montagnes, à l'est.",
+      "Au XVIe siècle, le corsaire Francis Drake attaque Riohacha; l'arrière-grand-mère d'Ursula, épouvantée, s'assied sur un fourneau allumé."
+    ],
+    "known_relations_book1": {
+      "Francis Drake": "L'attaque au XVIe siècle"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Riohacha fut fondée par José Arcadio Buendia"
+      ]
+    },
+    "hallucination_signals": ["Ríohacha"],
+    "identity_confusion_forbidden": []
+  },
+  "compagnie_bananiere": {
+    "canonical_aliases_book1": ["compagnie bananière"],
+    "known_facts_book1": [
+      "Mr. Jack Brown en est le surintendant.",
+      "José Arcadio le Second pousse ses travailleurs à la grève.",
+      "Plus de trois mille personnes, travailleurs, femmes et enfants, se rassemblent devant la gare; José Arcadio le Second dit qu'ils étaient au moins trois mille morts."
+    ],
+    "known_relations_book1": {
+      "Mr. Brown": "Son surintendant",
+      "José Arcadio le Second": "Mène la grève contre elle",
+      "Mauricio Babilonia": "Apprenti mécanicien dans ses ateliers"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "la compagnie bananière de Mr. Herbert"
+      ]
+    },
+    "hallucination_signals": ["United Fruit"],
+    "identity_confusion_forbidden": []
+  }
+}

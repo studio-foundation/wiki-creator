@@ -1,0 +1,176 @@
+{
+  "pietro_crespi": {
+    "canonical_aliases_book1": [
+      "Pietro Crespi"
+    ],
+    "known_facts_book1": [
+      "Spécialiste italien envoyé pour remonter et accorder le piano mécanique et apprendre à danser.",
+      "Amaranta nourrit pour lui une passion solitaire.",
+      "On le découvre dans l'arrière-boutique, les poignets tranchés avec un rasoir, les mains dans une bassine de benjoin."
+    ],
+    "known_relations_book1": {
+      "Rebecca": "Sa fiancée",
+      "Amaranta": "L'aime en silence et le repousse"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "le Français Pietro Crespi"
+      ]
+    },
+    "hallucination_signals": [
+      "Pietro Crespi fut fusillé"
+    ],
+    "identity_confusion_forbidden": [
+      "Pietro Crespi épousa Rebecca",
+      "Pietro Crespi épousa Amaranta"
+    ]
+  },
+  "apolinar_moscote": {
+    "canonical_aliases_book1": [
+      "don Apolinar Moscote",
+      "Apolinar Moscote"
+    ],
+    "known_facts_book1": [
+      "Le corrégidor, représentant de la loi envoyé par le gouvernement, arrivé en douce à Macondo.",
+      "Il présente deux de ses filles: Amparo, seize ans, et Remedios, à peine neuf ans.",
+      "Il va chercher le père Nicanor Reyna pour célébrer le mariage."
+    ],
+    "known_relations_book1": {
+      "Remedios Moscote": "Sa fille",
+      "José Arcadio Buendia": "Lui conteste son autorité sur le village"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Apolinar Moscote fut fusillé",
+        "le général Apolinar Moscote"
+      ]
+    },
+    "hallucination_signals": [
+      "Apolinar Moscote fut fusillé"
+    ],
+    "identity_confusion_forbidden": []
+  },
+  "gerineldo_marquez": {
+    "canonical_aliases_book1": [
+      "colonel Gerineldo Marquez",
+      "Gerineldo Marquez"
+    ],
+    "known_facts_book1": [
+      "Encore presque enfant, il fait sa déclaration d'amour à Amaranta, qui rit de lui.",
+      "Depuis la prison, il demande à Amaranta de lui broder une douzaine de mouchoirs.",
+      "Quand il lui redemande de l'épouser, Amaranta le repousse."
+    ],
+    "known_relations_book1": {
+      "Amaranta": "L'aime et la demande en mariage; elle le repousse",
+      "colonel Aureliano Buendia": "Son compagnon d'armes"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Gerineldo Marquez, mari d'Amaranta"
+      ]
+    },
+    "hallucination_signals": [
+      "Gerineldo Márquez"
+    ],
+    "identity_confusion_forbidden": [
+      "Gerineldo Marquez épousa Amaranta"
+    ]
+  },
+  "general_moncada": {
+    "canonical_aliases_book1": [
+      "général Moncada",
+      "Moncada",
+      "José Raquel Moncada"
+    ],
+    "known_facts_book1": [
+      "Général conservateur José Raquel Moncada, maire de Macondo depuis la fin de la guerre.",
+      "Il admire Aureliano: dommage qu'il ne soit pas conservateur.",
+      "Il est exécuté; le colonel Aureliano Buendia rend ensuite à sa veuve ses lunettes, sa médaille et sa montre."
+    ],
+    "known_relations_book1": {
+      "colonel Aureliano Buendia": "Ami et adversaire, qui le fait fusiller",
+      "Ursula": "Déjeune avec elle pendant qu'il est maire"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "général libéral José Raquel Moncada",
+        "Moncada fut gracié"
+      ]
+    },
+    "hallucination_signals": [
+      "général libéral Moncada"
+    ],
+    "identity_confusion_forbidden": []
+  },
+  "mr_brown": {
+    "canonical_aliases_book1": [
+      "Mr. Brown",
+      "Jack Brown"
+    ],
+    "known_facts_book1": [
+      "Mr. Jack Brown arrive dans un wagon plaqué d'argent accroché en queue du train jaune.",
+      "Surintendant de la compagnie bananière, né à Prattville, Alabama.",
+      "Il fait son entrée à Macondo dans la première automobile, une décapotable orange."
+    ],
+    "known_relations_book1": {
+      "compagnie bananière": "Son surintendant",
+      "colonel Aureliano Buendia": "Indigné par l'admiration servile qu'il suscite"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Mr. Brown fut tué pendant le massacre"
+      ]
+    },
+    "hallucination_signals": [
+      "United Fruit"
+    ],
+    "identity_confusion_forbidden": []
+  },
+  "pere_nicanor": {
+    "canonical_aliases_book1": [
+      "père Nicanor",
+      "Nicanor Reyna"
+    ],
+    "known_facts_book1": [
+      "Le père Nicanor Reyna célèbre au salon le mariage d'Aureliano Buendia et de Remedios Moscote.",
+      "Après une tasse de chocolat, il fait une démonstration de lévitation pour financer l'église.",
+      "Il s'oppose aux obsèques religieuses de Pietro Crespi."
+    ],
+    "known_relations_book1": {
+      "Apolinar Moscote": "L'a fait venir à Macondo"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "le père Nicanor monta au ciel"
+      ]
+    },
+    "hallucination_signals": [
+      "padre Nicanor"
+    ],
+    "identity_confusion_forbidden": []
+  },
+  "visitacion": {
+    "canonical_aliases_book1": [
+      "Visitacion"
+    ],
+    "known_facts_book1": [
+      "Indienne guajira venue au village avec son frère Cataure, fuyant une peste de l'insomnie.",
+      "Dans leur royaume millénaire, son frère et elle avaient titre de princes.",
+      "Elle reconnaît dans les yeux de Rebecca les symptômes de la peste de l'insomnie."
+    ],
+    "known_relations_book1": {
+      "Cataure": "Son frère",
+      "Ursula": "La prend à son service",
+      "Rebecca": "Elle diagnostique son insomnie"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Visitacion épousa Cataure"
+      ]
+    },
+    "hallucination_signals": [
+      "Visitación"
+    ],
+    "identity_confusion_forbidden": []
+  }
+}

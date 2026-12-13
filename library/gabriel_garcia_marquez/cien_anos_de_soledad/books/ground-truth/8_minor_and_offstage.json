@@ -1,0 +1,67 @@
+{
+  "_note": "Names spoken about but never on stage (Francis Drake, Nostradamus, the emperor Augustus), plus minor on-stage figures a wiki may inflate.",
+  "francis_drake": {
+    "canonical_aliases_book1": ["Francis Drake"],
+    "known_facts_book1": [
+      "Corsaire qui attaque Riohacha au XVIe siècle; il n'apparaît jamais à Macondo.",
+      "Selon le premier Aureliano Buendia, il chassait les caïmans à coups de canon pour les rapporter à la reine Isabelle."
+    ],
+    "known_relations_book1": {
+      "Riohacha": "L'attaque"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Francis Drake débarqua à Macondo"
+      ]
+    },
+    "hallucination_signals": ["Francis Drake arriva à Macondo"],
+    "identity_confusion_forbidden": []
+  },
+  "cataure": {
+    "canonical_aliases_book1": ["Cataure"],
+    "known_facts_book1": [
+      "Indien, frère de Visitacion, qui quitte la maison en fuyant la peste de l'insomnie.",
+      "Il revient des années plus tard pour l'enterrement du roi."
+    ],
+    "known_relations_book1": {
+      "Visitacion": "Sa sœur"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Cataure épousa Visitacion"
+      ]
+    },
+    "hallucination_signals": ["Cataure Buendia"],
+    "identity_confusion_forbidden": []
+  },
+  "nostradamus": {
+    "canonical_aliases_book1": ["Nostradamus"],
+    "known_facts_book1": [
+      "Melquiades dit détenir les clefs de Nostradamus; il n'est jamais un personnage."
+    ],
+    "known_relations_book1": {},
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Nostradamus visita Macondo"
+      ]
+    },
+    "hallucination_signals": ["Nostradamus arriva"],
+    "identity_confusion_forbidden": []
+  },
+  "mr_herbert": {
+    "canonical_aliases_book1": ["Mr. Herbert"],
+    "known_facts_book1": [
+      "Il déjeune à la maison et goûte un régime de bananes; on le voit ensuite chasser les papillons avec un filet."
+    ],
+    "known_relations_book1": {
+      "Aureliano le Second": "L'invite à déjeuner"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Mr. Herbert, surintendant de la compagnie"
+      ]
+    },
+    "hallucination_signals": ["Mr. Herbert Brown"],
+    "identity_confusion_forbidden": []
+  }
+}

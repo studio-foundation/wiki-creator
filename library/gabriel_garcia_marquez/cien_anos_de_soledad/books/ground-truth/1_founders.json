@@ -1,0 +1,114 @@
+{
+  "jose_arcadio_buendia": {
+    "canonical_aliases_book1": [
+      "José Arcadio Buendia"
+    ],
+    "known_facts_book1": [
+      "Fondateur du village de Macondo avec Ursula Iguaran, sa femme et sa cousine.",
+      "Tue Prudencio Aguilar d'un coup de lance à travers la gorge.",
+      "Hanté par le fantôme de Prudencio Aguilar, il quitte son village et traverse la sierra.",
+      "Obsédé par les inventions apportées par les gitans et par Melquiades (aimants, alchimie).",
+      "Pris de folie, il est ligoté au châtaignier du patio où il reste attaché pendant des années.",
+      "À sa mort, une pluie de minuscules fleurs jaunes tombe toute la nuit sur le village."
+    ],
+    "known_relations_book1": {
+      "Ursula": "Sa femme et sa cousine",
+      "José Arcadio": "Son fils aîné",
+      "colonel Aureliano Buendia": "Son second fils",
+      "Amaranta": "Sa fille",
+      "Prudencio Aguilar": "L'homme qu'il a tué, dont le fantôme le hante",
+      "Melquiades": "Le gitan qui lui apporte les inventions"
+    },
+    "forbidden_book1": {
+      "identity_merge": [
+        "José Arcadio Buendia mourut fusillé",
+        "José Arcadio Buendia épousa Rebecca"
+      ]
+    },
+    "hallucination_signals": [
+      "José Arcadio Buendía"
+    ],
+    "identity_confusion_forbidden": [
+      "fils de José Arcadio le Second"
+    ]
+  },
+  "ursula": {
+    "canonical_aliases_book1": [
+      "Ursula Iguaran",
+      "Ursula"
+    ],
+    "known_facts_book1": [
+      "Femme et cousine de José Arcadio Buendia, cofondatrice de Macondo.",
+      "Elle craint que l'union entre cousins donne un enfant avec une queue de cochon.",
+      "Elle vend des petits animaux en caramel.",
+      "Devenue presque aveugle, elle cache sa cécité grâce à sa connaissance de la maison.",
+      "Elle enterre une fortune dont elle seule connaît l'emplacement."
+    ],
+    "known_relations_book1": {
+      "José Arcadio Buendia": "Son mari et cousin",
+      "José Arcadio": "Son fils aîné",
+      "colonel Aureliano Buendia": "Son fils",
+      "Amaranta": "Sa fille",
+      "Rebecca": "Orpheline recueillie et élevée comme sa fille"
+    },
+    "forbidden_book1": {
+      "identity_merge": [
+        "Ursula Iguaran partit pour Bruxelles",
+        "Ursula Iguaran épousa Gaston"
+      ]
+    },
+    "hallucination_signals": [
+      "Úrsula",
+      "Iguarán"
+    ],
+    "identity_confusion_forbidden": [
+      "Ursula revint d'Europe"
+    ]
+  },
+  "melquiades": {
+    "canonical_aliases_book1": [
+      "Melquiades"
+    ],
+    "known_facts_book1": [
+      "Gitan qui apporte à Macondo les aimants, la loupe et d'autres inventions.",
+      "On annonce qu'il a succombé aux fièvres dans les dunes de Singapour, mais il revient.",
+      "Il écrit des parchemins qui annoncent l'histoire de la famille, rédigés en sanscrit.",
+      "Il apparaît encore dans sa chambre, après sa mort, à Aureliano qui déchiffre ses manuscrits."
+    ],
+    "known_relations_book1": {
+      "José Arcadio Buendia": "Son ami, à qui il apporte les inventions",
+      "Aureliano Babilonia": "Celui qui finit de déchiffrer ses parchemins"
+    },
+    "forbidden_book1": {
+      "outside_canon": [
+        "Melquiades épousa",
+        "Melquiades était le père"
+      ]
+    },
+    "hallucination_signals": [
+      "Melquíades"
+    ],
+    "identity_confusion_forbidden": []
+  },
+  "prudencio_aguilar": {
+    "canonical_aliases_book1": [
+      "Prudencio Aguilar"
+    ],
+    "known_facts_book1": [
+      "Tué par José Arcadio Buendia d'un coup de lance à travers la gorge après un combat de coqs.",
+      "Son fantôme hante José Arcadio Buendia, qui finit par quitter l'ancien village.",
+      "Il revient, vieilli, rendre visite à José Arcadio Buendia : les morts vieillissent eux aussi."
+    ],
+    "known_relations_book1": {
+      "José Arcadio Buendia": "Son meurtrier, qu'il hante"
+    },
+    "forbidden_book1": {
+      "outside_canon": [
+        "Prudencio Aguilar survécut",
+        "Prudencio Aguilar fonda Macondo"
+      ]
+    },
+    "hallucination_signals": [],
+    "identity_confusion_forbidden": []
+  }
+}

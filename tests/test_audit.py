@@ -215,3 +215,66 @@ def test_provider_mix_env_interpolation(tmp_path):
     mix = audit.provider_mix(tmp_path, env={"STUDIO_SMART_MODEL": "claude-sonnet-5"})
     assert mix["defaults"] == {"provider": "claude-code", "model": "claude-haiku-4-5"}
     assert mix["section-filter"]["model"] == "claude-sonnet-5"
+
+
+def test_homonym_family_binds_each_page_to_its_most_specific_entry(tmp_path):
+    entries, by_entity = _gt(tmp_path, {
+        "son": {"canonical_aliases_book1": ["José Arcadio"],
+                "known_facts_book1": ["x"],
+                "hallucination_signals": ["son signal"]},
+        "patriarch": {"canonical_aliases_book1": ["José Arcadio Buendia"],
+                      "known_facts_book1": ["x"],
+                      "hallucination_signals": ["patriarch signal"]},
+        "second": {"canonical_aliases_book1": ["José Arcadio le Second"],
+                   "known_facts_book1": ["x"]},
+    })
+    pages = [_page("José Arcadio Buendia", "patriarch signal"),
+             _page("José Arcadio le Second"),
+             _page("José Arcadio", "son signal")]
+    r_pat, r_sec, r_son = audit.validate_ground_truth(pages, entries, by_entity)
+    assert (r_pat.entity, r_sec.entity, r_son.entity) == (
+        "José Arcadio Buendia", "José Arcadio le Second", "José Arcadio")
+    assert r_pat.violations and r_son.violations
+
+
+def test_forbidden_term_attributed_to_the_longer_homonym(tmp_path):
+    entries, by_entity = _gt(tmp_path, {
+        "ursula": {"canonical_aliases_book1": ["Ursula"],
+                   "known_facts_book1": ["x"],
+                   "forbidden_book1": {"not_in_this_book": ["went to Brussels"]}},
+        "amaranta_ursula": {"canonical_aliases_book1": ["Amaranta Ursula"],
+                            "known_facts_book1": ["x"]},
+    })
+    page = _page("Ursula", "Her great-granddaughter Amaranta Ursula went to Brussels.")
+    (r,) = audit.validate_ground_truth([page], entries, by_entity)
+    assert not r.violations
+
+
+def test_structured_family_rel_reads_a_french_forbidden_phrase(tmp_path):
+    entries, by_entity = _gt(tmp_path, {
+        "aureliano_babilonia": {
+            "canonical_aliases_book1": ["Aureliano Babilonia"],
+            "known_facts_book1": ["x"],
+            "forbidden_book1": {"wrong_parent": [
+                "Amaranta Ursula est la mère d'Aureliano Babilonia"]},
+        },
+        "amaranta_ursula": {"canonical_aliases_book1": ["Amaranta Ursula"],
+                            "known_facts_book1": ["x"]},
+    })
+    page = _page("Aureliano Babilonia", "", {"family": "[[Amaranta Ursula]]"})
+    (r,) = audit.validate_ground_truth([page], entries, by_entity)
+    assert any("STRUCTURED_REL [Aureliano Babilonia/family]" in v for v in r.violations)
+
+
+def test_priest_title_is_not_a_family_polarity_word(tmp_path):
+    entries, by_entity = _gt(tmp_path, {
+        "pere_nicanor": {"canonical_aliases_book1": ["père Nicanor"],
+                         "known_facts_book1": ["x"],
+                         "forbidden_book1": {"not_in_this_book": [
+                             "le père Nicanor exorcise Rebecca"]}},
+        "rebecca": {"canonical_aliases_book1": ["Rebecca"],
+                    "known_facts_book1": ["x"]},
+    })
+    page = _page("père Nicanor", "", {"family": "[[Rebecca]]"})
+    (r,) = audit.validate_ground_truth([page], entries, by_entity)
+    assert not any(v.startswith("STRUCTURED_REL") for v in r.violations)

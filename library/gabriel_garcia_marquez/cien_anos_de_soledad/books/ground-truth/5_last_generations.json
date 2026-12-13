@@ -1,0 +1,174 @@
+{
+  "meme": {
+    "canonical_aliases_book1": [
+      "Meme",
+      "Renata-Remedios"
+    ],
+    "known_facts_book1": [
+      "Fille d'Aureliano le Second et de Fernanda del Carpio, baptisée Renata-Remedios; la famille l'appelle Meme, diminutif de Remedios.",
+      "Elle se donne à Mauricio Babilonia, que précèdent toujours des papillons jaunes.",
+      "Après le coup de feu contre Mauricio Babilonia, Fernanda la conduit au couvent; elle reste muette.",
+      "Son fils, né au couvent, est amené à la maison par une religieuse."
+    ],
+    "known_relations_book1": {
+      "Fernanda del Carpio": "Sa mère, qui l'enferme puis la conduit au couvent",
+      "Aureliano le Second": "Son père",
+      "Mauricio Babilonia": "Son amant",
+      "Aureliano Babilonia": "Son fils",
+      "Amaranta Ursula": "Sa petite sœur"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Meme mourut en couches"
+      ]
+    },
+    "hallucination_signals": [
+      "Renata Remedios Buendía",
+      "papillons blancs"
+    ],
+    "identity_confusion_forbidden": [
+      "Meme monta au ciel",
+      "Meme fut proclamée reine",
+      "Meme épousa Mauricio Babilonia"
+    ]
+  },
+  "mauricio_babilonia": {
+    "canonical_aliases_book1": [
+      "Mauricio Babilonia"
+    ],
+    "known_facts_book1": [
+      "Né et élevé à Macondo, apprenti mécanicien dans les ateliers de la compagnie bananière.",
+      "Des papillons jaunes précèdent chacune de ses apparitions.",
+      "La garde l'abat alors qu'il soulève les tuiles des bains où l'attend Meme; un projectile dans la colonne vertébrale le cloue au lit pour le restant de ses jours.",
+      "Il meurt de vieillesse, solitaire, mis au ban comme voleur de poules."
+    ],
+    "known_relations_book1": {
+      "Meme": "Son amante",
+      "Aureliano Babilonia": "Son fils",
+      "Fernanda del Carpio": "La mère de Meme, qui fait poster la garde"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Mauricio Babilonia mourut sur le coup"
+      ]
+    },
+    "hallucination_signals": [
+      "papillons blancs",
+      "Mauricio Babilonia fut fusillé"
+    ],
+    "identity_confusion_forbidden": [
+      "Mauricio Babilonia épousa Meme"
+    ]
+  },
+  "amaranta_ursula": {
+    "canonical_aliases_book1": [
+      "Amaranta Ursula"
+    ],
+    "known_facts_book1": [
+      "Dernière fille d'Aureliano le Second et de Fernanda del Carpio, petite sœur de Meme.",
+      "Aureliano le Second organise des loteries pour l'envoyer étudier à Bruxelles; elle y part.",
+      "Elle revient à Macondo avec son mari Gaston.",
+      "Elle meurt en perdant tout son sang après avoir mis au monde l'enfant d'Aureliano."
+    ],
+    "known_relations_book1": {
+      "Gaston": "Son mari",
+      "Aureliano Babilonia": "Son neveu et son amant; il la croyait sa sœur",
+      "Meme": "Sa sœur aînée",
+      "Fernanda del Carpio": "Sa mère",
+      "Aureliano le Second": "Son père"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Amaranta Ursula mourut à Bruxelles"
+      ]
+    },
+    "hallucination_signals": [
+      "Amaranta Úrsula",
+      "Amaranta Ursula Buendía"
+    ],
+    "identity_confusion_forbidden": [
+      "sœur d'Aureliano Babilonia",
+      "Amaranta Ursula refusa Pietro Crespi",
+      "Amaranta Ursula épousa Aureliano Babilonia"
+    ]
+  },
+  "aureliano_babilonia": {
+    "canonical_aliases_book1": [
+      "Aureliano Babilonia"
+    ],
+    "known_facts_book1": [
+      "Fils de Meme et de Mauricio Babilonia, amené à la maison deux mois après sa naissance; Fernanda le tient caché dans l'ancien atelier du colonel.",
+      "Il apprend le sanscrit et finit par déchiffrer les parchemins de Melquiades.",
+      "Il découvre qu'Amaranta Ursula n'est pas sa sœur mais sa tante.",
+      "La cité des miroirs doit être rasée par le vent à l'instant où il achève de déchiffrer les parchemins."
+    ],
+    "known_relations_book1": {
+      "Meme": "Sa mère",
+      "Mauricio Babilonia": "Son père",
+      "Amaranta Ursula": "Sa tante et son amante",
+      "Nigromanta": "Son amante avant le retour d'Amaranta Ursula",
+      "Melquiades": "Lui apparaît dans la chambre et le met sur la voie du sanscrit",
+      "Fernanda del Carpio": "Sa grand-mère, qui le cache"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Aureliano Babilonia est le fils de Fernanda del Carpio"
+      ]
+    },
+    "hallucination_signals": [
+      "Aureliano Babilonia Buendía"
+    ],
+    "identity_confusion_forbidden": [
+      "trente-deux soulèvements",
+      "peloton d'exécution",
+      "dix-sept fils",
+      "Aureliano Babilonia épousa Amaranta Ursula"
+    ]
+  },
+  "gaston": {
+    "canonical_aliases_book1": [
+      "Gaston"
+    ],
+    "known_facts_book1": [
+      "Mari d'Amaranta Ursula, qui l'emmène vivre à Macondo.",
+      "Il attend l'arrivée d'un aéroplane expédié par bateau en pièces détachées.",
+      "Lassé d'attendre l'aéroplane, il s'en retourne à Bruxelles."
+    ],
+    "known_relations_book1": {
+      "Amaranta Ursula": "Son épouse",
+      "Aureliano Babilonia": "Le neveu de sa femme, qui vit dans la maison"
+    },
+    "forbidden_book1": {
+      "not_in_this_book": [
+        "Gaston mourut à Macondo"
+      ]
+    },
+    "hallucination_signals": [
+      "Gaston Buendia",
+      "Gaston Buendía"
+    ],
+    "identity_confusion_forbidden": [
+      "Gaston, père de l'enfant d'Amaranta Ursula"
+    ]
+  },
+  "nigromanta": {
+    "canonical_aliases_book1": [
+      "Nigromanta"
+    ],
+    "known_facts_book1": [
+      "Arrière-petite-fille d'un vieil homme qui partage avec Aureliano le bouillon de têtes de coq.",
+      "Elle prépare pour Aureliano des soupes au pourpier parfumées à la menthe.",
+      "Elle devient l'amante d'Aureliano puis se fait payer ses services."
+    ],
+    "known_relations_book1": {
+      "Aureliano Babilonia": "Son amant"
+    },
+    "forbidden_book1": {},
+    "hallucination_signals": [
+      "Nigromanta Buendia"
+    ],
+    "identity_confusion_forbidden": [
+      "Nigromanta épousa Aureliano Babilonia"
+    ]
+  }
+}
