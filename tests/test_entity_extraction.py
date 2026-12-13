@@ -1569,6 +1569,13 @@ def test_a_place_with_one_per_label_stays_a_place():
     assert _labeled_types(content, labels)["Riohacha"] == "PLACE"
 
 
+def test_a_per_label_after_a_place_preposition_does_not_read_as_a_person():
+    """Voyage au centre de la Terre: fr_core_news_lg labels 'arrivée à Stapi' PER."""
+    content = "Le village de Stapi dormait. On arriva à Stapi. Il resta à Stapi. Il quitta Stapi."
+    labels = [("Stapi", "LOC"), ("Stapi", "PER"), ("Stapi", "PER"), ("Stapi", "PER")]
+    assert _labeled_types(content, labels) == {"Stapi": "PLACE"}
+
+
 def test_a_hyphenated_epithet_on_a_person_name_is_a_person():
     """STU-2319: 'Remedios-la-belle', mostly labeled LOC, is Remedios's epithet."""
     content = (

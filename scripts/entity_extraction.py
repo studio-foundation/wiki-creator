@@ -570,14 +570,20 @@ def _follows_surname_title(span, cue_words: dict[str, frozenset[str]] | None) ->
 
 def _reads_person(span, cue_words: dict[str, frozenset[str]] | None) -> bool:
     """
-    True when one mention says its name is a person's: the model labeled it
-    one, a surname title precedes it (STU-780), or a preposition only a person
-    takes does ("chez Petra Cotes", STU-2319).
+    True when one mention says its name is a person's (STU-2319): a surname
+    title precedes it (STU-780), a preposition only a person takes does ("chez
+    Petra Cotes"), or the model labeled it one outside a place preposition. On
+    a name it never saw, fr_core_news_lg labels "arrivée à Stapi" PER; "de"
+    also joins a name ("le frère de Visitacion"), so it does not count as one.
     """
-    if LABEL_TO_TYPE.get(span.label_) == "PERSON" or _follows_surname_title(span, cue_words):
+    if _follows_surname_title(span, cue_words):
         return True
-    prepositions = (cue_words or {}).get("person_prepositions")
-    return bool(prepositions) and span.start > 0 and span.doc[span.start - 1].lower_ in prepositions
+    cue_words = cue_words or {}
+    prev = span.doc[span.start - 1].lower_ if span.start > 0 else ""
+    if prev in cue_words.get("person_prepositions", ()):
+        return True
+    place_only = cue_words.get("place_prepositions", frozenset()) - cue_words.get("name_connectors", frozenset())
+    return LABEL_TO_TYPE.get(span.label_) == "PERSON" and prev not in place_only
 
 
 def _is_person_epithet(entity: dict, registry: dict) -> bool:
