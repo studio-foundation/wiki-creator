@@ -160,11 +160,33 @@ def test_build_clusters_sempere_all_in_one():
 
 
 def test_canonical_score_prefers_cased_over_all_caps():
-    """STU-701: at equal tokens/length, a cased form outranks an ALL-CAPS one."""
+    """STU-701: a cased form outranks an ALL-CAPS one."""
     assert _canonical_score("Dorothy") > _canonical_score("DOROTHY")
     assert _canonical_score("Land of Oz") > _canonical_score("LAND OF OZ")
-    # No cased tie → the all-caps form is not penalized away.
-    assert _canonical_score("DOROTHY")[:2] == _canonical_score("Dorothy")[:2]
+
+
+def test_an_all_caps_heading_never_names_a_cluster_with_a_cased_spelling():
+    entities = {
+        "e1": {"type": "PERSON", "raw_mentions": ["MURTAGH"], "first_seen": "ch01", "mention_count": 400},
+        "e2": {"type": "PERSON", "raw_mentions": ["Murtagh"], "first_seen": "ch01", "mention_count": 78},
+    }
+    clusters, _ = build_clusters(entities, language="en")
+    assert clusters[0]["canonical_candidate"] == "Murtagh"
+
+
+def test_a_merged_character_takes_its_most_frequent_surface_over_a_rare_honorific():
+    """STU-2300: Oz tome 04 published the Wizard as "Mr. Wizard"."""
+    entities = {
+        "e1": {"type": "PERSON", "raw_mentions": ["THE WIZARD", "The Wizard"], "first_seen": "ch01", "mention_count": 9},
+        "e2": {"type": "PERSON", "raw_mentions": ["Mr. Wizard"], "first_seen": "ch05", "mention_count": 6},
+        "e3": {"type": "PERSON", "raw_mentions": ["Wizard"], "first_seen": "ch02", "mention_count": 144},
+    }
+    clusters, _ = build_clusters(
+        entities, language="en",
+        book_text="The Wizard bowed. \"Thank you, Mr. Wizard,\" said Dorothy, and the Wizard smiled.",
+    )
+    assert len(clusters) == 1
+    assert clusters[0]["canonical_candidate"] == "Wizard"
 
 
 def test_build_clusters_canonical_is_not_all_caps():

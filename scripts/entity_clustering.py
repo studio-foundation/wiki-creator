@@ -190,17 +190,33 @@ def tokenize_name(name: str, title_prefixes: frozenset[str] = TITLE_PREFIXES) ->
     return canonical_tokens(name, title_prefixes)
 
 
-def _canonical_score(mention: str, title_prefixes: frozenset[str] = TITLE_PREFIXES) -> tuple[int, int, bool]:
+def _canonical_score(
+    mention: str, title_prefixes: frozenset[str] = TITLE_PREFIXES, weight: int = 0
+) -> tuple[bool, int, int, int]:
     """Rank a surface form for use as the cluster's canonical name.
 
-    Most substantive tokens wins, then longest ("David Martín" > "Monsieur
-    Martín"). The trailing flag breaks a tie against an ALL-CAPS surface form
-    (STU-701): a small-caps chapter opener yields "DOROTHY" beside "Dorothy",
-    both scoring identically until here, and ``max`` would otherwise keep
-    whichever the raw-mention order put first — printing DOROTHY as the page
-    title. An all-caps form is preferred only when no cased variant ties it."""
+    A cased form beats an ALL-CAPS one (STU-701: a small-caps chapter opener
+    yields "DOROTHY" beside "Dorothy"). Then most substantive tokens wins
+    ("Pedro Vidal" > "Vidal"), then the most mentioned (STU-2300: "Mr. Wizard"
+    and "Wizard" strip to one token, and raw-mention order chose between
+    them), then the longest."""
     tokens = tokenize_name(mention, title_prefixes)
-    return (len(tokens), len(" ".join(tokens)), not mention.isupper())
+    return (not mention.isupper(), len(tokens), weight, len(" ".join(tokens)))
+
+
+def _surface_weights(eids: list[str], entities: dict) -> dict[str, int]:
+    """Mentions behind each surface of a cluster, read off the entities carrying it."""
+    weights: dict[str, int] = defaultdict(int)
+    for eid in eids:
+        for mention in set(entities[eid].get("raw_mentions", [])):
+            weights[mention] += _entity_weight(entities[eid])
+    return weights
+
+
+def _pick_canonical(
+    mentions: list[str], weights: dict[str, int], title_prefixes: frozenset[str]
+) -> str:
+    return max(mentions, key=lambda m: (_canonical_score(m, title_prefixes, weights.get(m, 0)), m))
 
 
 def extract_leading_titles(name: str, title_prefixes: frozenset[str] = TITLE_PREFIXES) -> frozenset[str]:
@@ -710,7 +726,9 @@ def build_clusters(
                 entity = entities[eid]
                 total_mentions += _entity_weight(entity)
 
-            canonical = max(all_mentions, key=lambda m: _canonical_score(m, title_prefixes))
+            canonical = _pick_canonical(
+                all_mentions, _surface_weights(members, entities), title_prefixes
+            )
 
             clusters_list.append({
                 "cluster_id": f"cluster_{cluster_counter:03d}",
@@ -736,7 +754,7 @@ def build_clusters(
         couples,
     )
     _prefer_proper_names(
-        clusters_list, role_words, load_determiners(language), book_text, title_prefixes
+        clusters_list, entities, role_words, load_determiners(language), book_text, title_prefixes
     )
     clusters_list.sort(key=lambda c: c["total_mentions"], reverse=True)
     return clusters_list, unclustered
@@ -744,6 +762,7 @@ def build_clusters(
 
 def _prefer_proper_names(
     clusters: list[dict],
+    entities: dict,
     role_words: frozenset[str],
     determiners: tuple[str, ...],
     book_text: str,
@@ -758,7 +777,8 @@ def _prefer_proper_names(
             return True
         # One word only: "Dodger" inside "the Artful Dodger" follows no "the", so
         # testing both would demote the fuller name and keep the bare noun.
-        tokens = canonical_tokens(name, determiners)
+        # An honorific is no proper name: "Mr. Wizard" is the Wizard (STU-2300).
+        tokens = canonical_tokens(name, title_prefixes)
         return len(tokens) == 1 and takes_definite_article(tokens[0], text)
 
     for cluster in clusters:
@@ -766,8 +786,8 @@ def _prefer_proper_names(
             continue
         proper = [m for m in cluster["all_mentions"] if not is_title(m)]
         if proper:
-            cluster["canonical_candidate"] = max(
-                proper, key=lambda m: (_canonical_score(m, title_prefixes), m)
+            cluster["canonical_candidate"] = _pick_canonical(
+                proper, _surface_weights(cluster["entity_ids"], entities), title_prefixes
             )
 
 
@@ -830,7 +850,7 @@ def _make_cluster(
         total_mentions += _entity_weight(entity)
 
     canonical = (
-        max(all_mentions, key=lambda m: _canonical_score(m, title_prefixes))
+        _pick_canonical(all_mentions, _surface_weights(eids, entities), title_prefixes)
         if all_mentions else eids[0]
     )
 

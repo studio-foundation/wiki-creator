@@ -57,7 +57,7 @@
    "relevant": true
   },
   {
-   "canonical_name": "Captain Elias Thorn",
+   "canonical_name": "Elias Thorn",
    "type": "PERSON",
    "aliases": [
     "Captain Elias Thorn",
@@ -72,7 +72,7 @@
  ],
  "relationships": [
   {
-   "entity_a": "Captain Elias Thorn",
+   "entity_a": "Elias Thorn",
    "entity_b": "Mira Vale",
    "cooccurrence_count": 24,
    "chapters": [
