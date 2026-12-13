@@ -15,6 +15,7 @@ import json
 import re
 import sys
 import unicodedata
+from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -111,6 +112,10 @@ class EntityRecord:
     # STU-716: every mention is inside another character's reported speech.
     # A name nobody has seen act asserts no relationships.
     offstage: bool = False
+    # STU-2314: the type each tome last gave the entity, so a re-run tome can
+    # correct its own vote. A tome missing here votes the record's type; an
+    # empty type is a re-run tome that no longer holds the entity, and abstains.
+    book_types: dict[str, str] = field(default_factory=dict)
 
 
 def normalize_name(text: str) -> str:
@@ -312,7 +317,8 @@ class Registry:
         ``self`` is the series registry (tomes 1..N-1), ``book`` the registry
         written for tome N. ``later_tome_overrides`` is the series canon's
         ``cross_tome`` policy (STU-512): when set, tome N's ``entity_type`` wins
-        a cross-tome disagreement instead of the earlier tome's. Guarantees:
+        a tie between tomes instead of the earlier type; the majority of the
+        tomes' latest types wins otherwise (STU-2314). Guarantees:
 
         * entity_id **stability** — a book entity whose aliases match an
           existing series entity (``match_key`` comparison, STU-742) keeps the
@@ -375,6 +381,7 @@ class Registry:
         self._warn_pre_split_records(_warn)
         order = {id(record): i for i, record in enumerate(self.entities)}
         used_entity_ids = {record.entity_id for record in self.entities}
+        touched: set[int] = set()
 
         for incoming in book.entities:
             matches: list[EntityRecord] = []
@@ -405,6 +412,7 @@ class Registry:
                     target, incoming, incoming_books, by_key,
                     owners_casefold, delta, _warn, later_tome_overrides,
                 )
+                touched.add(id(target))
                 delta["matched"].append(
                     {"book_entity_id": incoming.entity_id, "series_entity_id": target.entity_id}
                 )
@@ -449,8 +457,10 @@ class Registry:
                 books=list(incoming.books),
                 first_book=incoming.first_book,
                 offstage=incoming.offstage,
+                book_types={b: incoming.entity_type for b in incoming.books},
             )
             self.entities.append(record)
+            touched.add(id(record))
             order[id(record)] = len(self.entities) - 1
             for alias in record.aliases:
                 key = self.match_key(alias)
@@ -460,6 +470,12 @@ class Registry:
             delta["added"].append(
                 {"book_entity_id": incoming.entity_id, "series_entity_id": entity_id}
             )
+
+        for record in self.entities:
+            if id(record) not in touched:
+                for b in incoming_books:
+                    if b in record.books:
+                        record.book_types[b] = ""
 
         return delta
 
@@ -556,19 +572,31 @@ class Registry:
     ) -> None:
         """Union one matched book record into its series record (accumulate helper)."""
         book_label = ", ".join(incoming.books) or "unknown book"
-        if incoming.entity_type != target.entity_type:
-            if later_tome_overrides:
-                warn(
-                    f"series accumulation: entity_type of '{target.entity_id}' overridden "
-                    f"to '{incoming.entity_type}' by book '{book_label}' "
-                    f"(was '{target.entity_type}')"
-                )
-                target.entity_type = incoming.entity_type
-            else:
-                warn(
-                    f"series accumulation: kept entity_type '{target.entity_type}' for "
-                    f"'{target.entity_id}' (book '{book_label}' says '{incoming.entity_type}')"
-                )
+        for b in incoming.books:
+            target.book_types[b] = incoming.entity_type
+        votes = Counter(
+            vote
+            for b in dict.fromkeys(target.books + incoming.books)
+            if (vote := target.book_types.get(b, target.entity_type))
+        ).most_common()
+        if votes and (len(votes) == 1 or votes[0][1] > votes[1][1]):
+            entity_type = votes[0][0]
+        elif later_tome_overrides:
+            entity_type = incoming.entity_type
+        else:
+            entity_type = target.entity_type
+        if entity_type != target.entity_type:
+            warn(
+                f"series accumulation: entity_type of '{target.entity_id}' overridden "
+                f"to '{entity_type}' by book '{book_label}' "
+                f"(was '{target.entity_type}')"
+            )
+            target.entity_type = entity_type
+        elif incoming.entity_type != target.entity_type:
+            warn(
+                f"series accumulation: kept entity_type '{target.entity_type}' for "
+                f"'{target.entity_id}' (book '{book_label}' says '{incoming.entity_type}')"
+            )
 
         # A character on the page in any tome is on the page (STU-716).
         target.offstage = target.offstage and incoming.offstage
@@ -686,6 +714,7 @@ class Registry:
                     "books": list(r.books),
                     "first_book": r.first_book,
                     "offstage": r.offstage,
+                    **({"book_types": dict(r.book_types)} if r.book_types else {}),
                 }
                 for r in self.entities
             ],
@@ -731,6 +760,7 @@ class Registry:
                     books=books,
                     first_book=str(first_book) if first_book else None,
                     offstage=bool(e.get("offstage")),
+                    book_types={str(b): str(t) for b, t in (e.get("book_types") or {}).items()},
                 )
             )
         return cls(
