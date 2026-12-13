@@ -40,6 +40,7 @@ from pathlib import Path
 import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+from scripts.copyright_check import build_source_index, check_page, is_public_domain, load_epub_chapters
 from wiki_creator.chapters import resolve_chapter_number
 from wiki_creator.lang import load_lang_config
 from wiki_creator.entity_taxonomy import resolution_types
@@ -1439,7 +1440,7 @@ class ReplayRunner:
         key = _item_key(item_input)
         request = self._seen.get(key, 0)
         self._seen[key] = request + 1
-        if request > 0:
+        if request > 0 or item_input.get("attempt", 1) > 1:
             if key in self.second:
                 return self._to_item_result(self.second[key], entity, item_input)
             self.retry_items.setdefault(key, dict(item_input))
@@ -1451,6 +1452,47 @@ class ReplayRunner:
     @staticmethod
     def _to_item_result(map_result: dict | None, entity: dict, item_input: dict) -> dict:
         return page_from_map_result(map_result, entity, language=item_input["language"])
+
+
+class CopyGuardRunner:
+    """Re-rolls an item whose output copies the book verbatim (STU-2318), once,
+    as `attempt: 2` with the copied passages named in the prompt. An output that
+    still copies becomes an item error, so the copied text never reaches a page."""
+
+    def __init__(self, inner, source_index: dict) -> None:
+        self.inner = inner
+        self.source_index = source_index
+
+    def _copied(self, item_input: dict, result: object) -> list[dict]:
+        if not isinstance(result, dict) or result.get("error") or not result.get("content"):
+            return []
+        return check_page({"title": item_input.get("title", ""), "content": result["content"]}, self.source_index)
+
+    def run_item(self, item_input: dict, entity: dict, timeout: int) -> dict:
+        result = self.inner.run_item(item_input, entity, timeout)
+        violations = self._copied(item_input, result)
+        if not violations:
+            return result
+        print(f" ⚠ copies the book ({len(violations)} passage(s)), retrying…", file=sys.stderr, end="", flush=True)
+        passages = "\n".join(f'- "{v["wiki_excerpt"]}"' for v in violations)
+        retry_input = {
+            **item_input,
+            "prompt": item_input["prompt"] + (
+                "\n\nCOPIED PASSAGES: your previous answer reproduced these words of the book "
+                "verbatim, and the book is under copyright. Say the same thing in your own words; "
+                "never copy a sentence of the book word for word.\n" + passages
+            ),
+            "attempt": 2,
+        }
+        retry = self.inner.run_item(retry_input, entity, timeout)
+        if self._copied(retry_input, retry):
+            print(f" ✗ still copies the book: {item_input.get('title', '')}", file=sys.stderr, end="", flush=True)
+            # No run_id: identity recovery must not reload the copied output.
+            return {"error": "copyright_violation_persists", "raw_response": retry.get("content", ""), "run_metadata": {}}
+        return retry
+
+    def load_stage_output(self, run_id: str, stage: str) -> dict | None:
+        return self.inner.load_stage_output(run_id, stage)
 
 
 def page_from_map_result(map_result: dict | None, entity: dict, *, language: str) -> dict:
@@ -2393,6 +2435,7 @@ class GenerationConfig:
     identity_registry: Registry | None = None
     force: bool = False
     filtered_run: bool = False
+    source_index: dict | None = None
 
 
 _AGENTS_DIR = PROJECT_ROOT / ".studio" / "agents"
@@ -2509,6 +2552,8 @@ def generate_pages(
     return the full page list. All Studio interaction goes through `runner`,
     so this is exercisable with a fake runner and no subprocess."""
     runner = runner or StudioRunner()
+    if config.source_index:
+        runner = CopyGuardRunner(runner, config.source_index)
     _reset_safety_net_telemetry()
 
     fingerprint = _page_prompt_fingerprint(config)
@@ -2761,8 +2806,18 @@ def _prepare_generation(
         identity_registry=identity_registry,
         force=force,
         filtered_run=bool(importance or entities),
+        source_index=_copy_source_index(book_cfg),
     )
     return config, batches
+
+
+def _copy_source_index(book_cfg: dict) -> dict | None:
+    """The copyright-check n-gram index of a copyrighted book's EPUB, or None for a
+    public-domain book (STU-637: its verbatim spans are advisory, nothing to re-roll)."""
+    epub_path = book_cfg.get("file_path", "")
+    if is_public_domain(epub_path, book_cfg) or not Path(epub_path).is_file():
+        return None
+    return build_source_index(load_epub_chapters(epub_path))
 
 
 def run(
