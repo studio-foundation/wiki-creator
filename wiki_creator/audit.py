@@ -145,7 +145,9 @@ REL_POLARITY = {
                 "betroth", "wife", "husband", "in love", "épous"),
     "family": ("mother", "father", "sister", "brother", "aunt", "uncle", "cousin",
                "relative", "daughter", "son ", "parent", "spouse", "married",
-               "belonging to", "niece", "nephew", "grandmother", "grandfather"),
+               "belonging to", "niece", "nephew", "grandmother", "grandfather",
+               "mère", "père", "sœur", "frère", "tante", "oncle", "fille", "fils",
+               "neveu", "nièce", "grand-mère", "grand-père"),
 }
 
 _SIGNAL_PREFIXES = (

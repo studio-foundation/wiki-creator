@@ -248,3 +248,19 @@ def test_forbidden_term_attributed_to_the_longer_homonym(tmp_path):
     page = _page("Ursula", "Her great-granddaughter Amaranta Ursula went to Brussels.")
     (r,) = audit.validate_ground_truth([page], entries, by_entity)
     assert not r.violations
+
+
+def test_structured_family_rel_reads_a_french_forbidden_phrase(tmp_path):
+    entries, by_entity = _gt(tmp_path, {
+        "aureliano_babilonia": {
+            "canonical_aliases_book1": ["Aureliano Babilonia"],
+            "known_facts_book1": ["x"],
+            "forbidden_book1": {"wrong_parent": [
+                "Amaranta Ursula est la mère d'Aureliano Babilonia"]},
+        },
+        "amaranta_ursula": {"canonical_aliases_book1": ["Amaranta Ursula"],
+                            "known_facts_book1": ["x"]},
+    })
+    page = _page("Aureliano Babilonia", "", {"family": "[[Amaranta Ursula]]"})
+    (r,) = audit.validate_ground_truth([page], entries, by_entity)
+    assert any("STRUCTURED_REL [Aureliano Babilonia/family]" in v for v in r.violations)
