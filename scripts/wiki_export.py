@@ -9,6 +9,7 @@ Studio script executor interface:
 import json
 import shutil
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 import yaml
@@ -34,6 +35,7 @@ from wiki_creator.spoiler_blocks import (
     gate_infobox_spoilers,
     spoiler_collapse_after,
 )
+from wiki_creator.wikilinks import unlink_missing
 
 def _load_epub_data(paths: BookPaths) -> dict:
     """Fallback: read epub metadata directly from disk."""
@@ -80,6 +82,7 @@ def render_page(
     stance: EditorialStance | None = None,
     *,
     lang: str,
+    linkable: Iterable[str] | None = None,
 ) -> tuple[str, str]:
     """(path relative to the wiki dir, wikitext content) for one page.
 
@@ -91,6 +94,9 @@ def render_page(
     when ``collapse_after`` is set — sections first revealed after that chapter
     are wrapped in native mw-collapsible blocks. ``collapse_after=None`` keeps the
     output byte-identical to pre-STU-492.
+
+    ``linkable`` names the page set plus the book's declared red links; a body
+    link to anything else renders as plain text. ``None`` leaves every link.
     """
     stance = stance or EditorialStance()
     title = page["title"]
@@ -106,6 +112,9 @@ def render_page(
         if collapse_after is not None:
             body = wrap_collapsible(body, page.get("content_units") or [], collapse_after, lang=lang)
     filename = page_filename(title) + ".wiki"
+
+    if linkable is not None:
+        body = unlink_missing(body, linkable)
 
     if entity_type in ("SYNOPSIS", "COLLATION"):
         return filename, body
@@ -197,9 +206,13 @@ def main() -> None:
         path.write_text(source, encoding="utf-8")
         files_written += 1
 
+    linkable = [p["title"] for p in pages] + list(export_cfg.get("red_links") or [])
+
     # Write entity pages (and the synopsis page at the wiki root, if present)
     for page in pages:
-        rel_path, page_content = render_page(page, labels, collapse_after, stance, lang=lang)
+        rel_path, page_content = render_page(
+            page, labels, collapse_after, stance, lang=lang, linkable=linkable
+        )
         path = wiki_dir / rel_path
         path.write_text(page_content, encoding="utf-8")
         files_written += 1

@@ -14,6 +14,7 @@ from wiki_creator.wikilinks import (
     extract_link_targets,
     find_dead_links,
     retarget_links,
+    unlink_missing,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -176,3 +177,8 @@ def test_gate_cli_clean_with_red_link_allowlist(tmp_path):
     )
     assert proc.returncode == 0, proc.stderr
     assert "0 dead links" in proc.stderr
+
+
+def test_unlink_missing_keeps_the_label_of_a_link_to_no_page():
+    text = "[[Chaol]], [[Nehemia|la princesse]], [[Category:Lieux]]"
+    assert unlink_missing(text, ["Chaol"]) == "[[Chaol]], la princesse, [[Category:Lieux]]"

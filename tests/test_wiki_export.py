@@ -274,3 +274,15 @@ def test_render_page_collation_goes_to_wiki_root_without_infobox_or_categories()
     assert "{{Infobox" not in content
     assert "[[Category:" not in content
     assert "== Cain ==" in content
+
+
+# --- STU-2298: a relation partner with no page is written as plain text ---
+
+
+def test_render_page_unlinks_a_relation_partner_outside_the_page_set():
+    page = {**_page(), "content": "## Relations\n\n**[[Chaol]]** — amoureux.\n\n**[[Nehemia]]** — amie."}
+    _, content = render_page(page, LABELS, lang="fr", linkable=["Celaena", "Chaol"])
+    assert "[[Chaol]]" in content
+    assert "[[Nehemia]]" not in content
+    assert "Nehemia" in content
+    assert "[[Category:Personnages]]" in content
