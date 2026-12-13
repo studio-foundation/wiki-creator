@@ -17,6 +17,7 @@ import yaml
 from collections.abc import Callable
 
 from wiki_creator import studio_io
+from wiki_creator.canon import series_aliases
 from wiki_creator.canonicalize import (
     canonical_key,
     fold_tokens,
@@ -230,6 +231,66 @@ def _detect_series_seed(
                     ),
                 }
     return None
+
+
+def _fold_series_seed(
+    entities: list[dict],
+    seed_lookup: dict[str, EntityRecord] | None,
+    determiners: list[str] | None,
+    persons_full: dict,
+    role_words: list[str],
+    stats: dict,
+) -> list[dict]:
+    """Fold every PERSON naming a known alias of one series entity into the first
+    such PERSON, before any pairwise detector (STU-2302).
+
+    The pairwise loop merges one candidate per entity, so a character with two
+    known epithets in a tome kept the second as its own entity. A member joins
+    only when it brings a known alias the group does not hold yet, which keeps
+    same-surface duplicates apart.
+    """
+    if not seed_lookup:
+        return entities
+    articles = determiners or ()
+    folded: list[dict] = []
+    group_at: dict[int, int] = {}  # id(series record) -> index in folded
+    grown: set[int] = set()
+    for entity in entities:
+        records = {}
+        if entity.get("type") == "PERSON" and entity.get("relevant", True):
+            for name in _entity_names(entity):
+                record = seed_lookup.get(canonical_key(name, articles))
+                if record is not None:
+                    records[id(record)] = record
+        if len(records) != 1:
+            folded.append(entity)
+            continue
+        (rid,) = records
+        at = group_at.get(rid)
+        if at is None:
+            group_at[rid] = len(folded)
+            folded.append(entity)
+            continue
+        group = folded[at]
+        held = {canonical_key(n, articles) for n in _entity_names(group)}
+        known = {canonical_key(n, articles) for n in _entity_names(entity)} & seed_lookup.keys()
+        evidence = _detect_series_seed(group, entity, seed_lookup, determiners)
+        if evidence is None or known <= held:
+            folded.append(entity)
+            continue
+        merged = _merge_entities(group, entity, evidence, persons_full, role_words=role_words)
+        if at in grown:
+            prior, resolution = group["alias_resolution"], merged["alias_resolution"]
+            resolution["merged_from"] = [
+                n for n in dict.fromkeys(prior["merged_from"] + resolution["merged_from"])
+                if n != merged["canonical_name"]
+            ]
+            resolution["evidence"] = prior["evidence"] + resolution["evidence"]
+        folded[at] = merged
+        grown.add(at)
+        stats["merges_applied"] += 1
+        stats["merges_by_method"]["series_seed"] += 1
+    return folded
 
 
 def _tokens_between_are_connective(
@@ -664,6 +725,9 @@ def resolve_aliases(
     relationships = relationships or []
     resolved: list[dict] = []
     consumed: set[int] = set()
+    entities = _fold_series_seed(
+        entities, seed_lookup, determiners, persons_full, role_words, stats
+    )
     ambiguous_remainders = _ambiguous_remainders(entities, role_words)
 
     # Pre-compute role-symmetric candidate pairs.
@@ -696,14 +760,6 @@ def resolve_aliases(
                 continue
 
             stats["candidates_considered"] += 1
-
-            seed = _detect_series_seed(entity, candidate, seed_lookup, determiners)
-            if seed:
-                merged = _merge_entities(entity, candidate, seed, persons_full, role_words=role_words)
-                stats["merges_applied"] += 1
-                stats["merges_by_method"]["series_seed"] = stats["merges_by_method"].get("series_seed", 0) + 1
-                consumed.add(candidate_index)
-                break
 
             title = _detect_title_alias(entity, candidate, role_words, ambiguous_remainders)
             if title:
@@ -835,6 +891,7 @@ def main() -> None:
         seed_lookup = Registry.load_seed_table(
             paths.series_registry, determiners,
             book_id=paths.processing.name, roles=role_words,
+            confirmed=series_aliases(paths.series_canon),
         )
         if seed_lookup:
             print(
