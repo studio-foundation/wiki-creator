@@ -122,3 +122,5 @@ entity_overrides:
     force_type: ORG
   UnSeelie:
     force_type: ORG
+  Seelie Summer:
+    force_type: ORG
