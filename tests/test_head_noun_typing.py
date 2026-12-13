@@ -36,6 +36,9 @@ def _typed(name: str, current: str, language: str = "en") -> str:
     [
         ("The Fae High Council", "PERSON", "ORG"),
         ("Courts", "PERSON", "ORG"),
+        ("Council", "OTHER", "ORG"),
+        ("Order", "OTHER", "FACTION"),
+        ("Army", "OTHER", "FACTION"),
         ("Bone Crown", "PERSON", "OTHER"),
         ("Battle of the Burning Plains", "PLACE", "EVENT"),
         ("Battle of Farthen Dûr", "OTHER", "EVENT"),
