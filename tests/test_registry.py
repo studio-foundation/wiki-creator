@@ -1416,3 +1416,16 @@ def test_accumulate_per_tome_types_round_trip_through_save_load(tmp_path):
     series.save(path)
     loaded = Registry.load(path)
     assert loaded.lookup("Fairyland").book_types == {"05-road": "EVENT"}
+
+
+def test_accumulate_rerun_tome_that_drops_an_entity_withdraws_its_type_vote():
+    series = Registry()
+    series.accumulate(_book_registry("01-wizard", [{"canonical": "Fairyland", "type": "PLACE"}]))
+    series.accumulate(_book_registry("05-road", [{"canonical": "Fairyland", "type": "EVENT"}]))
+    series.accumulate(_book_registry("06-emerald", [{"canonical": "Fairyland", "type": "EVENT"}]))
+    series.accumulate(_book_registry("05-road", [{"canonical": "Oz", "type": "PLACE"}]))
+    series.accumulate(_book_registry("07-patchwork", [{"canonical": "Fairyland", "type": "PLACE"}]))
+    series.validate()
+    record = series.lookup("Fairyland")
+    assert record.entity_type == "PLACE"
+    assert "05-road" in record.books
