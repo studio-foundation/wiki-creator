@@ -102,8 +102,8 @@ def lint_corpus(
     - forbidden terms are discriminating phrases that must NOT occur in text;
     - hallucination_signals are literal comma-free substrings, never the
       entity's own name, and must not occur in the text;
-    - cross-entity alias containment (Mouse in Dormouse) needs same-file,
-      shorter-binding-first ordering.
+    - cross-entity alias containment (Mouse in Dormouse) is flagged: a title
+      contained in both aliases binds by file order.
     """
     low = book_text.lower()
     out: list[tuple[str, str]] = []
@@ -154,7 +154,7 @@ def lint_corpus(
                 out.append(
                     (
                         "WARN",
-                        f"alias collision {n1}:{a1!r} <-> {n2}:{a2!r} — same file, shorter-binding first?",
+                        f"alias collision {n1}:{a1!r} <-> {n2}:{a2!r}: a title inside both binds by file order",
                     )
                 )
     return out
