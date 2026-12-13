@@ -145,3 +145,7 @@ entity_overrides:
     force_type: ORG
   Empire:
     force_type: ORG
+  Solembum:
+    force_type: PERSON
+  Az Sweldn rak Anhûin:
+    force_type: FACTION
