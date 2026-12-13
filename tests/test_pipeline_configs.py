@@ -329,7 +329,10 @@ def _agent_tier(pipeline_name: str) -> str:
     stages = _iter_stages(_load_yaml(PIPELINES_DIR / f"{pipeline_name}.pipeline.yaml")["stages"])
     agent = next(stage["agent"] for stage in stages if "agent" in stage)
     agent_text = (AGENTS_DIR / f"{agent}.agent.yaml").read_text(encoding="utf-8")
-    return "SMART" if "STUDIO_SMART_PROVIDER" in agent_text else "BULK"
+    for tier in ("SMART", "PAGES"):
+        if f"STUDIO_{tier}_PROVIDER" in agent_text:
+            return tier
+    return "BULK"
 
 
 def test_map_concurrency_follows_its_agents_provider_tier() -> None:
@@ -344,6 +347,7 @@ def test_map_concurrency_follows_its_agents_provider_tier() -> None:
     for stage in maps:
         tier = _agent_tier(stage["pipeline"])
         assert stage["concurrency"] == f"${{STUDIO_{tier}_CONCURRENCY:-4}}", stage["map"]
+    assert _agent_tier("wiki-page-item") == "PAGES"
 
 
 def test_entity_extraction_stages_allow_an_hour() -> None:

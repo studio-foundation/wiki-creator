@@ -14,14 +14,14 @@ Studio config & providers. Moved verbatim from the root CLAUDE.md Gotchas sectio
   contract on big books — echoes the input, apologises, emits degenerate tokens —
   and thrashes all 3 RALPH attempts, so its safe default engages and the feature
   silently vanishes on that book. The high-volume per-item map fan-outs
-  (`chapter-summaries`, `discover-relationships`, `classify-relationships`,
-  `wiki-pages`) keep the cheap local default — that is where the usage win lives.
+  (`chapter-summaries`, `discover-relationships`, `classify-relationships`) keep
+  the cheap local default — that is where the usage win lives.
   Every accuracy figure recorded in this file was measured on `claude-haiku-4-5`,
   which is what the verdict agents now pin. `--provider X` still overrides
   every agent (e.g. `--provider mock` for tests). Since `config.yaml` is
   gitignored, the committed `.studio/config.example.yaml` is the only
   referenceable statement of the default; keep the two in step.
-  **The two tiers are `.env`-settable** (`.env.example`): the verdict
+  **The SMART and BULK tiers are `.env`-settable** (`.env.example`): the verdict
   agents read `${STUDIO_SMART_PROVIDER:-claude-code}` /
   `${STUDIO_SMART_MODEL:-claude-haiku-4-5}` from their agent yaml, and
   `defaults` reads `${STUDIO_BULK_PROVIDER}` / `${STUDIO_BULK_MODEL}`, so a run
@@ -35,11 +35,19 @@ Studio config & providers. Moved verbatim from the root CLAUDE.md Gotchas sectio
   — `curl -fsSL https://raw.githubusercontent.com/studio-foundation/studio/main/install.sh | sh`
   (or `studio upgrade` on an existing binary install) to pick it up; below that version these
   agents silently no-op. `--provider X` still
-  overrides both tiers at once, the flag path — unaffected by this.
-- **Map fan-out concurrency is `.env`-settable too (STU-2028).** The four BULK
+  overrides every tier at once, the flag path — unaffected by this.
+- **The page writer has its own tier, PAGES (STU-2321).** `wiki-page-item` (every
+  page, the synopsis, event pages and the series arc) reads
+  `${STUDIO_PAGES_PROVIDER:-claude-code}` / `${STUDIO_PAGES_MODEL:-claude-haiku-4-5}`,
+  so a run with BULK and SMART on a local model still writes its pages on Claude.
+  Measured on *Cien años de soledad* (2026-12-13), five pages read side by side: about
+  7 factual errors on the local model (wrong kinship, an inverted actor, an invented
+  relation), about 2 on Haiku, and `gt-validate` flagged none of the local ones.
+  Set `STUDIO_PAGES_*` to a local model to run the whole build locally.
+- **Map fan-out concurrency is `.env`-settable too (STU-2028).** The three BULK
   fan-outs (`chapter-summaries`, `discover-relationships`,
-  `classify-relationships`, `wiki-pages`) read `concurrency:
-  ${STUDIO_BULK_CONCURRENCY:-4}`; the seven SMART ones (the entity trio's
+  `classify-relationships`) read `concurrency:
+  ${STUDIO_BULK_CONCURRENCY:-4}`, `wiki-pages` reads `${STUDIO_PAGES_CONCURRENCY:-4}`; the seven SMART ones (the entity trio's
   `*-verdicts`, `place-facts-verdicts`, `person-facts-verdicts`, `org-facts-verdicts` and `relation-reconciliation-verdicts`) read
   `${STUDIO_SMART_CONCURRENCY:-4}` — each follows its agent's provider tier.
   Unset, hosted runs keep 4. A single-slot local provider needs `1`: measured
