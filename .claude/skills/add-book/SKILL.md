@@ -220,10 +220,12 @@ Five constraints, each learned from an observed false positive or false negative
    phrase. A wrong fact in the corpus turns a correct page into a violation. Adaptations
    and sequels contaminate memory hardest: the text says "the Hatter", not "the Mad
    Hatter".
-2. **Aliases are matched by bidirectional substring** (`a in title or title in a`).
-   Keep them short, untranslated and discriminating. When one alias contains another
-   (`Mouse` ⊂ `Dormouse`), put both entities in the **same file, shorter-binding one
-   first**, and give the shorter one a non-contained alias (`the Mouse`).
+2. **A page binds to an exact alias, then to the longest alias inside its title**,
+   then (titles of 4+ chars) to the first entity, in file order, with an alias
+   containing the title. Keep aliases short, untranslated and discriminating. When
+   one alias contains another (`Mouse` ⊂ `Dormouse`), both pages bind correctly;
+   only a bare title inside both (`Aureliano` inside two Aurelianos) falls back to
+   file order, so put the entity that bare title means first.
 3. **`forbidden` entries are discriminating phrases, not bare tokens.** The loader
    drops `len <= 4`, which is not enough: `Aren` matches `aren't`, `Bree` matches
    `breeze`. Write `Aren, Brom's ring`.
