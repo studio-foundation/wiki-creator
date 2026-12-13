@@ -212,14 +212,25 @@ def _surface_weights(eids: list[str], entities: dict, book_text: str = "") -> di
     rare surface with its entity's common one ("Nausicaä's" with "Nausicaä")."""
     mentions = {m for eid in eids for m in entities[eid].get("raw_mentions", [])}
     if book_text:
-        return {
-            m: len(re.findall(rf"(?<!\w){re.escape(m)}(?!\w)", book_text)) for m in mentions
-        }
+        return {m: _count_word(m, book_text) for m in mentions}
     weights: dict[str, int] = defaultdict(int)
     for eid in eids:
         for mention in set(entities[eid].get("raw_mentions", [])):
             weights[mention] += _entity_weight(entities[eid])
     return weights
+
+
+def _count_word(word: str, text: str) -> int:
+    """Occurrences of ``word`` not inside a longer word. One regex scan of a
+    whole tome per surface cost 30 s per tome."""
+    count, i, end = 0, text.find(word), len(word)
+    while i != -1:
+        before = text[i - 1] if i else " "
+        after = text[i + end] if i + end < len(text) else " "
+        if not (before.isalnum() or before == "_" or after.isalnum() or after == "_"):
+            count += 1
+        i = text.find(word, i + 1)
+    return count
 
 
 def _pick_canonical(
