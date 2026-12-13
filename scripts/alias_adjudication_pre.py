@@ -27,6 +27,7 @@ from scripts.alias_adjudication import (
 )
 from wiki_creator import studio_io
 from wiki_creator.alias_adjudication import load_cached_merges, render_roster
+from wiki_creator.book_search import chapter_variants
 
 
 def main() -> None:
@@ -54,7 +55,7 @@ def main() -> None:
         )
         return
 
-    rows = judged_rows(persons, mentions, lang_cfg)
+    rows = judged_rows(persons, mentions, lang_cfg, chapter_variants(paths.processing)[0])
     cached = load_cached_merges(paths.processing / "alias_adjudication.json", rows)
 
     json.dump(
