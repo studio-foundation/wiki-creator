@@ -62,7 +62,7 @@
    {
     "cluster_id": "cluster_001",
     "type": "PERSON",
-    "canonical_candidate": "Captain Elias Thorn",
+    "canonical_candidate": "Elias Thorn",
     "all_mentions": [
      "Captain Elias Thorn",
      "Elias Thorn"

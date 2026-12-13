@@ -195,17 +195,59 @@ def tokenize_name(name: str, title_prefixes: frozenset[str] = TITLE_PREFIXES) ->
     return canonical_tokens(name, title_prefixes)
 
 
-def _canonical_score(mention: str, title_prefixes: frozenset[str] = TITLE_PREFIXES) -> tuple[int, int, bool]:
+def _canonical_score(
+    mention: str, title_prefixes: frozenset[str] = TITLE_PREFIXES, weight: int = 0
+) -> tuple[bool, int, int, int]:
     """Rank a surface form for use as the cluster's canonical name.
 
-    Most substantive tokens wins, then longest ("David Martín" > "Monsieur
-    Martín"). The trailing flag breaks a tie against an ALL-CAPS surface form
-    (STU-701): a small-caps chapter opener yields "DOROTHY" beside "Dorothy",
-    both scoring identically until here, and ``max`` would otherwise keep
-    whichever the raw-mention order put first — printing DOROTHY as the page
-    title. An all-caps form is preferred only when no cased variant ties it."""
+    A cased form beats an ALL-CAPS one (STU-701: a small-caps chapter opener
+    yields "DOROTHY" beside "Dorothy"). Then most substantive tokens wins
+    ("Pedro Vidal" > "Vidal"), then the most mentioned (STU-2300: "Mr. Wizard"
+    and "Wizard" strip to one token, and raw-mention order chose between
+    them), then the longest."""
     tokens = tokenize_name(mention, title_prefixes)
-    return (len(tokens), len(" ".join(tokens)), not mention.isupper())
+    # A one-letter token is a possessive's "s" ("Nausicaä 's") or an initial.
+    substantive = [t for t in tokens if len(t) > 1]
+    return (not mention.isupper(), len(substantive), weight, len(" ".join(tokens)))
+
+
+def _surface_weights(eids: list[str], entities: dict, book_text: str = "") -> dict[str, int]:
+    """Mentions behind each surface of a cluster: its occurrences in the book,
+    else the mentions of the entities carrying it. The entity count credits a
+    rare surface with its entity's common one ("Nausicaä's" with "Nausicaä")."""
+    mentions = {m for eid in eids for m in entities[eid].get("raw_mentions", [])}
+    if book_text:
+        return {m: _count_word(m, book_text) for m in mentions}
+    weights: dict[str, int] = defaultdict(int)
+    for eid in eids:
+        for mention in set(entities[eid].get("raw_mentions", [])):
+            weights[mention] += _entity_weight(entities[eid])
+    return weights
+
+
+def _count_word(word: str, text: str) -> int:
+    """Occurrences of ``word`` not inside a longer word. One regex scan of a
+    whole tome per surface cost 30 s per tome."""
+    count, i, end = 0, text.find(word), len(word)
+    while i != -1:
+        before = text[i - 1] if i else " "
+        after = text[i + end] if i + end < len(text) else " "
+        if not (before.isalnum() or before == "_" or after.isalnum() or after == "_"):
+            count += 1
+        i = text.find(word, i + 1)
+    return count
+
+
+def _pick_canonical(
+    mentions: list[str], weights: dict[str, int], title_prefixes: frozenset[str]
+) -> str:
+    return max(mentions, key=lambda m: (_canonical_score(m, title_prefixes, weights.get(m, 0)), m))
+
+
+def _single_canonical(entity: dict, eid: str) -> str:
+    """An unclustered entity's name: its first cased surface ("MURTAGH" opens chapters)."""
+    mentions = entity.get("raw_mentions") or [eid]
+    return next((m for m in mentions if not m.isupper()), mentions[0])
 
 
 def extract_leading_titles(name: str, title_prefixes: frozenset[str] = TITLE_PREFIXES) -> frozenset[str]:
@@ -763,8 +805,17 @@ def build_clusters(
         clusters_list, unclustered, entities, title_prefixes, masculine_titles, feminine_titles,
         couples, country_words, name_connectors,
     )
+    for cluster in clusters_list:
+        surfaces = {m for eid in cluster["entity_ids"] for m in entities[eid].get("raw_mentions", [])}
+        # A couple split names a spouse by a surface no entity carries ("M. Loiseau", STU-781).
+        if cluster["type"] == "PERSON" and cluster["canonical_candidate"] in surfaces:
+            cluster["canonical_candidate"] = _pick_canonical(
+                cluster["all_mentions"],
+                _surface_weights(cluster["entity_ids"], entities, book_text),
+                title_prefixes,
+            )
     _prefer_proper_names(
-        clusters_list, role_words, load_determiners(language), book_text, title_prefixes
+        clusters_list, entities, role_words, load_determiners(language), book_text, title_prefixes
     )
     _prefer_frequent_land_name(clusters_list, entities, country_words, name_connectors, title_prefixes)
     clusters_list.sort(key=lambda c: c["total_mentions"], reverse=True)
@@ -773,6 +824,7 @@ def build_clusters(
 
 def _prefer_proper_names(
     clusters: list[dict],
+    entities: dict,
     role_words: frozenset[str],
     determiners: tuple[str, ...],
     book_text: str,
@@ -787,7 +839,8 @@ def _prefer_proper_names(
             return True
         # One word only: "Dodger" inside "the Artful Dodger" follows no "the", so
         # testing both would demote the fuller name and keep the bare noun.
-        tokens = canonical_tokens(name, determiners)
+        # An honorific is no proper name: "Mr. Wizard" is the Wizard (STU-2300).
+        tokens = canonical_tokens(name, title_prefixes)
         return len(tokens) == 1 and takes_definite_article(tokens[0], text)
 
     for cluster in clusters:
@@ -795,8 +848,8 @@ def _prefer_proper_names(
             continue
         proper = [m for m in cluster["all_mentions"] if not is_title(m)]
         if proper:
-            cluster["canonical_candidate"] = max(
-                proper, key=lambda m: (_canonical_score(m, title_prefixes), m)
+            cluster["canonical_candidate"] = _pick_canonical(
+                proper, _surface_weights(cluster["entity_ids"], entities, book_text), title_prefixes
             )
 
 
@@ -1223,7 +1276,7 @@ def run_live_mode(*, book_yaml: str | None = None) -> None:
         {
             "cluster_id": f"single_{eid}",
             "type": entity.get("type", "OTHER"),
-            "canonical_candidate": entity["raw_mentions"][0] if entity.get("raw_mentions") else eid,
+            "canonical_candidate": _single_canonical(entity, eid),
             "all_mentions": entity.get("raw_mentions", []),
             "entity_ids": [eid],
             "entity_count": 1,
@@ -1291,7 +1344,7 @@ def main() -> None:
         {
             "cluster_id": f"single_{eid}",
             "type": entity.get("type", "OTHER"),
-            "canonical_candidate": entity["raw_mentions"][0] if entity.get("raw_mentions") else eid,
+            "canonical_candidate": _single_canonical(entity, eid),
             "all_mentions": entity.get("raw_mentions", []),
             "entity_ids": [eid],
             "entity_count": 1,

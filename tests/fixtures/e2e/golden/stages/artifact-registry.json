@@ -294,8 +294,8 @@
    "offstage": false
   },
   {
-   "entity_id": "captain_elias_thorn",
-   "canonical_name": "Captain Elias Thorn",
+   "entity_id": "elias_thorn",
+   "canonical_name": "Elias Thorn",
    "entity_type": "PERSON",
    "aliases": [
     "Captain Elias Thorn",
@@ -404,7 +404,7 @@
     }
    ],
    "decisions": [
-    "d_fc8e9b34d89b"
+    "d_6fb57ac02e23"
    ],
    "books": [
     "smoke-novella"
@@ -415,6 +415,17 @@
  ],
  "decisions": [
   {
+   "decision_id": "d_6fb57ac02e23",
+   "strategy": "cluster_jw",
+   "inputs": [
+    "elias_thorn",
+    "captain_elias_thorn"
+   ],
+   "evidence": "reconstructed (pas 1) from splits cluster: 'Captain Elias Thorn' co-clustered with 'Elias Thorn'",
+   "confidence": "medium",
+   "reversible": true
+  },
+  {
    "decision_id": "d_b42f1c4f77e7",
    "strategy": "extraction_grouping",
    "inputs": [
@@ -422,17 +433,6 @@
     "warehouse_nine"
    ],
    "evidence": "reconstructed (pas 1) from extraction surface variants: 'Warehouse nine' grouped under 'Warehouse Nine'",
-   "confidence": "medium",
-   "reversible": true
-  },
-  {
-   "decision_id": "d_fc8e9b34d89b",
-   "strategy": "cluster_jw",
-   "inputs": [
-    "captain_elias_thorn",
-    "elias_thorn"
-   ],
-   "evidence": "reconstructed (pas 1) from splits cluster: 'Elias Thorn' co-clustered with 'Captain Elias Thorn'",
    "confidence": "medium",
    "reversible": true
   }

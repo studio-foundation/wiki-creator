@@ -12,6 +12,7 @@ from scripts.entity_clustering import (
     should_cluster,
     build_clusters,
     _canonical_score,
+    _single_canonical,
     extract_leading_titles,
     has_conflicting_gender_title,
     extract_surname_and_firstname,
@@ -161,11 +162,43 @@ def test_build_clusters_sempere_all_in_one():
 
 
 def test_canonical_score_prefers_cased_over_all_caps():
-    """STU-701: at equal tokens/length, a cased form outranks an ALL-CAPS one."""
+    """STU-701: a cased form outranks an ALL-CAPS one."""
     assert _canonical_score("Dorothy") > _canonical_score("DOROTHY")
     assert _canonical_score("Land of Oz") > _canonical_score("LAND OF OZ")
-    # No cased tie → the all-caps form is not penalized away.
-    assert _canonical_score("DOROTHY")[:2] == _canonical_score("Dorothy")[:2]
+
+
+def test_an_all_caps_heading_never_names_a_cluster_with_a_cased_spelling():
+    entities = {
+        "e1": {"type": "PERSON", "raw_mentions": ["MURTAGH"], "first_seen": "ch01", "mention_count": 400},
+        "e2": {"type": "PERSON", "raw_mentions": ["Murtagh"], "first_seen": "ch01", "mention_count": 78},
+    }
+    clusters, _ = build_clusters(entities, language="en")
+    assert clusters[0]["canonical_candidate"] == "Murtagh"
+
+
+def test_a_possessive_s_is_not_a_name_token():
+    assert _canonical_score("Nausicaä Kraken", weight=3) > _canonical_score("Nausicaä\u200a's", weight=300)
+
+
+def test_an_unclustered_entity_is_not_named_by_its_all_caps_heading():
+    assert _single_canonical({"raw_mentions": ["MURTAGH", "Murtagh"]}, "e1") == "Murtagh"
+    assert _single_canonical({"raw_mentions": ["OZ"]}, "e1") == "OZ"
+    assert _single_canonical({"raw_mentions": []}, "e1") == "e1"
+
+
+def test_a_merged_character_takes_its_most_frequent_surface_over_a_rare_honorific():
+    """STU-2300: Oz tome 04 published the Wizard as "Mr. Wizard"."""
+    entities = {
+        "e1": {"type": "PERSON", "raw_mentions": ["THE WIZARD", "The Wizard"], "first_seen": "ch01"},
+        "e2": {"type": "PERSON", "raw_mentions": ["Mr. Wizard"], "first_seen": "ch05"},
+        "e3": {"type": "PERSON", "raw_mentions": ["Wizard"], "first_seen": "ch02"},
+    }
+    clusters, _ = build_clusters(
+        entities, language="en",
+        book_text="The Wizard bowed. \"Thank you, Mr. Wizard,\" said Dorothy, and the Wizard smiled.",
+    )
+    assert len(clusters) == 1
+    assert clusters[0]["canonical_candidate"] == "Wizard"
 
 
 def test_build_clusters_canonical_is_not_all_caps():
@@ -783,6 +816,18 @@ def test_build_clusters_joint_intro_en_splits_untitled_spouse():
     text = "There lived Mr. and Mrs. Beaver by the dam. Beaver smiled."
     clusters, unclustered = build_clusters(entities, language="en", book_text=text)
     assert _cluster_of(clusters, unclustered, "e_mr") != _cluster_of(clusters, unclustered, "e_bare")
+
+
+def test_a_couple_split_husband_keeps_his_titled_name():
+    """STU-2300 must not re-pick the name STU-781 gives an untitled spouse."""
+    entities = {"e_bare": {"type": "PERSON", "raw_mentions": ["Loiseau"], "first_seen": "ch01"}}
+    clusters, _ = build_clusters(entities, language="fr", book_text=_LOISEAU_TEXT)
+    assert "M. Loiseau" in {c["canonical_candidate"] for c in clusters}
+
+    entities = {"e_bare": {"type": "PERSON", "raw_mentions": ["Beaver"], "first_seen": "ch01"}}
+    text = "There lived Mr. and Mrs. Beaver by the dam. Beaver smiled."
+    clusters, _ = build_clusters(entities, language="en", book_text=text)
+    assert "Mr. Beaver" in {c["canonical_candidate"] for c in clusters}
 
 
 def test_build_clusters_titled_and_bare_merge_without_joint_intro():
