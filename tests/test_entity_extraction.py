@@ -653,6 +653,19 @@ def test_truncate_mention_keeps_hyphenated_lowercase_suffix(nlp):
     assert result == "Cotton-tail", f"Expected 'Cotton-tail', got {result!r}"
 
 
+@pytest.mark.parametrize("sentence, span_text, expected", [
+    ("Queen Riadne's sword was sharp.", "Queen Riadne's", "Queen Riadne"),
+    ("He saw Arlo Jarsdel\u2019s face.", "Arlo Jarsdel\u2019s", "Arlo Jarsdel"),
+    ("They rested at Hero's Rest tonight.", "Hero's Rest", "Hero's Rest"),
+])
+def test_truncate_mention_drops_trailing_possessive_only(nlp, sentence, span_text, expected):
+    """A final possessive is no part of the name; one inside it is (STU-2301)."""
+    doc = nlp(sentence)
+    start = sentence.index(span_text)
+    span = doc.char_span(start, start + len(span_text))
+    assert _truncate_mention(span) == expected
+
+
 def test_truncate_mention_drops_trailing_word_after_hyphenated_name(nlp):
     """A genuine trailing word after a hyphen compound is still dropped."""
     doc = nlp("Cotton-tail replied quickly.")
