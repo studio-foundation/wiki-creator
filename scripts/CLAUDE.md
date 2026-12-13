@@ -74,6 +74,18 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   An unmarried woman's title (`mlle`, `miss`, `señorita`) is a rank too
   (STU-2278/2283): "Mr. and Miss Dufour" are no couple. `person_facts` reads
   `feminine_ranks` as female gender words, so a moved title still states a gender.
+- In a split a shared surname forces, a one-token name joins only the group whose
+  first names carry it; a name matching no group, or several, stays alone, and only
+  the bare surname still goes to the largest group (STU-2317). The groups a split
+  leaves go back through it, so a second surname conflict splits too. Before this,
+  every bare name went to the largest group: on *Cien años de soledad* Úrsula,
+  Amaranta, Arcadio and José became one `Aureliano Buendia` of 1300 mentions, and
+  the two "le Second" twins one person.
+- **A clustering change is measured on a real book without any LLM call.** Load
+  `entities_for_resolution` from the book's `processing_output/<slug>/extraction_cache.json`
+  and call `entity_clustering.build_clusters(ents, **_book_inputs(<book yaml>))`, once
+  on `main` and once on the branch: seconds, deterministic, and the before/after
+  cluster list is the PR's proof.
 
 
 - A species is not a role (STU-559): `pure_title` merged **the Shade into a sword
