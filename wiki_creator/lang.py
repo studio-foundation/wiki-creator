@@ -57,6 +57,7 @@ OPTIONAL_KEYS = frozenset(
         "feminine_ranks",
         "title_prefixes",
         "surname_titles",
+        "person_prepositions",
         "geographic_keywords",
         "status_markers",
         "affiliation_markers",

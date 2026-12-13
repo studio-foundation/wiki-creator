@@ -1526,6 +1526,75 @@ def test_titled_mentions_must_be_at_least_half_of_the_entity():
     assert _loc_types(content, "Bréville") == {"Bréville": "PERSON"}
 
 
+class _LabeledNlp:
+    """Blank French pipeline labeling each listed surface, in text order, with its label."""
+
+    def __init__(self, labels):
+        self._nlp = spacy.blank("fr")
+        self._nlp.add_pipe("sentencizer")
+        self._labels = labels
+
+    def __call__(self, text):
+        doc = self._nlp(text)
+        ents, labels = [], iter(self._labels)
+        for surface, label in labels:
+            start = text.index(surface, ents[-1].end_char if ents else 0)
+            ents.append(doc.char_span(start, start + len(surface), label=label))
+        doc.ents = ents
+        return doc
+
+
+def _labeled_types(content, labels):
+    chapters = [{"id": "ch01", "content": content}]
+    return _types(extract_entities(
+        chapters, _LabeledNlp(labels), cue_words=_load_cue_words("fr"), retag_from_context=False
+    ))
+
+
+def test_a_name_first_labeled_loc_but_mostly_per_is_a_person():
+    """STU-2319: a person the model labels LOC first is typed by most of its mentions."""
+    content = "Il alla voir Petra Cotes. Petra Cotes riait. Petra Cotes dit non."
+    labels = [("Petra Cotes", "LOC"), ("Petra Cotes", "PER"), ("Petra Cotes", "PER")]
+    assert _labeled_types(content, labels) == {"Petra Cotes": "PERSON"}
+
+
+def test_a_name_after_chez_reads_as_a_person():
+    content = "Il dormit chez Petra Cotes. Petra Cotes riait. Il revint chez Petra Cotes. Petra Cotes chantait."
+    assert _labeled_types(content, [("Petra Cotes", "LOC")] * 4) == {"Petra Cotes": "PERSON"}
+
+
+def test_a_place_with_one_per_label_stays_a_place():
+    content = "Drake attaqua Riohacha. On quitta Riohacha. Il vivait à Riohacha."
+    labels = [("Drake", "PER"), ("Riohacha", "LOC"), ("Riohacha", "PER"), ("Riohacha", "LOC")]
+    assert _labeled_types(content, labels)["Riohacha"] == "PLACE"
+
+
+def test_a_hyphenated_epithet_on_a_person_name_is_a_person():
+    """STU-2319: 'Remedios-la-belle', mostly labeled LOC, is Remedios's epithet."""
+    content = (
+        "Remedios dormait. Remedios-la-belle passa. On vit Remedios-la-belle. "
+        "Remedios-la-belle monta au ciel."
+    )
+    labels = [("Remedios", "PER"), ("Remedios-la-belle", "LOC"),
+              ("Remedios-la-belle", "PER"), ("Remedios-la-belle", "LOC")]
+    assert _labeled_types(content, labels)["Remedios-la-belle"] == "PERSON"
+
+
+def test_a_hyphenated_place_name_stays_a_place():
+    content = "Louis dormait. Il partit pour Port-Louis. On quitta Port-Louis."
+    labels = [("Louis", "PER"), ("Port-Louis", "LOC"), ("Port-Louis", "LOC")]
+    assert _labeled_types(content, labels)["Port-Louis"] == "PLACE"
+    content = "Saint dormait. Il partit pour Saint-Malo. On quitta Saint-Malo."
+    labels = [("Saint", "PER"), ("Saint-Malo", "LOC"), ("Saint-Malo", "LOC")]
+    assert _labeled_types(content, labels)["Saint-Malo"] == "PLACE"
+
+
+@pytest.mark.parametrize("marker", ["N.D.T.", "N.d.T.", "NdT"])
+def test_a_translators_note_marker_is_no_entity(marker):
+    content = f"Carnicero : boucher ({marker}) Petit d'une bête fauve ({marker})"
+    assert marker not in _labeled_types(content, [(marker, "LOC"), (marker, "LOC")])
+
+
 @requires_fr_lg
 def test_breville_is_a_person_with_the_real_french_model():
     """STU-780: Boule de Suif's own sentences, through the model that mistyped them."""
