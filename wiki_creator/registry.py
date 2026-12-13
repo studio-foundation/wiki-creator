@@ -16,7 +16,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -808,6 +808,7 @@ class Registry:
         *,
         book_id: str | None = None,
         roles: Iterable[str] = (),
+        confirmed: Mapping[str, Iterable[str]] | None = None,
     ) -> dict[str, "EntityRecord"]:
         """Load ``path`` (the series registry) and return its ``seed_table()``,
         or {} when the file is absent or unreadable — single-book runs and
@@ -817,14 +818,17 @@ class Registry:
         in ``seed_table``: this is the replay surface, while ``accumulate``
         needs the unfiltered table to keep matching the aliases already on the
         record (STU-584).
+
+        ``confirmed`` (the series canon's aliases, STU-2302) is seated last and
+        escapes both ``seed_table`` filters: a reader declared it, no tome did.
         """
         p = Path(path)
-        if not p.exists():
-            return {}
-        try:
-            registry = cls.load(p, articles)
-        except (OSError, ValueError, json.JSONDecodeError):
-            return {}
+        registry = cls(articles=articles)
+        if p.exists():
+            try:
+                registry = cls.load(p, articles)
+            except (OSError, ValueError, json.JSONDecodeError):
+                pass
         table = registry.seed_table(book_id=book_id, roles=roles)
         for alias, strategy in registry.retired_seed_aliases().items():
             table.pop(alias, None)
@@ -833,6 +837,18 @@ class Registry:
                 f"the retired strategy '{strategy}' (no live code path produces it)",
                 file=sys.stderr,
             )
+        for canonical, aliases in (confirmed or {}).items():
+            names = [canonical, *aliases]
+            record = registry.lookup(canonical) or EntityRecord(
+                entity_id=entity_slug(canonical),
+                canonical_name=canonical,
+                entity_type="OTHER",
+                aliases=names,
+            )
+            for name in names:
+                key = registry.match_key(name)
+                if key:
+                    table[key] = record
         return table
 
     @classmethod
