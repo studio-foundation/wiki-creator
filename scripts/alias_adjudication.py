@@ -19,6 +19,7 @@ Output: the alias-resolution payload, merges applied.
 import json
 import re
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 import yaml
@@ -135,7 +136,7 @@ def language_config(ctx: dict) -> dict:
 
 
 def _unnamed_sides(
-    quote: str, sides: dict[str, list[str]], lang_cfg: dict, role_words: list[str] = ()
+    quote: str, sides: dict[str, list[str]], lang_cfg: dict, role_words: Sequence[str] = ()
 ) -> list[str]:
     """The sides of a merge pair its quote does not name; empty when it binds them.
 
@@ -156,7 +157,7 @@ def _unnamed_sides(
     ]
 
 
-def _proper_surfaces(surfaces: list[str], role_words: list[str], lang_cfg: dict) -> list[str]:
+def _proper_surfaces(surfaces: list[str], role_words: Sequence[str], lang_cfg: dict) -> list[str]:
     determiners = lang_cfg.get("determiners", [])
     proper = [s for s in surfaces if not is_bare_role(s, role_words, determiners)]
     return proper or surfaces
