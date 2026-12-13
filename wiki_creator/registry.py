@@ -811,8 +811,8 @@ class Registry:
         confirmed: Mapping[str, Iterable[str]] | None = None,
     ) -> dict[str, "EntityRecord"]:
         """Load ``path`` (the series registry) and return its ``seed_table()``,
-        or {} when the file is absent or unreadable — single-book runs and
-        pre-STU-485 series degrade gracefully to unseeded resolution.
+        or only the ``confirmed`` aliases when the file is absent or unreadable:
+        single-book runs and pre-STU-485 series degrade to unseeded resolution.
 
         Unions backed only by a retired strategy are refused here rather than
         in ``seed_table``: this is the replay surface, while ``accumulate``
