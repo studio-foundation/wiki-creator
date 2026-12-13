@@ -114,6 +114,7 @@ def render_page(
     filename = page_filename(title) + ".wiki"
 
     if linkable is not None:
+        linkable = list(linkable)
         for dead in find_dead_links([(title, body)], linkable):
             print(f"[wiki-export] unlinked on {dead.source}: [[{dead.target}]]", file=sys.stderr)
         body = unlink_missing(body, linkable)
