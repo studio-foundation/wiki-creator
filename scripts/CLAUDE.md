@@ -1779,6 +1779,15 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   `accumulate` passes neither, so an existing record still matches. A PERSON
   cluster holding a proper name and a bare title is named by the proper one.
 
+- A series canon confirms aliases (STU-2302): `canon.yaml`'s `aliases` maps a
+  canonical name to its other names (Eragon's `Shadeslayer`, `Argetlam`), and
+  `Registry.load_seed_table(confirmed=...)` seats them in every tome's seed after
+  both STU-2276 filters, with or without a series registry. alias-resolution folds
+  every PERSON naming a known alias of one series entity before its pairwise
+  loop, which merges one candidate per entity: a tome with two known epithets kept
+  the second as its own entity. A member joins only when it brings a known alias
+  the group lacks, so same-surface duplicates stay apart.
+
 - A bare rank is never one character (STU-2295): `extract_entities` hands each
   mention of a one-word rank (`masculine_ranks`/`feminine_ranks`, "the King") to
   the one PERSON surface carrying that rank ("Nome King", "Princess Langwidere")
