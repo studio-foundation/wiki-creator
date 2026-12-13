@@ -418,5 +418,9 @@
   "placeholder_markers": [
     "si se conoce",
     "contenido en español basado únicamente en los extractos"
+  ],
+  "country_words": [
+    "país", "reino", "imperio", "nación", "tierra", "tierras", "estado",
+    "república", "ducado", "principado"
   ]
 }
