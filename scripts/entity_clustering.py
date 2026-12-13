@@ -1055,9 +1055,6 @@ def split_conflicting_first_names(
             conflicting_surname = surname
             sorted_groups = sorted(distinct_groups.items(), key=lambda x: -len(x[1]))
 
-            # A bare given name joins the one group it names ("Aureliano"); one
-            # naming no group or several stays alone ("Ursula"). Only the bare
-            # surname itself goes to the largest group.
             to_largest = []
             for eid, _gender in bare_surname_eids:
                 mention = entities[eid]["raw_mentions"][0] if entities[eid].get("raw_mentions") else eid
