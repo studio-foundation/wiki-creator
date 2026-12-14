@@ -78,6 +78,9 @@ def cmd_gt_validate(args) -> int:
     elif args.from_wiki:
         pages = audit.pages_from_wiki_dir(paths.output)
         source = str(paths.output)
+        if not pages:
+            print(f"No page to validate in {source} — nothing was exported.")
+            return 1
     else:
         pages = audit.load_pages(paths.processing / "wiki_pages.json")
         source = str(paths.processing / "wiki_pages.json")
