@@ -1454,6 +1454,41 @@ class ReplayRunner:
         return page_from_map_result(map_result, entity, language=item_input["language"])
 
 
+def copied_passages(item_input: dict, result: object, source_index: dict | None) -> list[dict]:
+    """The copyright-check violations of an item output (STU-2318); none for an
+    error, an empty output, or a book without an index."""
+    if not source_index or not isinstance(result, dict) or result.get("error") or not result.get("content"):
+        return []
+    return check_page({"title": item_input.get("title", ""), "content": result["content"]}, source_index)
+
+
+def copy_retry_input(item_input: dict, result: object, source_index: dict | None) -> dict | None:
+    """The attempt-2 re-request of an output that copies the book, naming the
+    copied passages, or None when it copies nothing."""
+    violations = copied_passages(item_input, result, source_index)
+    if not violations:
+        return None
+    passages = "\n".join(f'- "{v["wiki_excerpt"]}"' for v in violations)
+    return {
+        **item_input,
+        "prompt": item_input["prompt"] + (
+            "\n\nCOPIED PASSAGES: your previous answer reproduced these words of the book "
+            "verbatim, and the book is under copyright. Say the same thing in your own words; "
+            "never copy a sentence of the book word for word.\n" + passages
+        ),
+        "attempt": 2,
+    }
+
+
+def kept_after_copy_retry(retry_input: dict, retry: dict, source_index: dict | None) -> dict:
+    """The attempt-2 result, or an item error when it still copies the book."""
+    if not copied_passages(retry_input, retry, source_index):
+        return retry
+    print(f" ✗ still copies the book: {retry_input.get('title', '')}", file=sys.stderr, end="", flush=True)
+    # No run_id: identity recovery must not reload the copied output.
+    return {"error": "copyright_violation_persists", "raw_response": retry.get("content", ""), "run_metadata": {}}
+
+
 class CopyGuardRunner:
     """Re-rolls an item whose output copies the book verbatim (STU-2318), once,
     as `attempt: 2` with the copied passages named in the prompt. An output that
@@ -1463,33 +1498,13 @@ class CopyGuardRunner:
         self.inner = inner
         self.source_index = source_index
 
-    def _copied(self, item_input: dict, result: object) -> list[dict]:
-        if not isinstance(result, dict) or result.get("error") or not result.get("content"):
-            return []
-        return check_page({"title": item_input.get("title", ""), "content": result["content"]}, self.source_index)
-
     def run_item(self, item_input: dict, entity: dict, timeout: int) -> dict:
         result = self.inner.run_item(item_input, entity, timeout)
-        violations = self._copied(item_input, result)
-        if not violations:
+        retry_input = copy_retry_input(item_input, result, self.source_index)
+        if retry_input is None:
             return result
-        print(f" ⚠ copies the book ({len(violations)} passage(s)), retrying…", file=sys.stderr, end="", flush=True)
-        passages = "\n".join(f'- "{v["wiki_excerpt"]}"' for v in violations)
-        retry_input = {
-            **item_input,
-            "prompt": item_input["prompt"] + (
-                "\n\nCOPIED PASSAGES: your previous answer reproduced these words of the book "
-                "verbatim, and the book is under copyright. Say the same thing in your own words; "
-                "never copy a sentence of the book word for word.\n" + passages
-            ),
-            "attempt": 2,
-        }
-        retry = self.inner.run_item(retry_input, entity, timeout)
-        if self._copied(retry_input, retry):
-            print(f" ✗ still copies the book: {item_input.get('title', '')}", file=sys.stderr, end="", flush=True)
-            # No run_id: identity recovery must not reload the copied output.
-            return {"error": "copyright_violation_persists", "raw_response": retry.get("content", ""), "run_metadata": {}}
-        return retry
+        print(" ⚠ copies the book, retrying…", file=sys.stderr, end="", flush=True)
+        return kept_after_copy_retry(retry_input, self.inner.run_item(retry_input, entity, timeout), self.source_index)
 
     def load_stage_output(self, run_id: str, stage: str) -> dict | None:
         return self.inner.load_stage_output(run_id, stage)
@@ -2806,12 +2821,12 @@ def _prepare_generation(
         identity_registry=identity_registry,
         force=force,
         filtered_run=bool(importance or entities),
-        source_index=_copy_source_index(book_cfg),
+        source_index=copy_source_index(book_cfg),
     )
     return config, batches
 
 
-def _copy_source_index(book_cfg: dict) -> dict | None:
+def copy_source_index(book_cfg: dict) -> dict | None:
     """The copyright-check n-gram index of a copyrighted book's EPUB, or None for a
     public-domain book (STU-637: its verbatim spans are advisory, nothing to re-roll)."""
     epub_path = book_cfg.get("file_path", "")

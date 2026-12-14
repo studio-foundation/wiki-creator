@@ -30,6 +30,9 @@ from scripts.generate_wiki_pages import (
     _check_forbidden_names,
     _execute_wiki_page_item,
     _references_block,
+    copy_retry_input,
+    copy_source_index,
+    kept_after_copy_retry,
     load_book_title,
     page_from_map_result,
     wiki_pages_map_item,
@@ -249,6 +252,7 @@ def run_for_processing(
 
 
 VERDICT_STAGE = "book-synopsis-verdict"
+RETRY_STAGE = "book-synopsis-retry-verdict"
 
 _AGENTS_DIR = Path(__file__).resolve().parents[1] / ".studio" / "agents"
 
@@ -263,10 +267,10 @@ def synopsis_prompt_fingerprint() -> str:
     )
 
 
-def _map_output_from_payload(payload: dict) -> dict | None:
-    verdict = payload.get("all_stage_outputs", {}).get(VERDICT_STAGE)
+def _map_output_from_payload(payload: dict, stage: str = VERDICT_STAGE) -> dict | None:
+    verdict = payload.get("all_stage_outputs", {}).get(stage)
     if verdict is None:
-        verdict = payload.get("previous_outputs", {}).get(VERDICT_STAGE)
+        verdict = payload.get("previous_outputs", {}).get(stage)
     return verdict if isinstance(verdict, dict) else None
 
 
@@ -279,9 +283,39 @@ def _result_at_index(map_output: dict | None, index: int) -> dict | None:
     return None
 
 
+def _first_pass(payload: dict, events: list[dict], *, book_cfg: dict, language: str):
+    """The synopsis item, its attempt-1 result, and its attempt-2 re-request when
+    that result copies the book (STU-2322). Shared by the probe and post stages,
+    so both derive the same retry."""
+    book_title = load_book_title(str(studio_io.paths_from_payload(payload).processing / "epub_data.json"))
+    item_input, entity, forbidden_names = build_synopsis_item(
+        events, book_title=book_title, book_cfg=book_cfg, language=language
+    )
+    result = page_from_map_result(
+        _result_at_index(_map_output_from_payload(payload), 0), entity, language=language
+    )
+    source_index = copy_source_index(book_cfg)
+    retry_input = copy_retry_input(item_input, result, source_index)
+    return book_title, entity, forbidden_names, result, retry_input, source_index
+
+
+def run_probe(payload: dict, *, book_cfg: dict, language: str) -> dict:
+    """Studio probe stage (STU-2322): a synopsis that copies the book is
+    requested once more as `attempt: 2`. Emits `{items, needs_retry}`."""
+    events = read_events(studio_io.paths_from_payload(payload).processing)
+    if not events or _map_output_from_payload(payload) is None:
+        return {"items": [], "needs_retry": False}
+    *_, retry_input, _source_index = _first_pass(payload, events, book_cfg=book_cfg, language=language)
+    if retry_input is None:
+        return {"items": [], "needs_retry": False}
+    print("[synopsis] copies the book, retrying", file=sys.stderr)
+    return {"items": [wiki_pages_map_item(retry_input, attempt=2)], "needs_retry": True}
+
+
 def run_post(payload: dict, *, book_cfg: dict, language: str) -> dict:
     """Studio post stage (STU-621): finalize the synopsis from the `wiki-pages`
-    call's map output. Emits `{skipped, failed}`."""
+    call's map output, or from the retry call's when the first copied the book.
+    Emits `{skipped, failed}`."""
     paths = studio_io.paths_from_payload(payload)
     events = read_events(paths.processing)
     if not events:
@@ -289,13 +323,14 @@ def run_post(payload: dict, *, book_cfg: dict, language: str) -> dict:
         print(f"[synopsis] {reason} — skipping synopsis", file=sys.stderr)
         return {"skipped": True, "failed": False}
 
-    book_title = load_book_title(str(paths.processing / "epub_data.json"))
-    _item_input, entity, forbidden_names = build_synopsis_item(
-        events, book_title=book_title, book_cfg=book_cfg, language=language
+    book_title, entity, forbidden_names, result, retry_input, source_index = _first_pass(
+        payload, events, book_cfg=book_cfg, language=language
     )
-    result = page_from_map_result(
-        _result_at_index(_map_output_from_payload(payload), 0), entity, language=language
-    )
+    if retry_input is not None:
+        retry = page_from_map_result(
+            _result_at_index(_map_output_from_payload(payload, RETRY_STAGE), 0), entity, language=language
+        )
+        result = kept_after_copy_retry(retry_input, retry, source_index)
     page = finalize_synopsis(
         result, book_title=book_title, forbidden_names=forbidden_names, lang=language
     )
