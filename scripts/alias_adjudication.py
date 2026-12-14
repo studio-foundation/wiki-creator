@@ -43,6 +43,9 @@ from wiki_creator.roster import quote_names_entity
 from wiki_creator.tokens import contains_token_run
 
 VERDICT_STAGE = "alias-adjudication-verdict"
+FLANK_CHARS = 40
+_WORD_BEFORE = re.compile(r"\w+\s+$")
+_WORD_AFTER = re.compile(r"\s+\w+")
 
 
 def load_mentions(processing_dir: Path) -> dict:
@@ -140,6 +143,29 @@ def _snippet_candidates(entity: dict, mentions: dict, chapters: dict[str, str]) 
         for window in mention_windows(mentions[source_id].mention_spans_by_chapter, chapters)
     ]
     return windows or _gather_contexts(entity, mentions)
+
+
+def _mention_flanks(entity: dict, mentions: dict, chapters: dict[str, str]) -> list[str]:
+    """Each mention with the word on either side, or the kept contexts on an artifact without spans.
+
+    One slice per span, not a window: windows overlap, so a mention would count once
+    per window, and a window edge can cut a mention off from the word it modifies (STU-2316).
+    """
+    flanks = []
+    for source_id in entity.get("source_ids", []):
+        if source_id not in mentions:
+            continue
+        for chapter, spans in mentions[source_id].mention_spans_by_chapter.items():
+            text = chapters.get(chapter)
+            if text is None:
+                continue
+            for span in spans:
+                before = _WORD_BEFORE.search(text, max(0, span.start - FLANK_CHARS), span.start)
+                after = _WORD_AFTER.match(text, span.end, span.end + FLANK_CHARS)
+                flanks.append(text[
+                    before.start() if before else span.start:after.end() if after else span.end
+                ])
+    return flanks or _gather_contexts(entity, mentions)
 
 
 def language_config(ctx: dict) -> dict:
@@ -276,6 +302,7 @@ def _apply_merges(
     role_words: list[str],
     lang_cfg: dict,
     snippets: dict[str, list[str]],
+    chapters: dict[str, str],
 ) -> list[dict]:
     """Fold each merge pair into one entity, keeping roster order.
 
@@ -358,7 +385,7 @@ def _apply_merges(
             name for name in (name_a, name_b)
             if _attributive_only(
                 sides[name],
-                _gather_contexts(by_name[name], persons_full),
+                _mention_flanks(by_name[name], persons_full, chapters),
                 lang_cfg,
             )
         ]
@@ -456,7 +483,7 @@ def adjudicate_aliases(
         return entities
     snippets = {row["name"]: row["snippets"] for row in rows}
     return _apply_merges(
-        entities, persons, merges, persons_full, role_words, lang_cfg, snippets
+        entities, persons, merges, persons_full, role_words, lang_cfg, snippets, chapters
     )
 
 

@@ -580,3 +580,34 @@ def test_the_roster_shows_a_mention_window_its_capped_contexts_never_reached(mon
 
     bill_row = roster.split("## Bill\n")[1].split("## ")[0]
     assert "call you 'Billina,'" in bill_row
+
+
+KANSAS_CHAPTER = (
+    KANSAS_QUOTE + " But if a Kansas farmer sold me to some one, I would mind it. "
+    + "The hens clucked about the yard all morning. " * 8
+    + '"Wait for me!" cried Kansas.'
+)
+
+
+@pytest.mark.parametrize("named_later, merged", [(True, True), (False, False)])
+def test_the_attributive_gate_reads_every_mention_span_not_the_kept_contexts(
+    monkeypatch, book, named_later, merged
+):
+    """Kansas's kept contexts all modify a noun; a later span uses it as a name (STU-2316)."""
+    epub, processing = book
+    starts = [i for i in range(len(KANSAS_CHAPTER)) if KANSAS_CHAPTER.startswith("Kansas", i)]
+    (processing / "chapters.json").write_text(
+        json.dumps({"chapters": {"C1": KANSAS_CHAPTER}}), encoding="utf-8"
+    )
+    (processing / "persons_full.json").write_text(json.dumps({"persons_full": {
+        "o1": _spanned("Dorothy", "C1", [0], [KANSAS_QUOTE]),
+        "o2": _spanned("Kansas", "C1", starts if named_later else starts[:-1],
+                       [KANSAS_QUOTE, "But if a Kansas farmer sold me to some one"]),
+        "o3": _spanned("Ozma", "C1", [KANSAS_QUOTE.index("Ozma")], [KANSAS_QUOTE]),
+    }}), encoding="utf-8")
+
+    result = _run(monkeypatch, _payload(epub, OZ, verdict={"merge": [
+        _merge("DOROTHY", "Kansas", KANSAS_QUOTE),
+    ]}))
+
+    assert len(result["entities"]) == (2 if merged else 3)
