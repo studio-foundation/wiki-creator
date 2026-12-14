@@ -44,7 +44,7 @@ from wiki_creator.tokens import contains_token_run
 
 VERDICT_STAGE = "alias-adjudication-verdict"
 FLANK_CHARS = 40
-_WORD_BEFORE = re.compile(r"\w+\s+$")
+_WORDS_BEFORE = re.compile(r"(?:\w+\s+){1,2}$")
 _WORD_AFTER = re.compile(r"\s+\w+")
 
 
@@ -146,7 +146,9 @@ def _snippet_candidates(entity: dict, mentions: dict, chapters: dict[str, str]) 
 
 
 def _mention_flanks(entity: dict, mentions: dict, chapters: dict[str, str]) -> list[str]:
-    """Each mention with the word on either side, or the kept contexts on an artifact without spans.
+    """Each mention with two words before it and one after.
+
+    The kept contexts stand in on an artifact without spans.
 
     One slice per span, not a window: windows overlap, so a mention would count once
     per window, and a window edge can cut a mention off from the word it modifies (STU-2316).
@@ -160,7 +162,7 @@ def _mention_flanks(entity: dict, mentions: dict, chapters: dict[str, str]) -> l
             if text is None:
                 continue
             for span in spans:
-                before = _WORD_BEFORE.search(text, max(0, span.start - FLANK_CHARS), span.start)
+                before = _WORDS_BEFORE.search(text, max(0, span.start - FLANK_CHARS), span.start)
                 after = _WORD_AFTER.match(text, span.end, span.end + FLANK_CHARS)
                 flanks.append(text[
                     before.start() if before else span.start:after.end() if after else span.end
@@ -269,11 +271,13 @@ def _binding_passage(
 
 
 def _attributive_only(surfaces: list[str], contexts: list[str], lang_cfg: dict) -> bool:
-    """True when every mention of the side sits between a lowercase word and a noun.
+    """True when every mention of the side sits between a determiner and a noun.
 
     That is a word modifying a noun ("the little Kansas girl", "a Kansas farmer"),
     not a name standing for a person (STU-2023). A function word after it ("the
-    Queen of Ev and her") is a name continuing its clause. No mention is no evidence.
+    Queen of Ev and her") is a name continuing its clause. Without the determiner
+    the next word is as likely a verb ("and Kansas laughed", STU-2324), so at most
+    one adjective may sit between them. No mention is no evidence.
     """
     function_words = {
         word for key in (
@@ -284,7 +288,10 @@ def _attributive_only(surfaces: list[str], contexts: list[str], lang_cfg: dict) 
     }
     names = "|".join(re.escape(surface) for surface in surfaces if surface)
     mention = re.compile(rf"(?<!\w)(?:{names})(?!\w)")
-    flanked = re.compile(rf"(?<![^\W\d_])[a-z]+\s+(?:{names})\s+([a-z]+)(?!\w)")
+    determiners = "|".join(re.escape(word) for word in lang_cfg.get("determiners", []))
+    flanked = re.compile(
+        rf"(?<![^\W\d_])(?:{determiners})\s+(?:[a-z]+\s+)?(?:{names})\s+([a-z]+)(?!\w)"
+    )
     mentions = sum(len(mention.findall(text)) for text in contexts)
     modifying = sum(
         next_word not in function_words
