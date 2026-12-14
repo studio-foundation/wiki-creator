@@ -63,6 +63,17 @@
   "person_prepositions": [
     "chez"
   ],
+  "business_nouns": [
+    "établissement",
+    "magasin",
+    "boutique",
+    "échoppe",
+    "comptoir",
+    "auberge",
+    "taverne",
+    "cabaret",
+    "atelier"
+  ],
   "place_prepositions": [
     "dans",
     "à",
