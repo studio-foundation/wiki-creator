@@ -67,8 +67,9 @@ stages:
 
   # synopsis / event pages split (STU-621): pre builds the wiki-pages map items,
   # the native `call: wiki-pages` runs them through the wiki-page-item pipeline
-  # (its generation-validation group re-rolls spoilers natively, so no host-level
-  # retry pass), and post finalizes. on_failure: continue keeps the run alive —
+  # (its generation-validation group re-rolls spoilers natively), probe re-requests
+  # a page that copies a copyrighted book as attempt 2 (STU-2322), a conditional
+  # second call runs it, and post finalizes. on_failure: continue keeps the run alive —
   # a failed page stubs, never fails the run (these stages never fail the run).
   - name: generate-book-synopsis-pre
     kind: analysis
@@ -87,6 +88,26 @@ stages:
     on_failure: continue
     input:
       items: "{{stages.generate-book-synopsis-pre.output.items}}"
+      prompt_fingerprint: "{{stages.generate-book-synopsis-pre.output.prompt_fingerprint}}"
+
+  - name: generate-book-synopsis-probe
+    kind: analysis
+    executor: script
+    runtime: python
+    script: scripts/generate_book_synopsis_probe.py
+    contract: generate-book-synopsis-probe
+    timeout_ms: 600000
+    context:
+      include:
+        - input
+        - all_stage_outputs
+
+  - call: book-synopsis-retry-verdict
+    pipeline: wiki-pages
+    condition: stages.generate-book-synopsis-probe.output.needs_retry == true
+    on_failure: continue
+    input:
+      items: "{{stages.generate-book-synopsis-probe.output.items}}"
       prompt_fingerprint: "{{stages.generate-book-synopsis-pre.output.prompt_fingerprint}}"
 
   - name: generate-book-synopsis
@@ -118,6 +139,26 @@ stages:
     on_failure: continue
     input:
       items: "{{stages.generate-event-pages-pre.output.items}}"
+      prompt_fingerprint: "{{stages.generate-event-pages-pre.output.prompt_fingerprint}}"
+
+  - name: generate-event-pages-probe
+    kind: analysis
+    executor: script
+    runtime: python
+    script: scripts/generate_event_pages_probe.py
+    contract: generate-event-pages-probe
+    timeout_ms: 600000
+    context:
+      include:
+        - input
+        - all_stage_outputs
+
+  - call: event-pages-retry-verdict
+    pipeline: wiki-pages
+    condition: stages.generate-event-pages-probe.output.needs_retry == true
+    on_failure: continue
+    input:
+      items: "{{stages.generate-event-pages-probe.output.items}}"
       prompt_fingerprint: "{{stages.generate-event-pages-pre.output.prompt_fingerprint}}"
 
   - name: generate-event-pages

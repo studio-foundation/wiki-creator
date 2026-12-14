@@ -233,10 +233,13 @@ def test_pages_export_wires_the_page_fan_outs_as_native_calls() -> None:
         assert by_call[verdict]["pipeline"] == "wiki-pages"
         assert by_call[verdict]["on_failure"] == "continue"
         assert "needs_verdict" in by_call[verdict]["condition"]
-    # The attempt-2 retry call fires only when the probe found forbidden-name hits.
-    retry = by_call["wiki-pages-retry-verdict"]
-    assert retry["pipeline"] == "wiki-pages"
-    assert "needs_retry" in retry["condition"]
+    # The attempt-2 retry calls fire only when a probe found forbidden-name hits
+    # or a copied passage (STU-2318/2322).
+    for retry_call in ("wiki-pages-retry-verdict", "book-synopsis-retry-verdict", "event-pages-retry-verdict"):
+        retry = by_call[retry_call]
+        assert retry["pipeline"] == "wiki-pages"
+        assert retry["on_failure"] == "continue"
+        assert "needs_retry" in retry["condition"]
 
 
 def test_pages_export_generates_before_assembling() -> None:

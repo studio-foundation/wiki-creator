@@ -31,6 +31,9 @@ from scripts.generate_wiki_pages import (
     _check_forbidden_names,
     _execute_wiki_page_item,
     _references_block,
+    copy_retry_input,
+    copy_source_index,
+    kept_after_copy_retry,
     load_book_title,
     page_from_map_result,
     wiki_pages_map_item,
@@ -307,6 +310,7 @@ def run_for_processing(
 
 
 VERDICT_STAGE = "event-pages-verdict"
+RETRY_STAGE = "event-pages-retry-verdict"
 
 _AGENTS_DIR = Path(__file__).resolve().parents[1] / ".studio" / "agents"
 
@@ -320,10 +324,10 @@ def event_pages_prompt_fingerprint() -> str:
     )
 
 
-def _map_output_from_payload(payload: dict) -> dict | None:
-    verdict = payload.get("all_stage_outputs", {}).get(VERDICT_STAGE)
+def _map_output_from_payload(payload: dict, stage: str = VERDICT_STAGE) -> dict | None:
+    verdict = payload.get("all_stage_outputs", {}).get(stage)
     if verdict is None:
-        verdict = payload.get("previous_outputs", {}).get(VERDICT_STAGE)
+        verdict = payload.get("previous_outputs", {}).get(stage)
     return verdict if isinstance(verdict, dict) else None
 
 
@@ -337,19 +341,59 @@ def _results_by_index(map_output: dict | None) -> dict[int, dict]:
     return out
 
 
+def _first_pass(planned: list[tuple[dict, str]], meta: dict, payload: dict, *, book_cfg: dict, language: str):
+    """Each planned event's attempt-1 result and its attempt-2 re-request when that
+    result copies the book (STU-2322). Shared by the probe and post stages, so
+    both derive the same retries in the same order."""
+    results = _results_by_index(_map_output_from_payload(payload))
+    source_index = copy_source_index(book_cfg)
+    passes = []
+    for i, (event, title) in enumerate(planned):
+        item_input, entity = build_event_item(
+            event, title,
+            book_title=meta["book_title"], forbidden_names=meta["forbidden_names"],
+            max_tokens=meta["max_tokens"], language=language,
+            file_path=meta["file_path"], all_events=meta["all_events"],
+            register=meta["register"],
+        )
+        result = page_from_map_result(results.get(i), entity, language=language)
+        passes.append((result, copy_retry_input(item_input, result, source_index)))
+    return passes, source_index
+
+
+def run_probe(payload: dict, *, book_cfg: dict, language: str) -> dict:
+    """Studio probe stage (STU-2322): each event page that copies the book is
+    requested once more as `attempt: 2`. Emits `{items, needs_retry}`."""
+    paths = studio_io.paths_from_payload(payload)
+    plan = plan_event_pages(paths.processing, book_cfg=book_cfg, language=language)
+    if plan is None or _map_output_from_payload(payload) is None:
+        return {"items": [], "needs_retry": False}
+    passes, _source_index = _first_pass(*plan, payload, book_cfg=book_cfg, language=language)
+    items = [wiki_pages_map_item(retry, attempt=2) for _result, retry in passes if retry is not None]
+    if items:
+        print(f"[event-pages] {len(items)} page(s) copy the book, retrying", file=sys.stderr)
+    return {"items": items, "needs_retry": bool(items)}
+
+
 def run_post(payload: dict, *, book_cfg: dict, language: str) -> dict:
     """Studio post stage (STU-621): finalize the event pages from the
-    `wiki-pages` call's map output. Emits `{skipped, pages, failed}`."""
+    `wiki-pages` call's map output, or from the retry call's for a page that
+    copied the book. Emits `{skipped, pages, failed}`."""
     paths = studio_io.paths_from_payload(payload)
     plan = plan_event_pages(paths.processing, book_cfg=book_cfg, language=language)
     if plan is None:
         return {"skipped": True, "pages": 0, "failed": 0}
     planned, meta = plan
 
-    results = _results_by_index(_map_output_from_payload(payload))
+    passes, source_index = _first_pass(planned, meta, payload, book_cfg=book_cfg, language=language)
+    retries = _results_by_index(_map_output_from_payload(payload, RETRY_STAGE))
+    retried = 0
     pages: list[dict] = []
-    for i, (event, title) in enumerate(planned):
-        result = page_from_map_result(results.get(i), _event_entity(title), language=language)
+    for (event, title), (result, retry_input) in zip(planned, passes):
+        if retry_input is not None:
+            retry = page_from_map_result(retries.get(retried), _event_entity(title), language=language)
+            result = kept_after_copy_retry(retry_input, retry, source_index)
+            retried += 1
         pages.append(
             finalize_event(
                 result, title, event,

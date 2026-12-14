@@ -1,0 +1,8 @@
+name: generate-book-synopsis-probe
+version: 1
+schema:
+  required_fields:
+    - items
+    - needs_retry
+# items: attempt-2 `wiki-pages` map items for the pages whose first output copies the book (STU-2322)
+# needs_retry: gates the downstream `call: book-synopsis-retry-verdict` stage
