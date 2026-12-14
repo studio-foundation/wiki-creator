@@ -1587,6 +1587,14 @@ def test_a_hyphenated_epithet_on_a_person_name_is_a_person():
     assert _labeled_types(content, labels)["Remedios-la-belle"] == "PERSON"
 
 
+def test_an_epithet_seen_before_its_loc_first_head_is_a_person():
+    """The head's vote runs before the epithet check, whatever the insertion order."""
+    content = "Remedios-la-belle passa. Il vit Remedios. Remedios riait. Remedios dormait."
+    labels = [("Remedios-la-belle", "LOC"), ("Remedios", "LOC"),
+              ("Remedios", "PER"), ("Remedios", "PER")]
+    assert _labeled_types(content, labels) == {"Remedios-la-belle": "PERSON", "Remedios": "PERSON"}
+
+
 def test_a_hyphenated_place_name_stays_a_place():
     content = "Louis dormait. Il partit pour Port-Louis. On quitta Port-Louis."
     labels = [("Louis", "PER"), ("Port-Louis", "LOC"), ("Port-Louis", "LOC")]

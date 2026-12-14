@@ -743,9 +743,11 @@ def extract_entities(
     for v in registry.values():
         # Typed by its first mention, a name keeps LOC unless at least half its
         # mentions read as a person's; one "comte de Paris" among many "Paris" does not.
-        if v["type"] == "PLACE" and (
-            2 * v["person_mentions"] >= v["mention_count"] or _is_person_epithet(v, registry)
-        ):
+        if v["type"] == "PLACE" and 2 * v["person_mentions"] >= v["mention_count"]:
+            v["type"] = "PERSON"
+    # After the vote, so an epithet does not depend on whether its head was seen first.
+    for v in registry.values():
+        if v["type"] == "PLACE" and _is_person_epithet(v, registry):
             v["type"] = "PERSON"
     registry = {
         key: v for key, v in registry.items()
