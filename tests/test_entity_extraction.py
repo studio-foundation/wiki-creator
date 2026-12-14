@@ -1085,6 +1085,21 @@ def test_retag_person_cue_skips_hyphenated_compound():
     assert _retag_entity_type_from_context(entity) == "PLACE"
 
 
+def test_retag_place_cue_kept_in_lowercase_compound():
+    """'by-road' is still a road: only a capitalized hyphenated name drops its cue."""
+    entity = {
+        "type": "PLACE",
+        "raw_mentions": ["Purfleet"],
+        "mentions_by_chapter": {
+            "ch01": [
+                "At Purfleet, on a by-road, I came across such a place.",
+                "I posted a letter to Mr. Hawkins about Purfleet.",
+            ]
+        },
+    }
+    assert _retag_entity_type_from_context(entity) == "PLACE"
+
+
 def test_retag_mention_match_requires_whole_word():
     """Mention 'Vale' must not match inside 'valeur'-like words."""
     entity = {

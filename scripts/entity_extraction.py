@@ -338,14 +338,19 @@ def _word_set_pattern(words: frozenset) -> "re.Pattern | None":
     """Compile a word-boundary alternation for a cue-word set.
 
     Whole-word matching only: 'sea' must not hit 'seawall', 'port' must not
-    hit 'important', 'miss' must not hit 'mission'. A hyphen joins a compound
-    name, so 'dame' must not hit 'Notre-Dame' either (STU-2327). Cached per
-    frozenset — cue-word sets are loaded once and reused across the whole registry.
+    hit 'important', 'miss' must not hit 'mission'. Cached per frozenset —
+    cue-word sets are loaded once and reused across the whole registry.
     """
     if not words:
         return None
     alternation = "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True))
-    return re.compile(rf"(?<![\w-])(?:{alternation})(?![\w-])")
+    return re.compile(rf"\b(?:{alternation})\b")
+
+
+def _drop_hyphenated_names(sentence: str) -> str:
+    """Blank out capitalized hyphenated names: 'Notre-Dame' is no 'dame' (STU-2327),
+    while a lowercase compound keeps its cue ('by-road')."""
+    return re.sub(r"\w+(?:-\w+)+", lambda m: "" if m.group(0)[0].isupper() else m.group(0), sentence)
 
 
 def _retag_entity_type_from_context(
@@ -402,9 +407,10 @@ def _retag_entity_type_from_context(
                 continue
 
             if mention_re.search(s):
-                if place_cues_re and place_cues_re.search(s):
+                cue_s = _drop_hyphenated_names(sentence).lower()
+                if place_cues_re and place_cues_re.search(cue_s):
                     place_score += 2
-                if person_cues_re and person_cues_re.search(s):
+                if person_cues_re and person_cues_re.search(cue_s):
                     person_score += 2
 
             if place_preps and re.search(rf"\b({place_preps})\s+{re.escape(mention_l)}\b", s):
