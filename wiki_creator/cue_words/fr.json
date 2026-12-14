@@ -60,6 +60,9 @@
     "duchesse",
     "chevalier"
   ],
+  "person_prepositions": [
+    "chez"
+  ],
   "place_prepositions": [
     "dans",
     "à",
@@ -200,6 +203,9 @@
     "dix"
   ],
   "false_positive_words": [
+    "n.d.t.",
+    "n.d.t",
+    "ndt",
     "cher",
     "chère",
     "chers",

@@ -218,6 +218,7 @@ def _load_single_cue_words_file(language: str) -> dict[str, frozenset[str]]:
             for ending in ("", "s")
         ),
         "surname_titles": frozenset(data.get("surname_titles", [])),
+        "person_prepositions": frozenset(data.get("person_prepositions", [])),
         "name_connectors": frozenset(data.get("name_connectors", [])),
         "non_group_person_nouns": frozenset(data.get("non_group_person_nouns", [])),
         "ranks": frozenset(data.get("masculine_ranks", []) + data.get("feminine_ranks", [])),
@@ -234,7 +235,7 @@ def _load_cue_words(language: str) -> dict[str, frozenset[str]]:
             key: en[key] | fr[key]
             for key in (
                 "place_cue_words", "person_cue_words", "place_prepositions", "event_suffixes",
-                "demonyms", "surname_titles", "name_connectors", "non_group_person_nouns",
+                "demonyms", "surname_titles", "person_prepositions", "name_connectors", "non_group_person_nouns",
                 "ranks", "determiners",
             )
         }
@@ -567,6 +568,36 @@ def _follows_surname_title(span, cue_words: dict[str, frozenset[str]] | None) ->
     return span.doc[i].lower_.rstrip(".") in titles
 
 
+def _reads_person(span, cue_words: dict[str, frozenset[str]] | None) -> bool:
+    """
+    True when one mention says its name is a person's (STU-2319): a surname
+    title precedes it (STU-780), a preposition only a person takes does ("chez
+    Petra Cotes"), or the model labeled it one outside a place preposition. On
+    a name it never saw, fr_core_news_lg labels "arrivée à Stapi" PER; "de"
+    also joins a name ("le frère de Visitacion"), so it does not count as one.
+    """
+    if _follows_surname_title(span, cue_words):
+        return True
+    cue_words = cue_words or {}
+    prev = span.doc[span.start - 1].lower_ if span.start > 0 else ""
+    if prev in cue_words.get("person_prepositions", ()):
+        return True
+    place_only = cue_words.get("place_prepositions", frozenset()) - cue_words.get("name_connectors", frozenset())
+    return LABEL_TO_TYPE.get(span.label_) == "PERSON" and prev not in place_only
+
+
+def _is_person_epithet(entity: dict, registry: dict) -> bool:
+    """
+    True for a hyphenated name ending in a lowercase word whose first part names
+    a person of the book: "Remedios-la-belle" (STU-2319). A hyphenated place
+    name capitalizes its last part ("Boulogne-sur-Mer").
+    """
+    head, _, tail = entity["raw_mentions"][0].partition("-")
+    if not tail or not tail.rsplit("-", 1)[-1].islower():
+        return False
+    return registry.get(head.lower(), {}).get("type") == "PERSON"
+
+
 # Hardcoded chapters for --test mode (English, uses en_core_web_sm)
 TEST_CHAPTERS = [
     {
@@ -684,7 +715,7 @@ def extract_entities(
                     "mentions_by_chapter": {},
                     "mention_spans_by_chapter": {},
                     "mention_count": 1,
-                    "titled_mentions": 0,
+                    "person_mentions": 0,
                     "norp": ent.label_ == "NORP",
                     "plural_mentions": 0,
                 }
@@ -693,8 +724,8 @@ def extract_entities(
                     registry[key]["raw_mentions"].append(mention_text)
                 registry[key]["mention_count"] += 1
 
-            if registry[key]["type"] == "PLACE" and _follows_surname_title(ent, cue_words):
-                registry[key]["titled_mentions"] += 1
+            if registry[key]["type"] == "PLACE" and _reads_person(ent, cue_words):
+                registry[key]["person_mentions"] += 1
             if registry[key]["norp"] and _reads_plural(ent):
                 registry[key]["plural_mentions"] += 1
 
@@ -710,16 +741,20 @@ def extract_entities(
             )
 
     for v in registry.values():
-        # A surname title on at least half the mentions outweighs spaCy's LOC;
-        # one "comte de Paris" among many "Paris" does not.
-        if 2 * v.pop("titled_mentions") >= v["mention_count"] and v["type"] == "PLACE":
+        # Typed by its first mention, a name keeps LOC unless at least half its
+        # mentions read as a person's; one "comte de Paris" among many "Paris" does not.
+        if v["type"] == "PLACE" and 2 * v["person_mentions"] >= v["mention_count"]:
+            v["type"] = "PERSON"
+    # After the vote, so an epithet does not depend on whether its head was seen first.
+    for v in registry.values():
+        if v["type"] == "PLACE" and _is_person_epithet(v, registry):
             v["type"] = "PERSON"
     registry = {
         key: v for key, v in registry.items()
         if v["type"] != "FACTION" or _is_group(v, key, cue_words)
     }
     for v in registry.values():
-        del v["norp"], v["plural_mentions"]
+        del v["norp"], v["plural_mentions"], v["person_mentions"]
     entities = {
         "entities": {
             v["id"]: {k: v[k] for k in v if k != "id"}
