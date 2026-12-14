@@ -1576,6 +1576,25 @@ def test_a_per_label_after_a_place_preposition_does_not_read_as_a_person():
     assert _labeled_types(content, labels) == {"Stapi": "PLACE"}
 
 
+def test_the_owner_of_an_establishment_is_a_person():
+    """STU-2323: Catarino, mostly 'l'établissement de Catarino', once 'chez Catarino'."""
+    content = (
+        "Il entra dans l'établissement de Catarino. On but à l'établissement de Catarino. "
+        "Il revint au magasin de Catarino. Il dormit chez Catarino."
+    )
+    assert _labeled_types(content, [("Catarino", "LOC")] * 4) == {"Catarino": "PERSON"}
+
+
+def test_a_name_only_given_as_an_establishment_stays_a_place():
+    content = "Il entra dans l'établissement de Catarino. On but à l'établissement de Catarino."
+    assert _labeled_types(content, [("Catarino", "LOC")] * 2) == {"Catarino": "PLACE"}
+
+
+def test_the_road_to_a_town_stays_a_place():
+    content = "Il prit la route de Riohacha. La route de Riohacha montait. Il dormit chez Riohacha."
+    assert _labeled_types(content, [("Riohacha", "LOC")] * 3) == {"Riohacha": "PLACE"}
+
+
 def test_a_hyphenated_epithet_on_a_person_name_is_a_person():
     """STU-2319: 'Remedios-la-belle', mostly labeled LOC, is Remedios's epithet."""
     content = (

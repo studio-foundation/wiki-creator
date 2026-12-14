@@ -219,6 +219,7 @@ def _load_single_cue_words_file(language: str) -> dict[str, frozenset[str]]:
         ),
         "surname_titles": frozenset(data.get("surname_titles", [])),
         "person_prepositions": frozenset(data.get("person_prepositions", [])),
+        "business_nouns": frozenset(data.get("business_nouns", [])),
         "name_connectors": frozenset(data.get("name_connectors", [])),
         "non_group_person_nouns": frozenset(data.get("non_group_person_nouns", [])),
         "ranks": frozenset(data.get("masculine_ranks", []) + data.get("feminine_ranks", [])),
@@ -235,7 +236,8 @@ def _load_cue_words(language: str) -> dict[str, frozenset[str]]:
             key: en[key] | fr[key]
             for key in (
                 "place_cue_words", "person_cue_words", "place_prepositions", "event_suffixes",
-                "demonyms", "surname_titles", "person_prepositions", "name_connectors", "non_group_person_nouns",
+                "demonyms", "surname_titles", "person_prepositions", "business_nouns", "name_connectors",
+                "non_group_person_nouns",
                 "ranks", "determiners",
             )
         }
@@ -586,6 +588,21 @@ def _reads_person(span, cue_words: dict[str, frozenset[str]] | None) -> bool:
     return LABEL_TO_TYPE.get(span.label_) == "PERSON" and prev not in place_only
 
 
+def _names_business_owner(span, cue_words: dict[str, frozenset[str]] | None) -> bool:
+    """
+    True for "l'établissement de Catarino" (STU-2323): a business names its owner
+    or its town alike, so the mention reads as neither a person nor a place.
+    """
+    cue_words = cue_words or {}
+    if span.start < 2:
+        return False
+    doc = span.doc
+    return (
+        doc[span.start - 1].lower_ in cue_words.get("name_connectors", ())
+        and doc[span.start - 2].lower_ in cue_words.get("business_nouns", ())
+    )
+
+
 def _is_person_epithet(entity: dict, registry: dict) -> bool:
     """
     True for a hyphenated name ending in a lowercase word whose first part names
@@ -716,6 +733,7 @@ def extract_entities(
                     "mention_spans_by_chapter": {},
                     "mention_count": 1,
                     "person_mentions": 0,
+                    "business_mentions": 0,
                     "norp": ent.label_ == "NORP",
                     "plural_mentions": 0,
                 }
@@ -724,7 +742,9 @@ def extract_entities(
                     registry[key]["raw_mentions"].append(mention_text)
                 registry[key]["mention_count"] += 1
 
-            if registry[key]["type"] == "PLACE" and _reads_person(ent, cue_words):
+            if registry[key]["type"] == "PLACE" and _names_business_owner(ent, cue_words):
+                registry[key]["business_mentions"] += 1
+            elif registry[key]["type"] == "PLACE" and _reads_person(ent, cue_words):
                 registry[key]["person_mentions"] += 1
             if registry[key]["norp"] and _reads_plural(ent):
                 registry[key]["plural_mentions"] += 1
@@ -743,7 +763,9 @@ def extract_entities(
     for v in registry.values():
         # Typed by its first mention, a name keeps LOC unless at least half its
         # mentions read as a person's; one "comte de Paris" among many "Paris" does not.
-        if v["type"] == "PLACE" and 2 * v["person_mentions"] >= v["mention_count"]:
+        # A business mention abstains, so a name only ever given as one stays PLACE.
+        voters = v["mention_count"] - v["business_mentions"]
+        if v["type"] == "PLACE" and v["person_mentions"] and 2 * v["person_mentions"] >= voters:
             v["type"] = "PERSON"
     # After the vote, so an epithet does not depend on whether its head was seen first.
     for v in registry.values():
@@ -754,7 +776,7 @@ def extract_entities(
         if v["type"] != "FACTION" or _is_group(v, key, cue_words)
     }
     for v in registry.values():
-        del v["norp"], v["plural_mentions"], v["person_mentions"]
+        del v["norp"], v["plural_mentions"], v["person_mentions"], v["business_mentions"]
     entities = {
         "entities": {
             v["id"]: {k: v[k] for k in v if k != "id"}
