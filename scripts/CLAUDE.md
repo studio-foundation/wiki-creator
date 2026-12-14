@@ -1016,8 +1016,11 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   collects it with the forbidden-name retries and the second `wiki-pages` call
   runs it. An output that still copies is an item error: a single-shot page
   stubs `_failed` (assemble drops it), a section is left out. Public-domain
-  books build no index (STU-637). Synopsis and event pages are not guarded, so
-  one of them copying still fails `copyright-check`.
+  books build no index (STU-637). Synopsis and event pages get the same re-roll
+  (STU-2322) through their own split: a `*-probe` stage after the first call
+  emits the copied pages as attempt-2 items, a conditional `*-retry-verdict`
+  call runs them, and the post stage keeps the retry, or stubs the page
+  `_failed` when it still copies.
 
 - `generate_book_synopsis.py` (SP4) consumes `events.json` (SP0) and writes `processing_output/<slug>/book_synopsis.json`; `assemble_wiki_pages.py` appends that page to the export flow and `wiki_export.py` renders it at the wiki root (`Synopsis.wiki`, no infobox/categories, `entity_type: SYNOPSIS`). If `events.json` is absent, the stage warns and skips — it never fails the run.
 
