@@ -289,7 +289,7 @@ def _run_gt_validate(monkeypatch, tmp_path, output):
     path = Path(__file__).resolve().parent.parent / "scripts" / "audit_run.py"
     spec = importlib.util.spec_from_file_location("audit_run", path)
     mod = importlib.util.module_from_spec(spec)
-    sys.modules["audit_run"] = mod
+    monkeypatch.setitem(sys.modules, "audit_run", mod)
     spec.loader.exec_module(mod)
     paths = SimpleNamespace(output=output, processing=tmp_path)
     monkeypatch.setattr(mod, "_book_ctx", lambda book: (paths, "slug"))
