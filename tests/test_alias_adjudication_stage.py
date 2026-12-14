@@ -611,3 +611,29 @@ def test_the_attributive_gate_reads_every_mention_span_not_the_kept_contexts(
     ]}))
 
     assert len(result["entities"]) == (2 if merged else 3)
+
+
+@pytest.mark.parametrize("quote, later, merged", [
+    ("Dorothy smiled as Kansas laughed.", "Then when Kansas ran to the gate, she followed.", True),
+    ("Dorothy smiled at the little Kansas girl.", "But if a Kansas farmer sold me, I would mind it.",
+     False),
+])
+def test_a_verb_after_the_name_is_not_a_modified_noun(monkeypatch, book, quote, later, merged):
+    """"as Kansas laughed" uses Kansas as a name; "the little Kansas girl" does not (STU-2324)."""
+    epub, processing = book
+    chapter = quote + " The hens clucked about the yard all morning." * 8 + " " + later
+    starts = [i for i in range(len(chapter)) if chapter.startswith("Kansas", i)]
+    (processing / "chapters.json").write_text(
+        json.dumps({"chapters": {"C1": chapter}}), encoding="utf-8"
+    )
+    (processing / "persons_full.json").write_text(json.dumps({"persons_full": {
+        "o1": _spanned("Dorothy", "C1", [0], [quote]),
+        "o2": _spanned("Kansas", "C1", starts, [quote, later]),
+        "o3": _spanned("Ozma", "C1", [], []),
+    }}), encoding="utf-8")
+
+    result = _run(monkeypatch, _payload(epub, OZ, verdict={"merge": [
+        _merge("DOROTHY", "Kansas", quote),
+    ]}))
+
+    assert len(result["entities"]) == (2 if merged else 3)
