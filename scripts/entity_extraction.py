@@ -338,13 +338,14 @@ def _word_set_pattern(words: frozenset) -> "re.Pattern | None":
     """Compile a word-boundary alternation for a cue-word set.
 
     Whole-word matching only: 'sea' must not hit 'seawall', 'port' must not
-    hit 'important', 'miss' must not hit 'mission'. Cached per frozenset —
-    cue-word sets are loaded once and reused across the whole registry.
+    hit 'important', 'miss' must not hit 'mission'. A hyphen joins a compound
+    name, so 'dame' must not hit 'Notre-Dame' either (STU-2327). Cached per
+    frozenset — cue-word sets are loaded once and reused across the whole registry.
     """
     if not words:
         return None
     alternation = "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True))
-    return re.compile(rf"\b(?:{alternation})\b")
+    return re.compile(rf"(?<![\w-])(?:{alternation})(?![\w-])")
 
 
 def _retag_entity_type_from_context(

@@ -1070,6 +1070,21 @@ def test_retag_person_cue_requires_whole_word():
     assert _retag_entity_type_from_context(entity) == "ORG"
 
 
+def test_retag_person_cue_skips_hyphenated_compound():
+    """'Notre-Dame' must not fire the 'dame' person cue on Paris (STU-2327)."""
+    entity = {
+        "type": "PLACE",
+        "raw_mentions": ["Paris"],
+        "mentions_by_chapter": {
+            "ch01": [
+                "Paris is a magnificent spectacle, viewed from the towers of Notre-Dame.",
+                "He went down to the door of Notre-Dame, in Paris.",
+            ]
+        },
+    }
+    assert _retag_entity_type_from_context(entity) == "PLACE"
+
+
 def test_retag_mention_match_requires_whole_word():
     """Mention 'Vale' must not match inside 'valeur'-like words."""
     entity = {
