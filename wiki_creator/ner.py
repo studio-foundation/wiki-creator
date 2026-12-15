@@ -6,6 +6,8 @@ Declared in the book YAML, opt-in per book:
       invented_names: true                # false (default) — spaCy finds the entities
       model: urchade/gliner_large-v2.1
       threshold: 0.5
+      character_names: [Hatter]           # typed PERSON
+      place_names: [Notre-Dame]           # typed PLACE
 
 `invented_names` states a property of the *book*, not a backend: are its proper
 nouns invented (Garrow, Durza, Ra'zac) or real-world English (Peter, Lucy)?
@@ -32,7 +34,7 @@ DEFAULT_THRESHOLD = 0.5
 
 EXTRACTION_CONFIG_FILE = "extraction_config.json"
 
-_KEYS = {"invented_names", "model", "threshold", "character_names"}
+_KEYS = {"invented_names", "model", "threshold", "character_names", "place_names"}
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,9 @@ class NerConfig:
     # Characters this novel names with a common noun (`the Hatter`, `the Cook`) —
     # what a name-detector under-detects. Matched verbatim, typed PERSON (STU-630).
     character_names: tuple[str, ...] = field(default_factory=tuple)
+    # Places whose name a model reads as a person's (`Notre-Dame`), typed PLACE
+    # whatever the model and the context cues say (STU-2341).
+    place_names: tuple[str, ...] = field(default_factory=tuple)
 
 
 def ner_config(book_config: dict | None) -> NerConfig:
@@ -69,17 +74,18 @@ def ner_config(book_config: dict | None) -> NerConfig:
     if not isinstance(threshold, (int, float)) or isinstance(threshold, bool) or not 0 < threshold <= 1:
         raise ValueError(f"book YAML `ner.threshold` must be a number in (0, 1], got {threshold!r}")
 
-    names = raw.get("character_names", [])
-    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
-        raise ValueError(
-            f"book YAML `ner.character_names` must be a list of strings, got {names!r}"
-        )
+    lists = {}
+    for key in ("character_names", "place_names"):
+        names = raw.get(key, [])
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+            raise ValueError(f"book YAML `ner.{key}` must be a list of strings, got {names!r}")
+        lists[key] = tuple(names)
 
     return NerConfig(
         invented_names,
         raw.get("model", DEFAULT_MODEL),
         float(threshold),
-        tuple(names),
+        **lists,
     )
 
 

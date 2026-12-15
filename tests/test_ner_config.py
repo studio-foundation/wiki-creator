@@ -84,11 +84,20 @@ def test_character_names_change_the_fingerprint():
     )
 
 
+
+def test_place_names_are_read_as_a_tuple():
+    assert ner_config({"ner": {"place_names": ["Notre-Dame"]}}).place_names == ("Notre-Dame",)
+
+
+def test_non_string_list_place_names_raises():
+    with pytest.raises(ValueError, match="ner.place_names"):
+        ner_config({"ner": {"place_names": "Notre-Dame"}})
+
 def test_fingerprint_carries_the_resolved_block_not_the_declared_one():
     from wiki_creator.ner import DEFAULT_MODEL, extraction_fingerprint
     assert extraction_fingerprint({"ner": {"invented_names": True}}) == {
         "ner": {"invented_names": True, "model": DEFAULT_MODEL, "threshold": 0.5,
-                "character_names": ()}
+                "character_names": (), "place_names": ()}
     }
 
 

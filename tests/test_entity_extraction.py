@@ -1259,8 +1259,40 @@ def test_main_records_the_ner_config_it_extracted_under(tmp_path, monkeypatch):
     stage.main()
 
     recorded = _json.loads((processing / EXTRACTION_CONFIG_FILE).read_text())
-    assert recorded == {"ner": {"invented_names": False, "model": stage._ner_config(None).model, "threshold": 0.5, "character_names": []}}
+    assert recorded == {"ner": {"invented_names": False, "model": stage._ner_config(None).model, "threshold": 0.5, "character_names": [], "place_names": []}}
 
+
+
+@requires_en_sm
+def test_main_types_a_declared_place_name_place(tmp_path, monkeypatch):
+    """STU-2341: `ner.place_names` reaches extract_entities and lands in places_full.json."""
+    import io
+    import json as _json
+
+    import yaml as _yaml
+
+    from scripts import entity_extraction as stage
+
+    books_dir = tmp_path / "author" / "series" / "books"
+    books_dir.mkdir(parents=True)
+    epub = books_dir / "01-a-book.epub"
+    epub.write_bytes(b"not a real epub - only the path is used")
+    processing = tmp_path / "author" / "series" / "processing_output" / "01-a-book"
+    content = "Harry Potter lived at number four, Privet Drive. Harry Potter was a wizard."
+    payload = {
+        "additional_context": _yaml.safe_dump({
+            "file_path": str(epub), "language": "en", "spacy_model": "en_core_web_sm",
+            "min_mentions_absolute": 1, "ner": {"place_names": ["Harry Potter"]},
+        }),
+        "previous_outputs": {"epub-parse": {"chapters": [{"id": "c01", "title": "Chapter 1", "content": content}]}},
+    }
+    monkeypatch.setattr("sys.stdin", io.StringIO(_json.dumps(payload)))
+    monkeypatch.setattr("sys.stdout", io.StringIO())
+
+    stage.main()
+
+    places = _json.loads((processing / "places_full.json").read_text())
+    assert "Harry Potter" in {e["raw_mentions"][0] for e in next(iter(places.values())).values()}
 
 def test_main_reads_chapters_from_section_filter_not_positionally(monkeypatch):
     """STU-588: the tagged chapters come from section-filter, read by name — never
@@ -1641,6 +1673,18 @@ def test_a_hyphenated_place_name_stays_a_place():
     labels = [("Saint", "PER"), ("Saint-Malo", "LOC"), ("Saint-Malo", "LOC")]
     assert _labeled_types(content, labels)["Saint-Malo"] == "PLACE"
 
+
+
+def test_a_declared_place_is_a_place_whatever_the_model_and_the_cues_say():
+    """STU-2341: 'Notre-Dame' is labeled PER and its own 'Dame' is a person cue."""
+    content = "Il vit Notre-Dame. La façade de Notre-Dame brillait. Il entra dans Notre-Dame."
+    labels = [("Notre-Dame", "PER"), ("Notre-Dame", "PER"), ("Notre-Dame", "LOC")]
+    chapters = [{"id": "ch01", "content": content}]
+    cue_words = _load_cue_words("fr")
+    assert _types(extract_entities(chapters, _LabeledNlp(labels), cue_words=cue_words)) == {"Notre-Dame": "PERSON"}
+    assert _types(extract_entities(
+        chapters, _LabeledNlp(labels), cue_words=cue_words, place_names=frozenset({"notre-dame"})
+    )) == {"Notre-Dame": "PLACE"}
 
 def test_a_bare_misc_surname_of_a_full_name_is_a_person():
     """STU-2340: fr_core_news_lg labels 'Pierre Gringoire' PER, bare 'Gringoire' MISC."""
