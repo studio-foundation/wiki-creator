@@ -152,6 +152,7 @@ value that then looks measured.
 | `ner.invented_names` | Are this book's names invented, or ordinary real-world names? | Wonderland/Oz/Alagaësia → `true`. A realist novel with ordinary names → leave absent (`false`). |
 | `ner.threshold` | — | Only with `invented_names: true`. `0.3` is the measured default (STU-535). Do not invent a different number. |
 | `ner.character_names` | Is any of the cast named by a **common noun** (`the Hatter`, `the Dormouse`, `the Cat`)? | List them verbatim; they are matched literally and typed PERSON. This is the single highest-value field for a talking-creature cast — GLiNER under-detects common-noun names. Include the short form the text actually uses (`Rabbit` alongside `White Rabbit`) with its occurrence count in a comment. |
+| `ner.place_names` | Is a place named like a person (`Notre-Dame`, the cathedral)? | List it verbatim; it is typed PLACE whatever the model guesses. Only after an extraction showed it as a character. |
 | `min_mentions_absolute` | How long/dense is the book? | `3` for a short novel; raise for a long one where 3 mentions is noise. |
 | `coref` | — | `false` unless the user asks; it needs the `[coref]` extra and a GPU. |
 | `generation.register` | In what voice should the wiki read? | One sentence naming tone, period and stance, written after reading a page of the prose. |
