@@ -580,6 +580,13 @@ def test_is_valid_mention_rejects_stoplist_words():
     assert _is_valid_mention("Adieu") is False
 
 
+def test_is_valid_mention_rejects_common_nouns_typed_person():
+    """STU-2346: fr_core_news_lg types God and the third estate PER in Notre-Dame."""
+    assert _is_valid_mention("Seigneur") is False
+    assert _is_valid_mention("Marchandise") is False
+    assert _is_valid_mention("Seigneur Jean") is True
+
+
 def test_is_valid_mention_allows_multiword_with_stoplist_root():
     """Les entités multi-mots contenant un mot de la stoplist doivent passer."""
     from scripts.entity_extraction import FALSE_POSITIVE_WORDS  # noqa: F401 — ensures symbol exists
