@@ -1590,6 +1590,25 @@ def test_a_name_only_given_as_an_establishment_stays_a_place():
     assert _labeled_types(content, [("Catarino", "LOC")] * 2) == {"Catarino": "PLACE"}
 
 
+def test_a_first_name_labeled_loc_beside_its_full_name_is_a_person():
+    """STU-2326: 'Amparo' alone is labeled LOC, 'Amparo Moscote' PER."""
+    content = "Amparo Moscote arriva. Amparo, seize ans, riait. Amparo fut un modèle."
+    labels = [("Amparo Moscote", "PER"), ("Amparo", "LOC"), ("Amparo", "LOC")]
+    assert _labeled_types(content, labels) == {"Amparo Moscote": "PERSON", "Amparo": "PERSON"}
+
+
+def test_a_town_written_as_a_place_stays_a_place_beside_a_person_named_from_it():
+    content = "Macondo Buendia arriva. Il vivait à Macondo. Macondo dormait."
+    labels = [("Macondo Buendia", "PER"), ("Macondo", "LOC"), ("Macondo", "LOC")]
+    assert _labeled_types(content, labels)["Macondo"] == "PLACE"
+
+
+def test_a_town_named_like_a_surname_stays_a_place():
+    content = "Pietro Crespi arriva. On quitta Crespi. Il vivait à Crespi."
+    labels = [("Pietro Crespi", "PER"), ("Crespi", "LOC"), ("Crespi", "LOC")]
+    assert _labeled_types(content, labels)["Crespi"] == "PLACE"
+
+
 def test_the_road_to_a_town_stays_a_place():
     content = "Il prit la route de Riohacha. La route de Riohacha montait. Il dormit chez Riohacha."
     assert _labeled_types(content, [("Riohacha", "LOC")] * 3) == {"Riohacha": "PLACE"}
