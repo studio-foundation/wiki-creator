@@ -767,6 +767,12 @@ def extract_entities(
         voters = v["mention_count"] - v["business_mentions"]
         if v["type"] == "PLACE" and v["person_mentions"] and 2 * v["person_mentions"] >= voters:
             v["type"] = "PERSON"
+    # A first name alone reads as a town to the model, the full name as a person
+    # ("Amparo" / "Amparo Moscote"); a surname alone stays a place (STU-2326).
+    first_names = {key.split()[0] for key, v in registry.items() if v["type"] == "PERSON" and " " in key}
+    for key, v in registry.items():
+        if v["type"] == "PLACE" and key in first_names:
+            v["type"] = "PERSON"
     # After the vote, so an epithet does not depend on whether its head was seen first.
     for v in registry.values():
         if v["type"] == "PLACE" and _is_person_epithet(v, registry):
