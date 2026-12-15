@@ -144,7 +144,8 @@ LABEL_TO_TYPE = ner_label_map()
 # Stock-model labels we deliberately do NOT extract. Kept explicit so the
 # load-time audit (_audit_ner_labels) can tell "intentionally dropped"
 # from "silently disconnected" (STU-439).
-# en_core_web_*: numerics/dates/works.  fr_core_news_*: MISC.
+# en_core_web_*: numerics/dates/works.  fr_core_news_*: MISC, but for a bare
+# name the book also names as a person (STU-2340).
 IGNORED_LABELS = {
     "CARDINAL", "DATE", "TIME", "MONEY", "PERCENT", "QUANTITY", "ORDINAL",
     "LANGUAGE", "LAW", "PRODUCT", "WORK_OF_ART", "MISC",
@@ -702,6 +703,7 @@ def extract_entities(
     occurrence order).
     """
     registry: dict[str, dict] = {}
+    misc: dict[str, dict] = {}
     entity_counter = 0
 
     for chapter in chapters:
@@ -713,7 +715,8 @@ def extract_entities(
         doc = nlp(chapter["content"])
         for ent in doc.ents:
             ent = _retype_demonym(ent, cue_words)
-            if ent.label_ not in KEPT_LABELS:
+            is_misc = ent.label_ == "MISC"
+            if not is_misc and ent.label_ not in KEPT_LABELS:
                 continue
 
             ent = _extend_leading_honorific(ent, cue_words)
@@ -726,14 +729,18 @@ def extract_entities(
                 continue
             if not _is_valid_span(ent):          # ← new line
                 continue
+            if is_misc and len(mention_span) > 1:
+                continue
 
             context = extract_context(doc, ent)
 
-            if key not in registry:
-                entity_counter += 1
-                registry[key] = {
+            target = misc if is_misc else registry
+            if key not in target:
+                if not is_misc:
+                    entity_counter += 1
+                target[key] = {
                     "id": f"entity_{entity_counter:03d}",
-                    "type": LABEL_TO_TYPE.get(ent.label_, "OTHER"),
+                    "type": "PERSON" if is_misc else LABEL_TO_TYPE.get(ent.label_, "OTHER"),
                     "raw_mentions": [mention_text],
                     "first_seen": chapter_id,
                     "mentions_by_chapter": {},
@@ -746,23 +753,25 @@ def extract_entities(
                     "plural_mentions": 0,
                 }
             else:
-                if mention_text not in registry[key]["raw_mentions"]:
-                    registry[key]["raw_mentions"].append(mention_text)
-                registry[key]["mention_count"] += 1
+                if mention_text not in target[key]["raw_mentions"]:
+                    target[key]["raw_mentions"].append(mention_text)
+                target[key]["mention_count"] += 1
 
-            if registry[key]["type"] == "PLACE" and _names_business_owner(ent, cue_words):
-                registry[key]["business_mentions"] += 1
-            elif registry[key]["type"] == "PLACE" and _reads_person(ent, cue_words):
-                registry[key]["person_mentions"] += 1
-            if registry[key]["type"] == "PLACE" and _reads_place(ent, cue_words):
-                registry[key]["place_mentions"] += 1
-            if registry[key]["norp"] and _reads_plural(ent):
-                registry[key]["plural_mentions"] += 1
+            if target[key]["type"] == "PLACE" and _names_business_owner(ent, cue_words):
+                target[key]["business_mentions"] += 1
+            elif target[key]["type"] == "PLACE" and _reads_person(ent, cue_words):
+                target[key]["person_mentions"] += 1
+            if target[key]["type"] == "PLACE" and _reads_place(ent, cue_words):
+                target[key]["place_mentions"] += 1
+            if is_misc and _reads_person(ent, cue_words):
+                target[key]["person_mentions"] += 1
+            if target[key]["norp"] and _reads_plural(ent):
+                target[key]["plural_mentions"] += 1
 
-            registry[key]["mentions_by_chapter"].setdefault(chapter_id, [])
-            if len(registry[key]["mentions_by_chapter"][chapter_id]) < 3:
-                registry[key]["mentions_by_chapter"][chapter_id].append(context)
-            registry[key]["mention_spans_by_chapter"].setdefault(chapter_id, []).append(
+            target[key]["mentions_by_chapter"].setdefault(chapter_id, [])
+            if len(target[key]["mentions_by_chapter"][chapter_id]) < 3:
+                target[key]["mentions_by_chapter"][chapter_id].append(context)
+            target[key]["mention_spans_by_chapter"].setdefault(chapter_id, []).append(
                 {
                     "surface": mention_text,
                     "start": mention_span.start_char,
@@ -788,6 +797,24 @@ def extract_entities(
     for v in registry.values():
         if v["type"] == "PLACE" and _is_person_epithet(v, registry):
             v["type"] = "PERSON"
+    # fr_core_news_lg labels most bare surnames MISC ("Gringoire", "Phoebus"). Keep one
+    # the book also names as a person: a full name's surname, or after a person-only
+    # cue. "Olivier le Diable" does not make "Diable" a surname (STU-2340).
+    connectors = (cue_words or {}).get("name_connectors", frozenset())
+    surnames = {
+        words[-1] for words in (key.split() for key, v in registry.items() if v["type"] == "PERSON")
+        if len(words) > 1 and words[-2] not in connectors
+    }
+    for key, m in misc.items():
+        named = key in surnames or m["person_mentions"]
+        v = registry.get(key)
+        if v is None and named:
+            entity_counter += 1
+            m["id"] = f"entity_{entity_counter:03d}"
+            registry[key] = m
+        elif v is not None and (v["type"] == "PERSON" or (named and m["mention_count"] > v["mention_count"])):
+            v["type"] = "PERSON"
+            _absorb_mentions(v, m, chapters)
     registry = {
         key: v for key, v in registry.items()
         if v["type"] != "FACTION" or _is_group(v, key, cue_words)
@@ -805,6 +832,26 @@ def extract_entities(
             entity["type"] = _retag_entity_type_from_context(entity, cue_words=cue_words)
     _attribute_bare_ranks(entities["entities"], chapters, cue_words)
     return entities
+
+
+def _absorb_mentions(entity: dict, other: dict, chapters: list[dict]) -> None:
+    """
+    Fold *other*'s mentions into *entity*. Its spans go after the entity's own in
+    each chapter, and its contexts only fill free slots, so contexts stay paired
+    with the first spans of a chapter.
+    """
+    for mention in other["raw_mentions"]:
+        if mention not in entity["raw_mentions"]:
+            entity["raw_mentions"].append(mention)
+    entity["mention_count"] += other["mention_count"]
+    for chapter_id, spans in other["mention_spans_by_chapter"].items():
+        entity["mention_spans_by_chapter"].setdefault(chapter_id, []).extend(spans)
+        contexts = entity["mentions_by_chapter"].setdefault(chapter_id, [])
+        contexts.extend(other["mentions_by_chapter"][chapter_id][: 3 - len(contexts)])
+    order = {c["id"]: i for i, c in enumerate(chapters)}
+    for field in ("mentions_by_chapter", "mention_spans_by_chapter"):
+        entity[field] = dict(sorted(entity[field].items(), key=lambda kv: order[kv[0]]))
+    entity["first_seen"] = next(iter(entity["mention_spans_by_chapter"]))
 
 
 def _paragraph_of(text: str, offset: int) -> int:

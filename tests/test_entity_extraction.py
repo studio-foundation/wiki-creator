@@ -1642,6 +1642,58 @@ def test_a_hyphenated_place_name_stays_a_place():
     assert _labeled_types(content, labels)["Saint-Malo"] == "PLACE"
 
 
+def test_a_bare_misc_surname_of_a_full_name_is_a_person():
+    """STU-2340: fr_core_news_lg labels 'Pierre Gringoire' PER, bare 'Gringoire' MISC."""
+    content = "Pierre Gringoire entra. Gringoire riait. On vit Gringoire."
+    labels = [("Pierre Gringoire", "PER"), ("Gringoire", "MISC"), ("Gringoire", "MISC")]
+    assert _labeled_types(content, labels) == {"Pierre Gringoire": "PERSON", "Gringoire": "PERSON"}
+
+
+def test_a_bare_misc_name_after_a_surname_title_is_a_person():
+    content = "Il salua monsieur Phoebus. Phoebus riait."
+    assert _labeled_types(content, [("Phoebus", "MISC")] * 2) == {"Phoebus": "PERSON"}
+
+
+def test_misc_mentions_of_a_person_join_it():
+    content = "Quasimodo sonnait. Quasimodo dormait. Quasimodo riait."
+    labels = [("Quasimodo", "PER"), ("Quasimodo", "MISC"), ("Quasimodo", "MISC")]
+    chapters = [{"id": "ch01", "content": content}]
+    result = extract_entities(chapters, _LabeledNlp(labels), cue_words=_load_cue_words("fr"), retag_from_context=False)
+    (entity,) = result["entities"].values()
+    assert entity["mention_count"] == 3
+    assert [s["start"] for s in entity["mention_spans_by_chapter"]["ch01"]] == [0, 19, 38]
+
+
+def test_misc_mentions_outnumbering_a_non_person_homonym_retype_it():
+    content = "Pierre Gringoire entra. Gringoire parla. Gringoire riait. Gringoire dormait."
+    labels = [("Pierre Gringoire", "PER"), ("Gringoire", "ORG"), ("Gringoire", "MISC"), ("Gringoire", "MISC")]
+    assert _labeled_types(content, labels)["Gringoire"] == "PERSON"
+
+
+def test_a_misc_place_keeps_its_place_mentions_only():
+    content = "Il vivait à Paris. On quitta Paris. Le comte Jean Paris rit. Paris!"
+    labels = [("Paris", "LOC"), ("Paris", "LOC"), ("Jean Paris", "PER"), ("Paris", "MISC")]
+    result = extract_entities(
+        [{"id": "ch01", "content": content}], _LabeledNlp(labels),
+        cue_words=_load_cue_words("fr"), retag_from_context=False,
+    )
+    (paris,) = [e for e in result["entities"].values() if e["raw_mentions"] == ["Paris"]]
+    assert (paris["type"], paris["mention_count"]) == ("PLACE", 2)
+
+
+@pytest.mark.parametrize(
+    "content,labels",
+    [
+        ("La nuit de Noël tomba. Noël approchait.", [("Noël", "MISC"), ("Noël", "MISC")]),
+        ("Noël Lescripvain entra. La nuit de Noël tomba.", [("Noël Lescripvain", "PER"), ("Noël", "MISC")]),
+        ("Olivier le Diable entra. Diable de cyclope!", [("Olivier le Diable", "PER"), ("Diable", "MISC")]),
+    ],
+)
+def test_other_misc_spans_stay_dropped(content, labels):
+    assert "Noël" not in _labeled_types(content, labels)
+    assert "Diable" not in _labeled_types(content, labels)
+
+
 @pytest.mark.parametrize("marker", ["N.D.T.", "N.d.T.", "NdT"])
 def test_a_translators_note_marker_is_no_entity(marker):
     content = f"Carnicero : boucher ({marker}) Petit d'une bête fauve ({marker})"
