@@ -682,6 +682,7 @@ def extract_entities(
     nlp,
     cue_words: dict[str, frozenset[str]] | None = None,
     retag_from_context: bool = True,
+    place_names: frozenset[str] = frozenset(),
 ) -> dict:
     """
     Process all chapters in order and build the entity registry.
@@ -830,6 +831,9 @@ def extract_entities(
     if retag_from_context:
         for entity in entities["entities"].values():
             entity["type"] = _retag_entity_type_from_context(entity, cue_words=cue_words)
+    for entity in entities["entities"].values():
+        if entity["raw_mentions"][0].lower().strip() in place_names:
+            entity["type"] = "PLACE"
     _attribute_bare_ranks(entities["entities"], chapters, cue_words)
     return entities
 
@@ -1179,7 +1183,11 @@ def main() -> None:
         # A prompt-typed model has no such gap and the repair only misfires on it
         # (STU-537).
         result = extract_entities(
-            chapters, nlp, cue_words=cue_words, retag_from_context=not ner.invented_names
+            chapters,
+            nlp,
+            cue_words=cue_words,
+            retag_from_context=not ner.invented_names,
+            place_names=frozenset(name.lower().strip() for name in ner.place_names),
         )
     except ValueError as e:
         json.dump({"error": str(e)}, sys.stdout)

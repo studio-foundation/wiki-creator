@@ -8,6 +8,13 @@ spacy_model: fr_core_news_lg
 
 coref: false
 
+ner:
+  # STU-2341: the cathedral. fr_core_news_lg labels "Notre-Dame" PER on 65 of 105
+  # mentions ("Dame" reads as a title), so it came out a character.
+  place_names:
+    - Notre-Dame
+    - Notre-Dame de Paris
+
 min_mentions_absolute: 3
 
 generation:
