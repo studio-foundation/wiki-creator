@@ -508,6 +508,10 @@ by someone who has read the novel and nothing else.
 - **A finished task ends with an opened PR, not just a pushed branch.** Once a
   worktree's work is committed and pushed, open the PR as part of finishing the
   task — don't wait to be asked.
+- **A run over a whole book or series is never a PR's proof.** Those live re-runs
+  are batched in STU-2202 (or the current batch issue); a PR that defers one is
+  complete without naming it. Prove the change with tests, `make golden` or
+  `make smoke`.
 - Prefer `rg` for search.
 - Use `apply_patch` for manual edits.
 - Do not assume docs are current; verify against `Makefile`, pipeline YAML, and tests.
