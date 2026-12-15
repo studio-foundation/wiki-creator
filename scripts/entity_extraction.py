@@ -335,7 +335,7 @@ def _is_valid_mention(text: str) -> bool:
 
 
 @functools.lru_cache(maxsize=32)
-def _word_set_pattern(words: frozenset) -> "re.Pattern | None":
+def _word_set_pattern(words: frozenset, hyphen_bound: bool = True) -> "re.Pattern | None":
     """Compile a word-boundary alternation for a cue-word set.
 
     Whole-word matching only: 'sea' must not hit 'seawall', 'port' must not
@@ -345,6 +345,8 @@ def _word_set_pattern(words: frozenset) -> "re.Pattern | None":
     if not words:
         return None
     alternation = "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True))
+    if not hyphen_bound:
+        return re.compile(rf"(?<![\w-])(?:{alternation})(?![\w-])")
     return re.compile(rf"\b(?:{alternation})\b")
 
 
@@ -381,7 +383,8 @@ def _retag_entity_type_from_context(
     mention_l = mention.lower()
     mention_re = re.compile(rf"\b{re.escape(mention_l)}\b")
     place_cues_re = _word_set_pattern(frozenset(cue_words["place_cue_words"]))
-    person_cues_re = _word_set_pattern(frozenset(cue_words["person_cue_words"]))
+    # A hyphen binds a title into a place's name: 'dame' in 'Notre-Dame' (STU-2347).
+    person_cues_re = _word_set_pattern(frozenset(cue_words["person_cue_words"]), hyphen_bound=False)
 
     place_score = 0
     event_score = 0
