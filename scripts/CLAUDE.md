@@ -1830,3 +1830,15 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   book" would have dropped Dorothy and the Wizard's Mangaboo Princess, since
   Princess Ozma is named at the end of that book. A moved span is appended after
   the holder's own spans, so its contexts stay paired with its first spans.
+
+- A bare MISC name can be a person (STU-2340): fr_core_news_lg labels most bare
+  surnames MISC (Notre-Dame: "Gringoire" 300 times, "Phoebus" 180, "Quasimodo"
+  129 beside 104 PER). `extract_entities` keeps a one-token MISC span as PERSON
+  when it is the last word of a PERSON full name not after a name connector
+  ("Pierre Gringoire", not "Olivier le Diable"), or one of its mentions reads as a
+  person's (`_reads_person`: "monsieur Phoebus"). Its mentions join a PERSON of the
+  same key, or retype a non-person homonym they outnumber. A first name does not
+  count: "Noël Lescripvain" would keep every Christmas. Measured with no LLM:
+  Gringoire 22 → 297 (+22 as "Pierre Gringoire"), Phoebus 0 → 179, Quasimodo
+  75 → 165; Boule de Suif gains nothing, Voyage au centre de la Terre four real
+  names (Saknussemm, Barnum, Bjarne, Turleson).
