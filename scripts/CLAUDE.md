@@ -1849,3 +1849,12 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   bare "monsieur"/"madame"; "Seigneur Jean" still passes. Measured with no LLM:
   Notre-Dame loses those two PERSONs and no other, Boule de Suif and Voyage au
   centre de la Terre are unchanged.
+- A person cue joined by a hyphen is part of a name (STU-2347): the context
+  retag counted "dame" in "Notre-Dame", so every bridge or field named beside
+  the cathedral (Pont-au-Change, Pont-aux-Meuniers, Pré-aux-Clercs, Terrain)
+  came out PERSON. Place cues keep plain word boundaries: excluding them too
+  turned Dracula's Purfleet PERSON. The cathedral's "dame" was also the only
+  thing keeping Esmeralda PERSON (the model labels her LOC on 53 of 60
+  mentions), so the book now declares her in `ner.character_names`. Measured
+  with no LLM: those four places and only junk under the mention floor change
+  type on Notre-Dame; Boule de Suif, Dracula, Voyage and Journey are unchanged.

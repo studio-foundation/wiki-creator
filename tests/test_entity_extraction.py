@@ -1077,6 +1077,18 @@ def test_retag_person_cue_requires_whole_word():
     assert _retag_entity_type_from_context(entity) == "ORG"
 
 
+def test_retag_person_cue_inside_hyphenated_name_is_no_cue():
+    """STU-2347: 'dame' in 'Notre-Dame' must not type a bridge named beside it PERSON."""
+    entity = {
+        "type": "PLACE",
+        "raw_mentions": ["Pont-aux-Meuniers"],
+        "mentions_by_chapter": {
+            "ch01": ["Trois ponts : le pont Notre-Dame, le Pont-au-Change et le Pont-aux-Meuniers."]
+        },
+    }
+    assert _retag_entity_type_from_context(entity, cue_words=_load_cue_words("fr")) == "PLACE"
+
+
 def test_retag_mention_match_requires_whole_word():
     """Mention 'Vale' must not match inside 'valeur'-like words."""
     entity = {
