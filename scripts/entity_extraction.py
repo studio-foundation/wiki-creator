@@ -603,6 +603,13 @@ def _names_business_owner(span, cue_words: dict[str, frozenset[str]] | None) -> 
     )
 
 
+def _reads_place(span, cue_words: dict[str, frozenset[str]] | None) -> bool:
+    """True after a place preposition or a determiner: "à Macondo", "du Scartaris" (STU-2326)."""
+    cue_words = cue_words or {}
+    prev = span.doc[span.start - 1].lower_ if span.start > 0 else ""
+    return prev in cue_words.get("place_prepositions", frozenset()) | cue_words.get("determiners", frozenset())
+
+
 def _is_person_epithet(entity: dict, registry: dict) -> bool:
     """
     True for a hyphenated name ending in a lowercase word whose first part names
@@ -734,6 +741,7 @@ def extract_entities(
                     "mention_count": 1,
                     "person_mentions": 0,
                     "business_mentions": 0,
+                    "place_mentions": 0,
                     "norp": ent.label_ == "NORP",
                     "plural_mentions": 0,
                 }
@@ -746,6 +754,8 @@ def extract_entities(
                 registry[key]["business_mentions"] += 1
             elif registry[key]["type"] == "PLACE" and _reads_person(ent, cue_words):
                 registry[key]["person_mentions"] += 1
+            if registry[key]["type"] == "PLACE" and _reads_place(ent, cue_words):
+                registry[key]["place_mentions"] += 1
             if registry[key]["norp"] and _reads_plural(ent):
                 registry[key]["plural_mentions"] += 1
 
@@ -768,10 +778,11 @@ def extract_entities(
         if v["type"] == "PLACE" and v["person_mentions"] and 2 * v["person_mentions"] >= voters:
             v["type"] = "PERSON"
     # A first name alone reads as a town to the model, the full name as a person
-    # ("Amparo" / "Amparo Moscote"); a surname alone stays a place (STU-2326).
+    # ("Amparo" / "Amparo Moscote"), unless the book ever writes it as a place
+    # ("à Macondo"); a surname alone stays a place (STU-2326).
     first_names = {key.split()[0] for key, v in registry.items() if v["type"] == "PERSON" and " " in key}
     for key, v in registry.items():
-        if v["type"] == "PLACE" and key in first_names:
+        if v["type"] == "PLACE" and key in first_names and not v["place_mentions"]:
             v["type"] = "PERSON"
     # After the vote, so an epithet does not depend on whether its head was seen first.
     for v in registry.values():
@@ -782,7 +793,7 @@ def extract_entities(
         if v["type"] != "FACTION" or _is_group(v, key, cue_words)
     }
     for v in registry.values():
-        del v["norp"], v["plural_mentions"], v["person_mentions"], v["business_mentions"]
+        del v["norp"], v["plural_mentions"], v["person_mentions"], v["business_mentions"], v["place_mentions"]
     entities = {
         "entities": {
             v["id"]: {k: v[k] for k in v if k != "id"}
