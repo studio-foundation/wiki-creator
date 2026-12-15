@@ -1842,3 +1842,10 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   Gringoire 22 → 297 (+22 as "Pierre Gringoire"), Phoebus 0 → 179, Quasimodo
   75 → 165; Boule de Suif gains nothing, Voyage au centre de la Terre four real
   names (Saknussemm, Barnum, Bjarne, Turleson).
+- Two French common nouns are stoplisted (STU-2346): fr_core_news_lg types
+  "Seigneur" (God: "l'an du Seigneur") and "Marchandise" (the third estate)
+  PER on Notre-Dame, and STU-2340's MISC mentions grew them (Seigneur 1 → 6,
+  Marchandise 2 → 5). Both join `false_positive_words` in `fr.json`, beside the
+  bare "monsieur"/"madame"; "Seigneur Jean" still passes. Measured with no LLM:
+  Notre-Dame loses those two PERSONs and no other, Boule de Suif and Voyage au
+  centre de la Terre are unchanged.
