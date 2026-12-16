@@ -214,6 +214,24 @@ def test_retags_org_or_place_to_person_from_context(name, source_type, contexts)
     assert _retag_entity_type_from_context(entity) == "PERSON"
 
 
+@pytest.mark.parametrize(
+    ("name", "context"),
+    [
+        ("Gaultière", "— Oui, reprenait la Gaultière, elle avait un chapeau."),
+        ("Gringoire", "— Mais non, dit Gringoire."),
+    ],
+)
+def test_retags_place_to_person_from_inverted_french_speech_verb(name, context):
+    """STU-2353: a French dialogue tag puts the verb before the name, an article optional."""
+    entity = {"type": "PLACE", "raw_mentions": [name], "mentions_by_chapter": {"ch01": [context]}}
+    assert _retag_entity_type_from_context(entity, cue_words=_load_cue_words("fr")) == "PERSON"
+
+
+def test_english_speech_verb_before_mention_is_no_cue():
+    entity = {"type": "ORG", "raw_mentions": ["Dorian"], "mentions_by_chapter": {"ch01": ["Nobody said Dorian."]}}
+    assert _retag_entity_type_from_context(entity, cue_words=_load_cue_words("en")) == "ORG"
+
+
 class _OrgTypingNlp:
     """Types every entity ORG, the way spaCy types a name it never memorised."""
 
