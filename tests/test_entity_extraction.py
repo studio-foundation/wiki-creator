@@ -1133,6 +1133,41 @@ def test_retag_person_cue_inside_hyphenated_name_is_no_cue():
     assert _retag_entity_type_from_context(entity, cue_words=_load_cue_words("fr")) == "PLACE"
 
 
+def test_retag_person_cue_far_from_the_mention_is_no_cue():
+    """STU-2350: a title about someone else in the sentence says nothing about the mention."""
+    entity = {
+        "type": "PLACE",
+        "raw_mentions": ["Pont-au-Change"],
+        "mentions_by_chapter": {
+            "ch01": ["Gringoire traversa le Pont-au-Change en songeant au cortège du roi et de madame la duchesse."]
+        },
+    }
+    assert _retag_entity_type_from_context(entity, cue_words=_load_cue_words("fr")) == "PLACE"
+
+
+@pytest.mark.parametrize(
+    ("name", "context", "language"),
+    [
+        ("Alger", "Les vassaux du roi d'Alger arrivèrent.", "fr"),
+        ("Allemagne", "Il parla de l’empereur d’Allemagne.", "fr"),
+        ("Bohemia", "The envoy of the king of Bohemia arrived.", "en"),
+    ],
+)
+def test_retag_person_cue_naming_someone_by_the_place_is_no_cue(name, context, language):
+    """STU-2350: 'roi d'Alger' is a person named by a place, not person evidence for Alger."""
+    entity = {"type": "PLACE", "raw_mentions": [name], "mentions_by_chapter": {"ch01": [context]}}
+    assert _retag_entity_type_from_context(entity, cue_words=_load_cue_words(language)) == "PLACE"
+
+
+def test_retag_person_cue_next_to_the_mention_still_counts():
+    entity = {
+        "type": "PLACE",
+        "raw_mentions": ["Gondelaurier"],
+        "mentions_by_chapter": {"ch01": ["Elle salua madame Gondelaurier avec respect."]},
+    }
+    assert _retag_entity_type_from_context(entity, cue_words=_load_cue_words("fr")) == "PERSON"
+
+
 def test_retag_mention_match_requires_whole_word():
     """Mention 'Vale' must not match inside 'valeur'-like words."""
     entity = {
