@@ -8,6 +8,14 @@ spacy_model: en_core_web_lg
 
 coref: false
 
+ner:
+  # STU-2351: en_core_web_lg labels both PERSON first, and they follow a common
+  # noun, not a place preposition ("summit of Sneffels", "supply of Schiedam",
+  # the town's gin).
+  place_names:
+    - Sneffels
+    - Schiedam
+
 min_mentions_absolute: 3
 
 generation:
