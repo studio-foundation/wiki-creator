@@ -208,6 +208,8 @@ def _load_single_cue_words_file(language: str) -> dict[str, frozenset[str]]:
             data = json.load(f)
     except (FileNotFoundError, json.JSONDecodeError):
         pass
+    speech_verbs = frozenset(data.get("speech_verbs", []))
+    speech_verb_positions = data.get("speech_verb_positions", [])
     return {
         "place_cue_words": frozenset(data.get("place_cue_words", [])),
         "person_cue_words": frozenset(data.get("person_cue_words", [])),
@@ -225,6 +227,8 @@ def _load_single_cue_words_file(language: str) -> dict[str, frozenset[str]]:
         "non_group_person_nouns": frozenset(data.get("non_group_person_nouns", [])),
         "ranks": frozenset(data.get("masculine_ranks", []) + data.get("feminine_ranks", [])),
         "determiners": frozenset(data.get("determiners", [])),
+        "speech_verbs_before": speech_verbs if "before" in speech_verb_positions else frozenset(),
+        "speech_verbs_after": speech_verbs if "after" in speech_verb_positions else frozenset(),
     }
 
 
@@ -239,7 +243,7 @@ def _load_cue_words(language: str) -> dict[str, frozenset[str]]:
                 "place_cue_words", "person_cue_words", "place_prepositions", "event_suffixes",
                 "demonyms", "surname_titles", "person_prepositions", "business_nouns", "name_connectors",
                 "non_group_person_nouns",
-                "ranks", "determiners",
+                "ranks", "determiners", "speech_verbs_before", "speech_verbs_after",
             )
         }
     if language in {"en", "fr", "es"}:
@@ -397,6 +401,15 @@ def _retag_entity_type_from_context(
     event_suffixes = "|".join(
         re.escape(e) for e in sorted(cue_words["event_suffixes"], key=len, reverse=True)
     )
+    verbs_after = "|".join(
+        re.escape(v) for v in sorted(cue_words["speech_verbs_after"], key=len, reverse=True)
+    )
+    verbs_before = "|".join(
+        re.escape(v) for v in sorted(cue_words["speech_verbs_before"], key=len, reverse=True)
+    )
+    determiners = "|".join(
+        re.escape(d) for d in sorted(cue_words["determiners"], key=len, reverse=True)
+    )
 
     for chapter_mentions in entity.get("mentions_by_chapter", {}).values():
         for sentence in chapter_mentions:
@@ -418,10 +431,11 @@ def _retag_entity_type_from_context(
             if person_titles and re.search(rf"\b({person_titles})\s+{re.escape(mention_l)}\b", s):
                 person_score += 2
             # Narrative verbs strongly associated with persons in prose.
-            if re.search(
-                rf"\b{re.escape(mention_l)}\s+"
-                r"(said|asked|replied|looked|smiled|laughed|nodded|walked|whispered)\b",
-                s,
+            if verbs_after and re.search(rf"\b{re.escape(mention_l)}\s+({verbs_after})\b", s):
+                person_score += 1
+            # An inverted dialogue tag: 'reprenait la Gaultière' (STU-2353).
+            if verbs_before and re.search(
+                rf"(?<!\w)({verbs_before})\s+(?:(?:{determiners})\s+)?{re.escape(mention_l)}\b", s
             ):
                 person_score += 1
             if event_suffixes and re.search(

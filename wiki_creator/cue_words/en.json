@@ -127,6 +127,20 @@
     "themselves",
     "itself"
   ],
+  "speech_verbs": [
+    "said",
+    "asked",
+    "replied",
+    "looked",
+    "smiled",
+    "laughed",
+    "nodded",
+    "walked",
+    "whispered"
+  ],
+  "speech_verb_positions": [
+    "after"
+  ],
   "determiners": [
     "the",
     "a",

@@ -80,6 +80,8 @@ OPTIONAL_KEYS = frozenset(
         "self_introductions",
         "renamings",
         "head_noun_types",
+        "speech_verbs",
+        "speech_verb_positions",
     }
 )
 
