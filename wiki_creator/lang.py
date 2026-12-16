@@ -46,6 +46,7 @@ REQUIRED_KEYS = frozenset(
 OPTIONAL_KEYS = frozenset(
     {
         "false_positive_words",
+        "possessive_determiners",
         "first_person_prefixes",
         "elision_prefixes",
         "first_person_artifact_tails",

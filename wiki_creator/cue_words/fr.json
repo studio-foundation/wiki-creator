@@ -265,6 +265,23 @@
     "messieurs",
     "éminence"
   ],
+  "possessive_determiners": [
+    "mon",
+    "ma",
+    "mes",
+    "ton",
+    "ta",
+    "tes",
+    "son",
+    "sa",
+    "ses",
+    "notre",
+    "nos",
+    "votre",
+    "vos",
+    "leur",
+    "leurs"
+  ],
   "coordination_connectors": [
     "et",
     "y"
