@@ -457,8 +457,9 @@ def _retag_entity_type_from_context(
             for m in mention_re.finditer(s):
                 before, after = s[: m.start()], s[m.end():]
                 place_window = _near_words(before, after)
-                if person_of_re:
-                    before = person_of_re.sub("", before)
+                # The outer title of 'monsieur le duc de Bourgogne' names that person too.
+                if person_of_re and person_of_re.search(before):
+                    before = ""
                 person_window = _near_words(before, after)
                 place_near = place_near or bool(place_cues_re and place_cues_re.search(place_window))
                 person_near = person_near or bool(person_cues_re and person_cues_re.search(person_window))

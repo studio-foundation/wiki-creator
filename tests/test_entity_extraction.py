@@ -1152,6 +1152,7 @@ def test_retag_person_cue_far_from_the_mention_is_no_cue():
         ("Allemagne", "Il parla de l’empereur d’Allemagne.", "fr"),
         ("Bohemia", "The envoy of the king of Bohemia arrived.", "en"),
         ("Ellenora", "Le capitaine de l'Ellenora salua.", "fr"),
+        ("Bourgogne", "Il attendait monsieur le duc de Bourgogne.", "fr"),
     ],
 )
 def test_retag_person_cue_naming_someone_by_the_place_is_no_cue(name, context, language):
