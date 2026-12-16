@@ -163,6 +163,33 @@
     "s'",
     "s’"
   ],
+  "speech_verbs": [
+    "dit",
+    "disait",
+    "répondit",
+    "répondait",
+    "reprit",
+    "reprenait",
+    "demanda",
+    "demandait",
+    "ajouta",
+    "continua",
+    "poursuivit",
+    "murmura",
+    "cria",
+    "répliqua",
+    "interrompit",
+    "observa",
+    "soupira",
+    "s'écria",
+    "s’écria",
+    "s'exclama",
+    "s’exclama"
+  ],
+  "speech_verb_positions": [
+    "before",
+    "after"
+  ],
   "determiners": [
     "le",
     "la",
