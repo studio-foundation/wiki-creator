@@ -1151,6 +1151,7 @@ def test_retag_person_cue_far_from_the_mention_is_no_cue():
         ("Alger", "Les vassaux du roi d'Alger arrivèrent.", "fr"),
         ("Allemagne", "Il parla de l’empereur d’Allemagne.", "fr"),
         ("Bohemia", "The envoy of the king of Bohemia arrived.", "en"),
+        ("Ellenora", "Le capitaine de l'Ellenora salua.", "fr"),
     ],
 )
 def test_retag_person_cue_naming_someone_by_the_place_is_no_cue(name, context, language):
@@ -1164,6 +1165,16 @@ def test_retag_person_cue_next_to_the_mention_still_counts():
         "type": "PLACE",
         "raw_mentions": ["Gondelaurier"],
         "mentions_by_chapter": {"ch01": ["Elle salua madame Gondelaurier avec respect."]},
+    }
+    assert _retag_entity_type_from_context(entity, cue_words=_load_cue_words("fr")) == "PERSON"
+
+
+def test_retags_place_to_person_after_a_person_preposition():
+    """STU-2350: 'chez la Falourdel' is person evidence a title-free name carries."""
+    entity = {
+        "type": "PLACE",
+        "raw_mentions": ["Falourdel"],
+        "mentions_by_chapter": {"ch01": ["Il la mena chez la Falourdel, au pont Saint-Michel."]},
     }
     assert _retag_entity_type_from_context(entity, cue_words=_load_cue_words("fr")) == "PERSON"
 

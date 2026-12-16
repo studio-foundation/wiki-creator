@@ -418,7 +418,7 @@ def _retag_entity_type_from_context(
             re.escape(c[:-1]) + "['’]" if c.endswith("'") else re.escape(c) + r"\s+"
             for c in sorted(cue_words["name_connectors"], key=len, reverse=True)
         )
-        person_of_re = re.compile(rf"(?<![\w-])(?:{cues})\s+(?:{connectors})$")
+        person_of_re = re.compile(rf"(?<![\w-])(?:{cues})\s+(?:{connectors})+$")
 
     place_score = 0
     event_score = 0
@@ -439,6 +439,9 @@ def _retag_entity_type_from_context(
     )
     determiners = "|".join(
         re.escape(d) for d in sorted(cue_words["determiners"], key=len, reverse=True)
+    )
+    person_preps = "|".join(
+        re.escape(p) for p in sorted(cue_words["person_prepositions"], key=len, reverse=True)
     )
     possessives = "|".join(
         re.escape(p) for p in sorted(cue_words["possessive_suffixes"], key=len, reverse=True)
@@ -477,6 +480,10 @@ def _retag_entity_type_from_context(
             # An inverted dialogue tag: 'reprenait la Gaultière' (STU-2353).
             if verbs_before and re.search(
                 rf"(?<!\w)({verbs_before})\s+(?:(?:{determiners})\s+)?{re.escape(mention_l)}\b", s
+            ):
+                person_score += 1
+            if person_preps and re.search(
+                rf"(?<!\w)({person_preps})\s+(?:(?:{determiners})\s+)?{re.escape(mention_l)}\b", s
             ):
                 person_score += 1
             if event_suffixes and re.search(

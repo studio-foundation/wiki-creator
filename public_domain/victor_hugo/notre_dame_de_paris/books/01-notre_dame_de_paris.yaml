@@ -18,8 +18,13 @@ ner:
     # preposition ("la foire Saint-Germain", "moines de Saint-Germain").
     - Saint-Germain
   # STU-2347: fr_core_news_lg labels "la Esmeralda" LOC on 53 of 60 mentions.
+  # STU-2350: no cue near these names says person ("sa fille Fleur-de-Lys", "la Chantefleurie").
   character_names:
     - Esmeralda
+    - La Esmeralda
+    - Fleur-de-Lys
+    - Chantefleurie
+    - Vénus
 
 min_mentions_absolute: 3
 
