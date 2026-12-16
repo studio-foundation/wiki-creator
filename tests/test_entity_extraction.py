@@ -612,6 +612,13 @@ def test_is_valid_mention_rejects_bare_forms_of_address():
     assert _is_valid_mention("Sire de Beaujeu") is True
 
 
+def test_is_valid_mention_rejects_possessive_forms_of_address():
+    """STU-2352: Notre-Dame speaks of the cardinal as "Son Éminence"."""
+    for text in ("Son Éminence", "Votre Monseigneur", "Notre Seigneur"):
+        assert _is_valid_mention(text) is False
+    assert _is_valid_mention("Sire de Beaujeu") is True
+
+
 def test_is_valid_mention_allows_multiword_with_stoplist_root():
     """Les entités multi-mots contenant un mot de la stoplist doivent passer."""
     from scripts.entity_extraction import FALSE_POSITIVE_WORDS  # noqa: F401 — ensures symbol exists

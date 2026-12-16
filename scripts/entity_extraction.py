@@ -163,6 +163,7 @@ _en_lang_cfg = _load_lang_config("en")
 _fr_lang_cfg = _load_lang_config("fr")
 
 FALSE_POSITIVE_WORDS: frozenset[str] = frozenset(_fr_lang_cfg.get("false_positive_words", []))
+POSSESSIVE_DETERMINERS: frozenset[str] = frozenset(_fr_lang_cfg.get("possessive_determiners", []))
 COORDINATION_CONNECTORS: frozenset[str] = frozenset(
     _en_lang_cfg.get("coordination_connectors", [])
 ) | frozenset(_fr_lang_cfg.get("coordination_connectors", []))
@@ -313,6 +314,7 @@ def _is_valid_mention(text: str) -> bool:
     - Single-word strings that match FALSE_POSITIVE_WORDS (French salutations,
       standalone titles, functional words captured via initial uppercase).
       Multi-word entities like "Le Cher" or "Monsieur Lefebvre" are not blocked.
+    - A possessive plus a FALSE_POSITIVE_WORDS form of address ("Son Éminence").
     """
     stripped = text.strip()
     if len(stripped) < 3:
@@ -328,6 +330,12 @@ def _is_valid_mention(text: str) -> bool:
             left, right = tokens[i - 1], tokens[i + 1]
             if left[:1].isupper() and right[:1].isupper():
                 return False
+    if (
+        len(tokens) == 2
+        and tokens[0].lower() in POSSESSIVE_DETERMINERS
+        and tokens[1].lower() in FALSE_POSITIVE_WORDS
+    ):
+        return False
     if " " not in stripped:
         lowered = stripped.lower()
         if lowered in FALSE_POSITIVE_WORDS:

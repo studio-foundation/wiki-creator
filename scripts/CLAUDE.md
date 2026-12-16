@@ -1854,10 +1854,17 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   and 6 mentions). Each is a vocative, not a name: "Sire" is only ever said to
   Louis XI, but "Monseigneur" addresses Frollo and Tristan alike,
   and folding either into its addressee needs dialogue attribution. "Sire de
-  Beaujeu" still passes; "Son Éminence" (two words) does too. Measured with no
+  Beaujeu" still passes. Measured with no
   LLM: Notre-Dame loses those four PERSONs and no other, Voyage au centre de la
   Terre loses "Messieurs" (4, Lidenbrock lecturing an imaginary audience),
   Boule de Suif is unchanged.
+- A possessive before a stoplisted form of address is no name either
+  (STU-2352): "Son Éminence" (the cardinal de Bourbon, 3 mentions) passed the
+  single-word stoplist. `_is_valid_mention` drops a two-word mention made of a
+  `possessive_determiners` entry and a `false_positive_words` one. "Sa Majesté"
+  would need "majesté" stoplisted; no book has typed it PER yet.
+  Measured with no LLM: Notre-Dame loses that PERSON and no other, Boule de
+  Suif and Voyage au centre de la Terre are unchanged.
 - A person cue joined by a hyphen is part of a name (STU-2347): the context
   retag counted "dame" in "Notre-Dame", so every bridge or field named beside
   the cathedral (Pont-au-Change, Pont-aux-Meuniers, Pré-aux-Clercs, Terrain)
