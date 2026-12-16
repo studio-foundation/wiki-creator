@@ -14,6 +14,9 @@ ner:
   place_names:
     - Notre-Dame
     - Notre-Dame de Paris
+    # STU-2351: the fair and the abbey, labeled PER first and never after a place
+    # preposition ("la foire Saint-Germain", "moines de Saint-Germain").
+    - Saint-Germain
   # STU-2347: fr_core_news_lg labels "la Esmeralda" LOC on 53 of 60 mentions.
   character_names:
     - Esmeralda
