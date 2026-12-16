@@ -232,6 +232,18 @@ def test_english_speech_verb_before_mention_is_no_cue():
     assert _retag_entity_type_from_context(entity, cue_words=_load_cue_words("en")) == "ORG"
 
 
+@pytest.mark.parametrize("context", ["Dorian's sword was drawn.", "Dorian’s sword was drawn."])
+def test_retags_org_to_person_from_english_possessive(context):
+    entity = {"type": "ORG", "raw_mentions": ["Dorian"], "mentions_by_chapter": {"ch01": [context]}}
+    assert _retag_entity_type_from_context(entity, cue_words=_load_cue_words("en")) == "PERSON"
+
+
+def test_french_declares_no_possessive_cue():
+    """STU-2355: the English possessive is not a person cue in a French book."""
+    entity = {"type": "PLACE", "raw_mentions": ["Rouen"], "mentions_by_chapter": {"ch01": ["Rouen's"]}}
+    assert _retag_entity_type_from_context(entity, cue_words=_load_cue_words("fr")) == "PLACE"
+
+
 class _OrgTypingNlp:
     """Types every entity ORG, the way spaCy types a name it never memorised."""
 

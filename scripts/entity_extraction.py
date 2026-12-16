@@ -230,6 +230,7 @@ def _load_single_cue_words_file(language: str) -> dict[str, frozenset[str]]:
         "determiners": frozenset(data.get("determiners", [])),
         "speech_verbs_before": speech_verbs if "before" in speech_verb_positions else frozenset(),
         "speech_verbs_after": speech_verbs if "after" in speech_verb_positions else frozenset(),
+        "possessive_suffixes": frozenset(data.get("possessive_suffixes", [])),
     }
 
 
@@ -245,6 +246,7 @@ def _load_cue_words(language: str) -> dict[str, frozenset[str]]:
                 "demonyms", "surname_titles", "person_prepositions", "business_nouns", "name_connectors",
                 "non_group_person_nouns",
                 "ranks", "determiners", "speech_verbs_before", "speech_verbs_after",
+                "possessive_suffixes",
             )
         }
     if language in {"en", "fr", "es"}:
@@ -418,6 +420,9 @@ def _retag_entity_type_from_context(
     determiners = "|".join(
         re.escape(d) for d in sorted(cue_words["determiners"], key=len, reverse=True)
     )
+    possessives = "|".join(
+        re.escape(p) for p in sorted(cue_words["possessive_suffixes"], key=len, reverse=True)
+    )
 
     for chapter_mentions in entity.get("mentions_by_chapter", {}).values():
         for sentence in chapter_mentions:
@@ -453,7 +458,7 @@ def _retag_entity_type_from_context(
             ):
                 event_score += 2
                 event_cue_hits += 1
-            if re.search(rf"\b{re.escape(mention_l)}'s\b", s):
+            if possessives and re.search(rf"\b{re.escape(mention_l)}({possessives})\b", s):
                 person_score += 1
 
     if current == "PERSON" and event_cue_hits >= 1 and event_score >= 2 and event_score > max(place_score, person_score):

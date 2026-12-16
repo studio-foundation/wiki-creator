@@ -93,6 +93,7 @@ A pack may omit these; the consumer degrades to an empty collection.
 | `demonyms` | extraction | Masculine singular demonyms (`prussien`, `français`); a capitalized one (or its `-s` plural) on a non-PERSON span is retyped FACTION (STU-787). For a model with no NORP label (French); absent → no retype. |
 | `speech_verbs` | extraction | Dialogue-tag verbs (`said`, `reprit`); one next to a name typed ORG/PLACE scores it as a person in the context retag. Absent → no speech-verb signal. |
 | `speech_verb_positions` | extraction | Where a `speech_verbs` verb sits relative to the name: `after` (`Cain said`), `before` (`dit Gringoire`, an optional `determiners` article between: `reprit la Gaultière`), or both — French dialogue tags invert. Absent → the verbs are never read. |
+| `possessive_suffixes` | extraction | The possessive glued to a name (`'s`, `’s`); one after a name typed ORG/PLACE scores it as a person in the context retag. Absent → no possessive signal (French and Spanish mark possession with a preposition). |
 | `head_noun_types` | classification (STU-2303) | Object `{TYPE: [nouns]}`: a name whose head noun (the word before the first `name_connectors` particle, else the last word) is listed takes that type. `EVENT` (`battle`) always wins on a name of two words or more; `ORG`/`FACTION` (`council`, `clan`) retype a PERSON or OTHER; `OTHER` (`crown`) demotes a PERSON of two words or more. Absent → no retype. |
 
 ## The required/optional split
