@@ -588,8 +588,14 @@ def _reads_person(span, cue_words: dict[str, frozenset[str]] | None) -> bool:
     prev = span.doc[span.start - 1].lower_ if span.start > 0 else ""
     if prev in cue_words.get("person_prepositions", ()):
         return True
-    place_only = cue_words.get("place_prepositions", frozenset()) - cue_words.get("name_connectors", frozenset())
-    return LABEL_TO_TYPE.get(span.label_) == "PERSON" and prev not in place_only
+    return LABEL_TO_TYPE.get(span.label_) == "PERSON" and not _follows_place_preposition(span, cue_words)
+
+
+def _follows_place_preposition(span, cue_words: dict[str, frozenset[str]] | None) -> bool:
+    """True after a preposition that does not also join a name: "arrived at Bistritz", not "de"."""
+    cue_words = cue_words or {}
+    prev = span.doc[span.start - 1].lower_ if span.start > 0 else ""
+    return prev in cue_words.get("place_prepositions", frozenset()) - cue_words.get("name_connectors", frozenset())
 
 
 def _names_business_owner(span, cue_words: dict[str, frozenset[str]] | None) -> bool:
@@ -767,6 +773,8 @@ def extract_entities(
                 target[key]["person_mentions"] += 1
             if target[key]["type"] == "PLACE" and _reads_place(ent, cue_words):
                 target[key]["place_mentions"] += 1
+            elif target[key]["type"] == "PERSON" and _follows_place_preposition(ent, cue_words):
+                target[key]["place_mentions"] += 1
             if is_misc and _reads_person(ent, cue_words):
                 target[key]["person_mentions"] += 1
             if target[key]["norp"] and _reads_plural(ent):
@@ -790,6 +798,10 @@ def extract_entities(
         voters = v["mention_count"] - v["business_mentions"]
         if v["type"] == "PLACE" and v["person_mentions"] and 2 * v["person_mentions"] >= voters:
             v["type"] = "PERSON"
+        # The mirror reads only the preposition: the model labels Coppenole and Graüben
+        # LOC more often than PER, and "dit à Graüben" is rare (STU-2348).
+        elif v["type"] == "PERSON" and 2 * v["place_mentions"] >= v["mention_count"]:
+            v["type"] = "PLACE"
     # A first name alone reads as a town to the model, the full name as a person
     # ("Amparo" / "Amparo Moscote"), unless the book ever writes it as a place
     # ("à Macondo"); a surname alone stays a place (STU-2326).
