@@ -1627,6 +1627,19 @@ def test_a_per_label_after_a_place_preposition_does_not_read_as_a_person():
     assert _labeled_types(content, labels) == {"Stapi": "PLACE"}
 
 
+def test_a_name_first_labeled_per_but_mostly_after_a_place_preposition_is_a_place():
+    """STU-2348: Voyage's 'professeur au Johannaeum', labeled PER."""
+    content = "Il enseignait au Johannaeum. On riait au Johannaeum. Le Johannaeum dormait."
+    assert _labeled_types(content, [("Johannaeum", "PER")] * 3) == {"Johannaeum": "PLACE"}
+
+
+def test_a_person_mostly_labeled_loc_stays_a_person():
+    """STU-2348: fr_core_news_lg labels Graüben LOC more often than PER; the label does not vote."""
+    content = "Graüben riait. Le portrait de Graüben. Il dit à Graüben adieu. Ma petite Graüben pleurait."
+    labels = [("Graüben", "PER"), ("Graüben", "LOC"), ("Graüben", "LOC"), ("Graüben", "LOC")]
+    assert _labeled_types(content, labels) == {"Graüben": "PERSON"}
+
+
 def test_the_owner_of_an_establishment_is_a_person():
     """STU-2323: Catarino, mostly 'l'établissement de Catarino', once 'chez Catarino'."""
     content = (
