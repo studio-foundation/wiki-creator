@@ -8,6 +8,11 @@ spacy_model: fr_core_news_lg
 
 coref: false
 
+ner:
+  # STU-2354: the stream Lidenbrock names after Hans, labeled PER first.
+  place_names:
+    - Hans-bach
+
 min_mentions_absolute: 3
 
 generation:
