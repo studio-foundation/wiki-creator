@@ -1849,6 +1849,15 @@ Pipeline stage behavior. Moved verbatim from the root CLAUDE.md Gotchas section 
   bare "monsieur"/"madame"; "Seigneur Jean" still passes. Measured with no LLM:
   Notre-Dame loses those two PERSONs and no other, Boule de Suif and Voyage au
   centre de la Terre are unchanged.
+- Four bare French forms of address join them (STU-2349): "Monseigneur",
+  "Sire", "Messieurs" and "Éminence" came out PERSON on Notre-Dame (7, 20, 7
+  and 6 mentions). Each is a vocative, not a name: "Sire" is only ever said to
+  Louis XI, but "Monseigneur" addresses Frollo and Tristan alike,
+  and folding either into its addressee needs dialogue attribution. "Sire de
+  Beaujeu" still passes; "Son Éminence" (two words) does too. Measured with no
+  LLM: Notre-Dame loses those four PERSONs and no other, Voyage au centre de la
+  Terre loses "Messieurs" (4, Lidenbrock lecturing an imaginary audience),
+  Boule de Suif is unchanged.
 - A person cue joined by a hyphen is part of a name (STU-2347): the context
   retag counted "dame" in "Notre-Dame", so every bridge or field named beside
   the cathedral (Pont-au-Change, Pont-aux-Meuniers, Pré-aux-Clercs, Terrain)
