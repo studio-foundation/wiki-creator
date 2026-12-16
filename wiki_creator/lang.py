@@ -83,6 +83,7 @@ OPTIONAL_KEYS = frozenset(
         "head_noun_types",
         "speech_verbs",
         "speech_verb_positions",
+        "possessive_suffixes",
     }
 )
 

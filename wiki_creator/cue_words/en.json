@@ -141,6 +141,10 @@
   "speech_verb_positions": [
     "after"
   ],
+  "possessive_suffixes": [
+    "'s",
+    "’s"
+  ],
   "determiners": [
     "the",
     "a",
