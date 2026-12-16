@@ -364,6 +364,17 @@ def _word_set_pattern(words: frozenset, hyphen_bound: bool = True) -> "re.Patter
     return re.compile(rf"\b(?:{alternation})\b")
 
 
+# A cue farther from the mention than this is about someone else in the sentence (STU-2350).
+CUE_WINDOW_WORDS = 3
+
+
+def _near_words(before: str, after: str) -> str:
+    """The CUE_WINDOW_WORDS words on each side of a mention, as one string."""
+    left = before.split()[-CUE_WINDOW_WORDS:]
+    right = after.split()[:CUE_WINDOW_WORDS]
+    return " ".join(left) + " | " + " ".join(right)
+
+
 def _retag_entity_type_from_context(
     entity: dict,
     cue_words: dict[str, frozenset[str]] | None = None,
@@ -399,6 +410,15 @@ def _retag_entity_type_from_context(
     place_cues_re = _word_set_pattern(frozenset(cue_words["place_cue_words"]))
     # A hyphen binds a title into a place's name: 'dame' in 'Notre-Dame' (STU-2347).
     person_cues_re = _word_set_pattern(frozenset(cue_words["person_cue_words"]), hyphen_bound=False)
+    # 'roi d'Alger' names a person by a place: the cue is no evidence for Alger.
+    person_of_re = None
+    if cue_words["person_cue_words"] and cue_words["name_connectors"]:
+        cues = "|".join(re.escape(c) for c in sorted(cue_words["person_cue_words"], key=len, reverse=True))
+        connectors = "|".join(
+            re.escape(c[:-1]) + "['’]" if c.endswith("'") else re.escape(c) + r"\s+"
+            for c in sorted(cue_words["name_connectors"], key=len, reverse=True)
+        )
+        person_of_re = re.compile(rf"(?<![\w-])(?:{cues})\s+(?:{connectors})+$")
 
     place_score = 0
     event_score = 0
@@ -420,6 +440,9 @@ def _retag_entity_type_from_context(
     determiners = "|".join(
         re.escape(d) for d in sorted(cue_words["determiners"], key=len, reverse=True)
     )
+    person_preps = "|".join(
+        re.escape(p) for p in sorted(cue_words["person_prepositions"], key=len, reverse=True)
+    )
     possessives = "|".join(
         re.escape(p) for p in sorted(cue_words["possessive_suffixes"], key=len, reverse=True)
     )
@@ -430,11 +453,20 @@ def _retag_entity_type_from_context(
             if not s:
                 continue
 
-            if mention_re.search(s):
-                if place_cues_re and place_cues_re.search(s):
-                    place_score += 2
-                if person_cues_re and person_cues_re.search(s):
-                    person_score += 2
+            place_near = person_near = False
+            for m in mention_re.finditer(s):
+                before, after = s[: m.start()], s[m.end():]
+                place_window = _near_words(before, after)
+                # The outer title of 'monsieur le duc de Bourgogne' names that person too.
+                if person_of_re and person_of_re.search(before):
+                    before = ""
+                person_window = _near_words(before, after)
+                place_near = place_near or bool(place_cues_re and place_cues_re.search(place_window))
+                person_near = person_near or bool(person_cues_re and person_cues_re.search(person_window))
+            if place_near:
+                place_score += 2
+            if person_near:
+                person_score += 2
 
             if place_preps and re.search(rf"\b({place_preps})\s+{re.escape(mention_l)}\b", s):
                 place_score += 1
@@ -449,6 +481,10 @@ def _retag_entity_type_from_context(
             # An inverted dialogue tag: 'reprenait la Gaultière' (STU-2353).
             if verbs_before and re.search(
                 rf"(?<!\w)({verbs_before})\s+(?:(?:{determiners})\s+)?{re.escape(mention_l)}\b", s
+            ):
+                person_score += 1
+            if person_preps and re.search(
+                rf"(?<!\w)({person_preps})\s+(?:(?:{determiners})\s+)?{re.escape(mention_l)}\b", s
             ):
                 person_score += 1
             if event_suffixes and re.search(
