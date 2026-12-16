@@ -587,6 +587,13 @@ def test_is_valid_mention_rejects_common_nouns_typed_person():
     assert _is_valid_mention("Seigneur Jean") is True
 
 
+def test_is_valid_mention_rejects_bare_forms_of_address():
+    """STU-2349: Notre-Dame addresses the king, prelates and crowds by title alone."""
+    for word in ("Monseigneur", "Sire", "Messieurs", "Éminence"):
+        assert _is_valid_mention(word) is False
+    assert _is_valid_mention("Sire de Beaujeu") is True
+
+
 def test_is_valid_mention_allows_multiword_with_stoplist_root():
     """Les entités multi-mots contenant un mot de la stoplist doivent passer."""
     from scripts.entity_extraction import FALSE_POSITIVE_WORDS  # noqa: F401 — ensures symbol exists
