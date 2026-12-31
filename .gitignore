@@ -136,3 +136,6 @@ research/coref-recall-eval/corpus*
 
 # Local, per-machine agent notes
 CLAUDE.local.md
+
+# STU-547 trio LoRA dataset: carries passages of copyrighted library/ books (STU-459)
+processing_output/lora/trio/
