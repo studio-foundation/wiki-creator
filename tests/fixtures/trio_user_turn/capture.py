@@ -6,7 +6,9 @@ SMART tier pointed at a local OpenAI-compatible stub that records each chat
 request and answers a fixed verdict: no model is called. Writes ``captured.json``
 next to this file: the fan-out ``item`` as the pre stage emits it, and the
 ``user_message`` Studio built from it, and the ``system_message`` it served
-(JSON, so the bytes survive editors). Re-run after a Studio upgrade:
+(JSON, so the bytes survive editors). The repo files Studio inlines in the system
+message are recorded as placeholders, so editing them needs no re-capture.
+Re-run after a Studio upgrade:
 
     PYTHONPATH=. python tests/fixtures/trio_user_turn/capture.py
 """
@@ -31,12 +33,21 @@ from wiki_creator.lang import load_lang_config
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 AGENT = ROOT / ".studio" / "agents" / "entity-status.agent.yaml"
+INVARIANTS = ROOT / ".studio" / "invariants.md"
 CHAPTERS = {
     "c1": "Toto barked at the scarecrow.\n\n"
     "Dorothy stared as the Wicked Witch melted away into a brown shapeless mass.",
     "c2": "Dorothy picked up the silver shoes and ran home. \"Home,\" said Dorothy, smiling.",
 }
 REPLY = json.dumps({"status": "alive", "quote": "Dorothy picked up the silver shoes and ran home."})
+
+
+def inlined_sources() -> dict[str, str]:
+    """Placeholder in the recorded system message -> the repo text Studio serves there."""
+    return {
+        "{{agent.system_prompt}}": yaml.safe_load(AGENT.read_text(encoding="utf-8"))["system_prompt"],
+        "{{invariants.md}}": INVARIANTS.read_text(encoding="utf-8"),
+    }
 
 
 def _stub(requests: list[dict]) -> HTTPServer:
@@ -107,10 +118,15 @@ def main() -> None:
     if len(requests) != 1:
         raise SystemExit(f"expected one chat request, got {len(requests)}")
     content = {m["role"]: m["content"] for m in requests[0]["messages"]}
+    system = content["system"]
+    for placeholder, text in inlined_sources().items():
+        if system.count(text) != 1:
+            raise SystemExit(f"{placeholder} is not served verbatim exactly once")
+        system = system.replace(text, placeholder)
     captured = {"studio": studio_version, "item": item,
-                "system_message": content["system"], "user_message": content["user"]}
+                "system_message": system, "user_message": content["user"]}
     (HERE / "captured.json").write_text(json.dumps(captured, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"captured {len(content['system'])} + {len(content['user'])} chars from {requests[0]['model']}")
+    print(f"captured {len(system)} + {len(content['user'])} chars from {requests[0]['model']}")
 
 
 if __name__ == "__main__":
