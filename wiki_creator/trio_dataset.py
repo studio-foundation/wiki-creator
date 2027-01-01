@@ -1,9 +1,10 @@
 """Entity-trio verdicts as a LoRA dataset, held out by book (STU-547).
 
 Each example is one single-shot verdict call as the pipeline makes it today:
-the slot agent's system prompt, and the item input rebuilt from the current
-code (`book_search.select_passages` over `chapters.json`), never an old prompt,
-rendered as the user message Studio builds from it (`user_turn`).
+the system message Studio serves the slot agent (`system_prompt`), and the
+item input rebuilt from the current code (`book_search.select_passages` over
+`chapters.json`), never an old prompt, rendered as the user message Studio
+builds from it (`user_turn`).
 The target is a stored verdict, kept only when it passes the slot's production
 gate against the *rebuilt passages*, not the whole book: a model trained on it
 must be able to find the quote in what it is shown.
@@ -35,7 +36,8 @@ from wiki_creator.registry import Registry
 from wiki_creator.roster import is_quoted
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-AGENTS_DIR = PROJECT_ROOT / ".studio" / "agents"
+STUDIO_DIR = PROJECT_ROOT / ".studio"
+AGENTS_DIR = STUDIO_DIR / "agents"
 
 
 @dataclass(frozen=True)
@@ -57,8 +59,33 @@ SLOTS = (
 
 
 def system_prompt(slot: Slot) -> str:
+    """The system message Studio serves the slot agent (STU-2383).
+
+    The agent's ``system_prompt``, then ``invariants.md``, then the output-format
+    block Studio derives from the item contract's ``required_fields``. Pinned
+    against a recorded Studio request by ``tests/fixtures/trio_user_turn``.
+    """
     agent = yaml.safe_load(agent_path(slot).read_text(encoding="utf-8"))
-    return agent["system_prompt"]
+    contract = yaml.safe_load(
+        (STUDIO_DIR / "contracts" / f"entity-{slot.name}-item.contract.yaml").read_text(encoding="utf-8")
+    )
+    fields = contract["schema"]["required_fields"]
+    invariants = (STUDIO_DIR / "invariants.md").read_text(encoding="utf-8")
+    return (
+        f"{agent['system_prompt']}\n\n---\n\n## Project Invariants\n\n{invariants}\n\n"
+        "## REQUIRED OUTPUT FORMAT\n\n"
+        "You MUST respond with a valid JSON object. Your entire response must be parseable JSON"
+        " — no markdown, no code blocks, no explanatory text before or after.\n\n"
+        "The JSON object MUST contain these fields:\n"
+        + "".join(f'- "{f}" — string\n' for f in fields)
+        + "\nExample structure:\n{\n"
+        + ",\n".join(f'  "{f}": "..."' for f in fields)
+        + "\n}\n\n"
+        "CRITICAL: If your response is not valid JSON with ALL required fields, it will be rejected"
+        " and you will be asked to retry.\n"
+        "Pay attention to field types: arrays must be arrays, objects must be objects."
+        " Do NOT flatten structured fields into plain strings."
+    )
 
 
 def agent_path(slot: Slot) -> Path:

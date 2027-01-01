@@ -75,6 +75,12 @@ def test_the_user_turn_is_byte_identical_to_the_message_studio_sent():
     assert user_turn(captured["item"]) == captured["user_message"]
 
 
+def test_the_system_turn_is_byte_identical_to_the_message_studio_sent():
+    captured = json.loads(CAPTURED.read_text(encoding="utf-8"))
+
+    assert system_prompt(SLOTS[0]) == captured["system_message"]
+
+
 def test_a_quote_missing_from_the_rebuilt_passages_is_dropped(tmp_path):
     yaml_path, processing = _book(
         tmp_path, "01-oz", {"Dorothy": {"status": "alive", "quote": "Dorothy waved from the old farmhouse."}}
