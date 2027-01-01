@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Record the user message Studio sends the entity-status agent for one item (STU-2368).
+"""Record the messages Studio sends the entity-status agent for one item (STU-2368/2383).
 
 Runs the real ``entity-status-verdicts`` fan-out over a one-item input, with the
 SMART tier pointed at a local OpenAI-compatible stub that records each chat
 request and answers a fixed verdict: no model is called. Writes ``captured.json``
 next to this file: the fan-out ``item`` as the pre stage emits it, and the
-``user_message`` Studio built from it (JSON, so the bytes survive editors). Re-run after a Studio upgrade:
+``user_message`` Studio built from it, and the ``system_message`` it served
+(JSON, so the bytes survive editors). Re-run after a Studio upgrade:
 
     PYTHONPATH=. python tests/fixtures/trio_user_turn/capture.py
 """
@@ -105,10 +106,11 @@ def main() -> None:
 
     if len(requests) != 1:
         raise SystemExit(f"expected one chat request, got {len(requests)}")
-    user = [m["content"] for m in requests[0]["messages"] if m["role"] == "user"]
-    captured = {"studio": studio_version, "item": item, "user_message": user[0]}
+    content = {m["role"]: m["content"] for m in requests[0]["messages"]}
+    captured = {"studio": studio_version, "item": item,
+                "system_message": content["system"], "user_message": content["user"]}
     (HERE / "captured.json").write_text(json.dumps(captured, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"captured {len(user[0])} chars from {requests[0]['model']}")
+    print(f"captured {len(content['system'])} + {len(content['user'])} chars from {requests[0]['model']}")
 
 
 if __name__ == "__main__":
