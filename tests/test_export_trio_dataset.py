@@ -1,12 +1,18 @@
 """STU-547: entity-trio verdicts exported as a LoRA dataset, held out by book."""
 
 import json
+from pathlib import Path
 
 import yaml
 
 from scripts.export_trio_dataset import export
+from wiki_creator import studio_io
+from wiki_creator.book_search import select_passages
+from wiki_creator.lang import load_lang_config
 from wiki_creator.registry import EntityRecord, Mention, Registry
-from wiki_creator.trio_dataset import SLOTS, book_examples, load_run_verdicts, system_prompt
+from wiki_creator.trio_dataset import SLOTS, agent_path, book_examples, load_run_verdicts, system_prompt, user_turn
+
+CAPTURED = Path(__file__).parent / "fixtures" / "trio_user_turn" / "captured.json"
 
 DOROTHY_ALIVE = "Dorothy picked up the silver shoes and ran home."
 WITCH_DIES = "Dorothy stared as the Wicked Witch melted away into a brown shapeless mass."
@@ -52,12 +58,21 @@ def test_a_kept_verdict_is_one_chat_line_over_the_rebuilt_passages(tmp_path):
     system, user, assistant = line["messages"]
     assert [m["role"] for m in line["messages"]] == ["system", "user", "assistant"]
     assert system["content"] == system_prompt(SLOTS[0])
-    item = json.loads(user["content"])
-    assert item["name"] == "Dorothy" and item["aliases"] == ["Dorothy"]
-    assert DOROTHY_ALIVE in [p["text"] for p in item["passages"]]
+    passages = select_passages(CHAPTERS, {}, "Dorothy", ["Dorothy"], load_lang_config("en")["status_markers"])
+    assert DOROTHY_ALIVE in [p["text"] for p in passages]
+    assert user["content"] == user_turn({
+        "book_title": "01-oz", "name": "Dorothy", "aliases": ["Dorothy"], "passages": passages,
+        "prompt_fingerprint": studio_io.prompt_fingerprint([agent_path(SLOTS[0]), processing / "chapters.json"], {}),
+    })
     assert json.loads(assistant["content"]) == {"status": "alive", "quote": DOROTHY_ALIVE}
     assert (line["book"], line["label"]) == ("01-oz", "kept")
     assert stats["status"]["kept"] == 1
+
+
+def test_the_user_turn_is_byte_identical_to_the_message_studio_sent():
+    captured = json.loads(CAPTURED.read_text(encoding="utf-8"))
+
+    assert user_turn(captured["item"]) == captured["user_message"]
 
 
 def test_a_quote_missing_from_the_rebuilt_passages_is_dropped(tmp_path):
