@@ -1,0 +1,22 @@
+{
+  "studio": "1.1.0",
+  "item": {
+    "book_title": "The Wonderful Wizard of Oz (édition française)",
+    "name": "Dorothy",
+    "aliases": [
+      "Dorothy"
+    ],
+    "passages": [
+      {
+        "chapter": "c1",
+        "text": "Dorothy stared as the Wicked Witch melted away into a brown shapeless mass."
+      },
+      {
+        "chapter": "c2",
+        "text": "Dorothy picked up the silver shoes and ran home. \"Home,\" said Dorothy, smiling."
+      }
+    ],
+    "prompt_fingerprint": "52ff99fd4e3ef4f0d816bebf001b828f4f2f3410b16a4fd23c67be48229ee56a"
+  },
+  "user_message": "## Task\n\n### book_title\n\nThe Wonderful Wizard of Oz (édition française)\n\n### name\n\nDorothy\n\n### aliases\n\n[\"Dorothy\"]\n\n### passages\n\n[{\"chapter\":\"c1\",\"text\":\"Dorothy stared as the Wicked Witch melted away into a brown shapeless mass.\"},{\"chapter\":\"c2\",\"text\":\"Dorothy picked up the silver shoes and ran home. \\\"Home,\\\" said Dorothy, smiling.\"}]\n\n### prompt_fingerprint\n\n52ff99fd4e3ef4f0d816bebf001b828f4f2f3410b16a4fd23c67be48229ee56a"
+}

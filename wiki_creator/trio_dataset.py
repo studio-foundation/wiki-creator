@@ -2,7 +2,8 @@
 
 Each example is one single-shot verdict call as the pipeline makes it today:
 the slot agent's system prompt, and the item input rebuilt from the current
-code (`book_search.select_passages` over `chapters.json`), never an old prompt.
+code (`book_search.select_passages` over `chapters.json`), never an old prompt,
+rendered as the user message Studio builds from it (`user_turn`).
 The target is a stored verdict, kept only when it passes the slot's production
 gate against the *rebuilt passages*, not the whole book: a model trained on it
 must be able to find the quote in what it is shown.
@@ -24,7 +25,7 @@ from typing import Callable
 
 import yaml
 
-from wiki_creator import entity_affiliation, entity_species, entity_status
+from wiki_creator import entity_affiliation, entity_species, entity_status, studio_io
 from wiki_creator.book_search import chapter_variants, select_passages
 from wiki_creator.canonicalize import canonical_key
 from wiki_creator.lang import book_language, load_lang_config
@@ -56,8 +57,26 @@ SLOTS = (
 
 
 def system_prompt(slot: Slot) -> str:
-    agent = yaml.safe_load((AGENTS_DIR / f"entity-{slot.name}.agent.yaml").read_text(encoding="utf-8"))
+    agent = yaml.safe_load(agent_path(slot).read_text(encoding="utf-8"))
     return agent["system_prompt"]
+
+
+def agent_path(slot: Slot) -> Path:
+    return AGENTS_DIR / f"entity-{slot.name}.agent.yaml"
+
+
+def user_turn(item: dict) -> str:
+    """The user message Studio sends the slot agent for one fan-out item (STU-2368).
+
+    The item pipelines set ``context.include: []``, so the message is Studio's
+    ``## Task`` section alone: one ``### <field>`` per input field, in the map's
+    input order, a non-string value as compact ``JSON.stringify``. Pinned
+    against a recorded Studio request by ``tests/fixtures/trio_user_turn``.
+    """
+    def text(value: object) -> str:
+        return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+    return "## Task\n\n" + "\n\n".join(f"### {name}\n\n{text(value)}" for name, value in item.items())
 
 
 def roster(registry: Registry) -> list[dict]:
@@ -196,6 +215,7 @@ def book_examples(
 
         counts = {"source": source, "models": models, "kept": 0, "dropped_by_gate": 0, "unknown": 0}
         prompt = system_prompt(slot)
+        fingerprint = studio_io.prompt_fingerprint([agent_path(slot), processing / "chapters.json"], {})
         markers = lang.get(f"{slot.name}_markers", [])
         for row in rows:
             if row["name"] in outputs:
@@ -220,9 +240,14 @@ def book_examples(
                         {"role": "system", "content": prompt},
                         {
                             "role": "user",
-                            "content": json.dumps(
-                                {"book_title": book_title, "name": row["name"], "aliases": row["aliases"], "passages": passages},
-                                ensure_ascii=False,
+                            "content": user_turn(
+                                {
+                                    "book_title": book_title,
+                                    "name": row["name"],
+                                    "aliases": row["aliases"],
+                                    "passages": passages,
+                                    "prompt_fingerprint": fingerprint,
+                                }
                             ),
                         },
                         {"role": "assistant", "content": json.dumps(target, ensure_ascii=False)},
