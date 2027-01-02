@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import pytest
 import yaml
 
 from scripts.export_trio_dataset import export
@@ -76,14 +77,15 @@ def test_the_user_turn_is_byte_identical_to_the_message_studio_sent():
     assert user_turn(captured["item"]) == captured["user_message"]
 
 
-def test_the_system_turn_is_byte_identical_to_the_message_studio_sent():
+@pytest.mark.parametrize("slot", SLOTS, ids=lambda s: s.name)
+def test_the_system_turn_is_byte_identical_to_the_message_studio_sent(slot):
     captured = json.loads(CAPTURED.read_text(encoding="utf-8"))
 
-    served = captured["system_message"]
-    for placeholder, text in inlined_sources().items():
+    served = captured["system_messages"][slot.name]
+    for placeholder, text in inlined_sources(slot.name).items():
         assert served.count(placeholder) == 1
         served = served.replace(placeholder, text)
-    assert system_prompt(SLOTS[0]) == served
+    assert system_prompt(slot) == served
 
 
 def test_a_quote_missing_from_the_rebuilt_passages_is_dropped(tmp_path):
