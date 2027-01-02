@@ -1,0 +1,65 @@
+{
+ "entities": [
+  {
+   "canonical_name": "Mara",
+   "type": "PERSON",
+   "importance": "principal",
+   "total_mentions": 90,
+   "aliases": [
+    "Mara",
+    "Mistress Voss"
+   ],
+   "relevant": true
+  },
+  {
+   "canonical_name": "TOBIN",
+   "type": "PERSON",
+   "importance": "secondary",
+   "total_mentions": 30,
+   "aliases": [
+    "TOBIN"
+   ],
+   "relevant": true
+  },
+  {
+   "canonical_name": "The Wardens",
+   "type": "FACTION",
+   "importance": "secondary",
+   "total_mentions": 12,
+   "aliases": [
+    "The Wardens"
+   ],
+   "relevant": true
+  },
+  {
+   "canonical_name": "Pell",
+   "type": "PERSON",
+   "importance": "figurant",
+   "total_mentions": 4,
+   "aliases": [
+    "Pell"
+   ],
+   "relevant": true
+  },
+  {
+   "canonical_name": "Brass Key",
+   "type": "OTHER",
+   "importance": "figurant",
+   "total_mentions": 3,
+   "aliases": [
+    "Brass Key"
+   ],
+   "relevant": true
+  },
+  {
+   "canonical_name": "Chapter",
+   "type": "PERSON",
+   "importance": "ignored",
+   "total_mentions": 2,
+   "aliases": [
+    "Chapter"
+   ],
+   "relevant": true
+  }
+ ]
+}
