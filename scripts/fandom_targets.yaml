@@ -1,0 +1,111 @@
+# Inputs of scripts/fandom_targets.py (STU-2382): which corpus wiki each library
+# series is measured against, and how a wiki's own words fold onto the tokens
+# `wiki_creator/templates/base.yaml` declares. Synonyms match case-insensitively,
+# underscores read as spaces.
+
+series:
+  - {series: inheritance, wiki: inheritance, title: "Inheritance (Eragon)",
+     tomes: [eragon, eldest, brisingr, inheritance, murtagh]}
+  - {series: throne-of-glass, wiki: throneofglass, title: "Throne of Glass",
+     tomes: [throne of glass, crown of midnight, heir of fire, queen of shadows,
+             empire of storms, tower of dawn, kingdom of ash, the assassin's blade]}
+  - {series: the_stormlight_archives, wiki: stormlightarchive, title: "The Stormlight Archive",
+     tomes: [the way of kings, words of radiance, edgedancer, oathbringer, dawnshard,
+             rhythm of war, wind and truth]}
+  - {series: hollow_star_saga, wiki: hollowstar, title: "The Hollow Star Saga",
+     tomes: [a dark and hollow star, a cruel and fated light, a grim and sunken vow,
+             a wild and ruined song]}
+
+# A wiki page carries no importance tier. Its tier is the length of its prose, cut
+# where our own PERSON pages separate by tier on a full run (Oz tome 1, 2027-01-01):
+# minor 338-990 characters, secondary 905-3128, principal 7741-9093.
+tiers: {principal: 5000, secondary: 1000}
+
+# Our types that answer one of the corpus types. The corpus has no FACTION label.
+types: {PERSON: [PERSON], PLACE: [PLACE], ORG: [ORG, FACTION]}
+
+# A row that is neither ours nor at least this common on the wiki is left out.
+min_coverage: {infobox: 0.10, section: 0.05}
+
+# Values that state nothing. Ours prints "Unknown" as the status fallback.
+empty_values: [unknown, none, n/a, "?", "-", tbd]
+
+infobox:
+  ignore: '^(\d+|image.*|.* image|caption|gallery|style|.*collapse|scroll.*)$'
+  PERSON:
+    nom: [name, primary name, title1]
+    alias: [aka, alias, aliases, additional names, full name, true name]
+    apparition: [book, appears in, first appearance, last appearance, first seen, last seen,
+                 mentioned in, featured]
+    death: [died, cause of death]
+    birth: [born, dob]
+    hair: [hair color]
+    eyes: [eye, eye color]
+    skin: [skin color, fur/skin color]
+    occupation: [class, role]
+    residence: [home, origin]
+    species: [race]
+    affiliation: [allegiance, court]
+    titles: [title, title(s), tiles]
+    family: [relatives, siblings, sibling(s), mother, father, children, child(ren), ancestors,
+             descendants, extended family]
+    romance: [spouse, spouse(s), partner, significant other, romance(s)]
+    abilities: [sidhe magic, gift(s)]
+  PLACE:
+    nom: [name, title]
+    apparition: [book, appears in]
+    country: [location]
+    ruler: [ruler(s), headofstate, owner(s)]
+    residents: [inhabitants, notable residents, species]
+  ORG: {}
+
+sections:
+  biography: [history, "history & culture"]
+  backstory: [early life, background, pre-series, origins]
+  personality: [personality and traits, character, appearance and character]
+  physical: [appearance, physical description, physical appearance, description]
+  powers: [powers and abilities, powers & abilities, skills and abilities, abilities]
+  relationships: [relations]
+  references: [notes, notes and references, reflist]
+  residents: [inhabitants, occupants, notable residents, notable people, known inhabitants]
+  members: [known members]
+  government: [governance, monarchy, rulers]
+  notable places: [notable locations, settlements]
+  real-world connections: [real-universe connections]
+  questions to the author: [q&a with brandon]
+
+# Page mechanics, detected the same way on both sides. `templates` are name prefixes.
+features:
+  citations:
+    label: "Inline citations (`<ref>`)"
+    templates: [ref, cite]
+    exclude: [reflist, references, refimprove]
+    status: partial
+    note: "only the dated relationship lines carry a `<ref>`, prose and infobox facts do not"
+  quotes:
+    label: "Quote block"
+    templates: [quote]
+    status: missing
+    note: "the dialogue is in the text, no slot takes it"
+  per_tome:
+    label: "Heading per tome"
+    status: partial
+    note: "the series wiki splits a page by tome, a single-tome page does not"
+  image:
+    label: "Image"
+    status: out_of_scope
+    note: "an EPUB carries no character art"
+
+notes:
+  abilities: "the Powers section has the prose, no slot sums it up"
+  ethnicity: "a people within a species, read where species is"
+  skin: "the same passages give hair and eyes"
+  residents: "the infobox has the slot, no section lists them"
+  notable places: "no slot or section for the places a place holds"
+
+# Report wording where our label would read two ways in one table.
+labels: {apparition: "Appears in (tome)", references: "References, notes"}
+
+# Needs the real world, the author or the fandom, none of which the book text holds.
+out_of_scope: [real-world connections, external links, gallery, questions to the author, speculation,
+               theory, behind the scenes, fan art, film portrayer, etymology]

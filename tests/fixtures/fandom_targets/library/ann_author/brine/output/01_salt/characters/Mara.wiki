@@ -1,0 +1,16 @@
+{{Infobox character
+|nom=Mara
+|status=Alive
+|gender=Female
+}}
+
+== Biography ==
+
+Mara keeps the books of the harbor beside [[Tobin]].
+
+== References ==
+
+<references/>
+
+[[Category:Characters]]
+[[Category:Characters of Book 1]]
