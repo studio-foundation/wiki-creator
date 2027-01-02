@@ -2,6 +2,7 @@
 |nom=Mara
 |status=Alive
 |gender=Female
+|friends_allies=[[Tobin]]
 }}
 
 == Biography ==

@@ -15,8 +15,8 @@ What each series' Fandom wiki holds, next to our latest output for that series. 
 
 - **Corpus:** scraped up to 2026-08-02. It holds person, place and organization pages with at least 200 characters of body, so not the whole wiki. Object pages were never collected and our taxonomy has no object type, so objects have no target here. A type marked absent on the Fandom side was not scraped for that wiki, which says nothing about the wiki.
 - **Us, pages and tiers:** the entities our classification kept, one per name over every tome, whose type the corpus collects or not. It is the most pages a full run could write, not a count of pages written. Factions count as organizations.
-- **Us, everything else:** the exported wikitext, read by the same code as the Fandom wikitext. Absent means no page of that type was ever exported.
-- **Fandom tier:** a wiki has none, so the length of the prose stands in: principal from 5,000 characters, secondary from 1,000, minor below. The cuts sit between the lengths our own person pages reach by tier on a full run. Our tier comes from mentions in the book, so the two columns agree on a count, not on who is in it.
+- **Us, everything else:** the exported wikitext, read by the same code as the Fandom wikitext. Absent means the export read here holds no page of that type.
+- **Fandom tier:** a wiki has none, so the length of the prose stands in: principal from 5,000 characters, secondary from 1,000, minor below. The cuts sit between the lengths our own person pages reach by tier on a full run. Our tier comes from mentions in the book, so the tier rows compare two yardsticks.
 - **Fill rate:** pages whose field holds a value, over every page of the type, with or without an infobox. "Unknown" counts as empty.
 - **Rows:** every token our template declares, plus what the wiki shows on at least 10% of its pages for a field and 5% for a section.
 

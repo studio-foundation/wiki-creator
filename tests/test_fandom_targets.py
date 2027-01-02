@@ -16,7 +16,7 @@ from wiki_creator.fandom_targets import (
     page_tier,
     prose_length,
 )
-from wiki_creator.page_templates import load_lang_template
+from wiki_creator.page_templates import infobox_tokens, load_lang_template
 
 SAMPLE = Path(__file__).parent / "fixtures" / "fandom_targets"
 CONFIG = yaml.safe_load(
@@ -102,9 +102,15 @@ def test_our_roster_and_export(ours):
         ("Brass Key", "OTHER", "minor")}
     assert [p.title for p in ours.pages] == ["Mara"]
     mara = ours.pages[0]
-    assert mara.slots == {"nom", "status", "gender"}
+    assert mara.slots == {"nom", "status", "gender", "friends_allies"}
     assert mara.sections == {"biography", "references"}
     assert (mara.links, mara.categories) == ({"tobin"}, 2)
+
+
+def test_every_slot_we_export_keeps_its_token(vocabulary):
+    for etype, ours in CONFIG["types"].items():
+        tokens = {token for name in ours for token in infobox_tokens(name)}
+        assert set(vocabulary.slots(etype, dict.fromkeys(tokens, "x"))) == tokens
 
 
 def test_rosters_merge_over_tomes():

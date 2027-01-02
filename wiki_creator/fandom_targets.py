@@ -66,9 +66,10 @@ class Vocabulary:
         self.config = config
         self.empty = {_fold(v) for v in config["empty_values"]}
         self.ignore = re.compile(config["infobox"]["ignore"])
+        tokens = {_fold(token): token for token in labels}
         self._slots = {
-            etype: {_fold(s): token for token, names in config["infobox"][etype].items()
-                    for s in names}
+            etype: tokens | {_fold(s): token for token, names in config["infobox"][etype].items()
+                             for s in names}
             for etype in config["types"]
         }
         self._sections = {_fold(label): token for token, label in labels.items()}

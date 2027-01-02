@@ -373,11 +373,11 @@ def build_report(corpus: Path, library: Path, config: dict, day: str) -> tuple[s
         "tome, whose type the corpus collects or not. It is the most pages a full run could write, not a count of pages written. Factions "
         "count as organizations.",
         "- **Us, everything else:** the exported wikitext, read by the same code as the Fandom "
-        "wikitext. Absent means no page of that type was ever exported.",
+        "wikitext. Absent means the export read here holds no page of that type.",
         f"- **Fandom tier:** a wiki has none, so the length of the prose stands in: principal from "
         f"{tiers['principal']:,} characters, secondary from {tiers['secondary']:,}, minor below. The "
         "cuts sit between the lengths our own person pages reach by tier on a full run. Our tier comes "
-        "from mentions in the book, so the two columns agree on a count, not on who is in it.",
+        "from mentions in the book, so the tier rows compare two yardsticks.",
         "- **Fill rate:** pages whose field holds a value, over every page of the type, with or "
         "without an infobox. \"Unknown\" counts as empty.",
         f"- **Rows:** every token our template declares, plus what the wiki shows on at least "
